@@ -18,8 +18,11 @@ import {
   createOwnerPlanChangeCheckout,
   createOwnerPlanChangeRequest,
   confirmOwnerPlanChangeFondosEg,
+  confirmOwnerPlanChangeVisa,
   fetchPendingOwnerPlanChange,
   ownerPlanChangeKeys,
+  paypalPaymentsEnabled,
+  stripePaymentsEnabled,
   type OwnerPlanChangeProvider,
   type OwnerPlanChangeRequest,
 } from '@/features/owner/owner-plan-change.api';
@@ -28,17 +31,13 @@ import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatXaf } from '@/utils/formatters';
+import { openVisaCheckout, visaPaymentsEnabled } from '@/features/payments/visa-checkout';
 
 const subscriptionCopy = defineCopy({
-  es: { current: 'Tu plan actual', noPlan: 'Sin plan activo', usage: '{used} de {max} viviendas publicadas', canPublish: 'Puedes publicar', limitReached: 'Límite alcanzado', plansTitle: 'Amplía tu capacidad', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} viviendas', perMonth: '{price} al mes', perYear: '{price} al año', payment: 'Método de pago', fondoseg: 'FondosEG', stripe: 'Tarjeta bancaria', paypal: 'PayPal', terms: 'Acepto las condiciones de suscripción y el importe indicado para el plan seleccionado.', readTerms: 'Leer condiciones', selectPlan: 'Elige un plan para continuar', pay: 'Pagar {price}', noMethods: 'Los pagos en línea no están habilitados todavía.', pendingTitle: 'Cambio de plan pendiente', pendingBody: 'El plan se actualizará cuando el proveedor confirme el pago. Puedes continuar con el pago o cancelar este intento.', resume: 'Continuar pago', cancel: 'Cancelar intento', changeNote: 'El nuevo cupo se activa al confirmarse el pago en el servidor.', loading: 'Cargando planes', error: 'No pudimos cargar los planes', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', noUpgrade: 'Ya tienes el plan con mayor capacidad disponible.', noCurrent: 'No encontramos un plan activo para tu cuenta. Contacta con soporte para revisar tu suscripción.' },
-  fr: { current: 'Votre formule actuelle', noPlan: 'Aucune formule active', usage: '{used} sur {max} logements publiés', canPublish: 'Publication possible', limitReached: 'Limite atteinte', plansTitle: 'Augmentez votre capacité', monthly: 'Mensuel', yearly: 'Annuel', properties: 'Jusqu’à {count} logements', perMonth: '{price} par mois', perYear: '{price} par an', payment: 'Moyen de paiement', fondoseg: 'FondosEG', stripe: 'Carte bancaire', paypal: 'PayPal', terms: 'J’accepte les conditions d’abonnement et le montant indiqué pour la formule choisie.', readTerms: 'Lire les conditions', selectPlan: 'Choisissez une formule pour continuer', pay: 'Payer {price}', noMethods: 'Les paiements en ligne ne sont pas encore activés.', pendingTitle: 'Changement de formule en attente', pendingBody: 'La formule sera mise à jour après confirmation du paiement. Vous pouvez reprendre le paiement ou annuler cette tentative.', resume: 'Reprendre le paiement', cancel: 'Annuler la tentative', changeNote: 'La nouvelle capacité sera activée après confirmation du paiement par le serveur.', loading: 'Chargement des formules', error: 'Impossible de charger les formules', errorBody: 'Vérifiez la connexion et réessayez.', noUpgrade: 'Vous avez déjà la formule offrant la plus grande capacité.', noCurrent: 'Aucune formule active trouvée. Contactez le support pour vérifier votre abonnement.' },
-  en: { current: 'Your current plan', noPlan: 'No active plan', usage: '{used} of {max} properties published', canPublish: 'You can publish', limitReached: 'Limit reached', plansTitle: 'Increase your capacity', monthly: 'Monthly', yearly: 'Yearly', properties: 'Up to {count} properties', perMonth: '{price} per month', perYear: '{price} per year', payment: 'Payment method', fondoseg: 'FondosEG', stripe: 'Bank card', paypal: 'PayPal', terms: 'I accept the subscription terms and the displayed price for the selected plan.', readTerms: 'Read the terms', selectPlan: 'Choose a plan to continue', pay: 'Pay {price}', noMethods: 'Online payments are not enabled yet.', pendingTitle: 'Plan change pending', pendingBody: 'Your plan will update after the provider confirms payment. You can continue checkout or cancel this attempt.', resume: 'Continue payment', cancel: 'Cancel attempt', changeNote: 'The new capacity becomes active after the server confirms payment.', loading: 'Loading plans', error: 'We could not load plans', errorBody: 'Check your connection and try again.', noUpgrade: 'You already have the plan with the highest capacity.', noCurrent: 'No active plan was found. Contact support to review your subscription.' },
+  es: { current: 'Tu plan actual', noPlan: 'Sin plan activo', usage: '{used} de {max} viviendas publicadas', canPublish: 'Puedes publicar', limitReached: 'Límite alcanzado', plansTitle: 'Amplía tu capacidad', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} viviendas', perMonth: '{price} al mes', perYear: '{price} al año', payment: 'Método de pago', fondoseg: 'FondosEG', stripe: 'Tarjeta bancaria', paypal: 'PayPal', visa: 'Visa', terms: 'Acepto las condiciones de suscripción y el importe indicado para el plan seleccionado.', readTerms: 'Leer condiciones', selectPlan: 'Elige un plan para continuar', pay: 'Pagar {price}', noMethods: 'Los pagos en línea no están habilitados todavía.', pendingTitle: 'Cambio de plan pendiente', pendingBody: 'El plan se actualizará cuando el proveedor confirme el pago. Puedes continuar con el pago o cancelar este intento.', resume: 'Continuar pago', cancel: 'Cancelar intento', changeNote: 'El nuevo cupo se activa al confirmarse el pago en el servidor.', loading: 'Cargando planes', error: 'No pudimos cargar los planes', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', noUpgrade: 'Ya tienes el plan con mayor capacidad disponible.', noCurrent: 'No encontramos un plan activo para tu cuenta. Contacta con soporte para revisar tu suscripción.' },
+  fr: { current: 'Votre formule actuelle', noPlan: 'Aucune formule active', usage: '{used} sur {max} logements publiés', canPublish: 'Publication possible', limitReached: 'Limite atteinte', plansTitle: 'Augmentez votre capacité', monthly: 'Mensuel', yearly: 'Annuel', properties: 'Jusqu’à {count} logements', perMonth: '{price} par mois', perYear: '{price} par an', payment: 'Moyen de paiement', fondoseg: 'FondosEG', stripe: 'Carte bancaire', paypal: 'PayPal', visa: 'Visa', terms: 'J’accepte les conditions d’abonnement et le montant indiqué pour la formule choisie.', readTerms: 'Lire les conditions', selectPlan: 'Choisissez une formule pour continuer', pay: 'Payer {price}', noMethods: 'Les paiements en ligne ne sont pas encore activés.', pendingTitle: 'Changement de formule en attente', pendingBody: 'La formule sera mise à jour après confirmation du paiement. Vous pouvez reprendre le paiement ou annuler cette tentative.', resume: 'Reprendre le paiement', cancel: 'Annuler la tentative', changeNote: 'La nouvelle capacité sera activée après confirmation du paiement par le serveur.', loading: 'Chargement des formules', error: 'Impossible de charger les formules', errorBody: 'Vérifiez la connexion et réessayez.', noUpgrade: 'Vous avez déjà la formule offrant la plus grande capacité.', noCurrent: 'Aucune formule active trouvée. Contactez le support pour vérifier votre abonnement.' },
+  en: { current: 'Your current plan', noPlan: 'No active plan', usage: '{used} of {max} properties published', canPublish: 'You can publish', limitReached: 'Limit reached', plansTitle: 'Increase your capacity', monthly: 'Monthly', yearly: 'Yearly', properties: 'Up to {count} properties', perMonth: '{price} per month', perYear: '{price} per year', payment: 'Payment method', fondoseg: 'FondosEG', stripe: 'Bank card', paypal: 'PayPal', visa: 'Visa', terms: 'I accept the subscription terms and the displayed price for the selected plan.', readTerms: 'Read the terms', selectPlan: 'Choose a plan to continue', pay: 'Pay {price}', noMethods: 'Online payments are not enabled yet.', pendingTitle: 'Plan change pending', pendingBody: 'Your plan will update after the provider confirms payment. You can continue checkout or cancel this attempt.', resume: 'Continue payment', cancel: 'Cancel attempt', changeNote: 'The new capacity becomes active after the server confirms payment.', loading: 'Loading plans', error: 'We could not load plans', errorBody: 'Check your connection and try again.', noUpgrade: 'You already have the plan with the highest capacity.', noCurrent: 'No active plan was found. Contact support to review your subscription.' },
 });
-
-// These public flags only control which payment choices are shown. The Edge
-// Functions remain responsible for validating and creating every checkout.
-const stripeEnabled = process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED !== 'false';
-const paypalEnabled = process.env.EXPO_PUBLIC_PAYPAL_PAYMENTS_ENABLED === 'true';
 
 export default function Subscription() {
   const { palette } = useAppTheme();
@@ -61,8 +60,9 @@ export default function Subscription() {
   const selectedPlan = upgradePlans.find((plan) => plan.id === selectedPlanId) ?? null;
   const providers: OwnerPlanChangeProvider[] = [
     'fondoseg',
-    ...(stripeEnabled ? ['stripe' as const] : []),
-    ...(paypalEnabled ? ['paypal' as const] : []),
+    ...(stripePaymentsEnabled ? ['stripe' as const] : []),
+    ...(paypalPaymentsEnabled ? ['paypal' as const] : []),
+    ...(visaPaymentsEnabled ? ['visa' as const] : []),
   ];
 
   const refreshSubscription = async () => {
@@ -74,6 +74,12 @@ export default function Subscription() {
 
   const openCheckout = async (checkoutProvider: OwnerPlanChangeProvider, requestId: string) => {
     const checkout = await createOwnerPlanChangeCheckout(checkoutProvider, requestId);
+    if (checkoutProvider === 'visa') {
+      await openVisaCheckout(checkout.checkoutUrl, '/owner/subscription');
+      await confirmOwnerPlanChangeVisa(requestId).catch(() => undefined);
+      await refreshSubscription();
+      return;
+    }
     await WebBrowser.openBrowserAsync(checkout.checkoutUrl);
     if (checkoutProvider === 'fondoseg') {
       await confirmOwnerPlanChangeFondosEg(requestId).catch(() => undefined);
@@ -178,7 +184,7 @@ export default function Subscription() {
           </View>
           <SectionTitle title={copy.payment} />
           <View style={styles.row}>
-            {providers.map((method) => option(provider === method, method === 'fondoseg' ? copy.fondoseg : method === 'stripe' ? copy.stripe : copy.paypal, () => setProvider(method)))}
+            {providers.map((method) => option(provider === method, method === 'fondoseg' ? copy.fondoseg : method === 'stripe' ? copy.stripe : method === 'visa' ? copy.visa : copy.paypal, () => setProvider(method)))}
           </View>
           {providers.length === 0 ? <Text style={[styles.noteText, { color: palette.textSecondary }]}>{copy.noMethods}</Text> : null}
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: acceptedTerms }} onPress={() => setAcceptedTerms((value) => !value)} style={styles.consent}>

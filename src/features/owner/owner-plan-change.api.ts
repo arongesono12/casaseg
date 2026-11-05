@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import type { OwnerPlanType } from '@/features/owner/owner-plan.api';
 import { isSupabaseConfigured, refreshClerkToken, supabase } from '@/lib/supabase';
 
-export type OwnerPlanChangeProvider = 'stripe' | 'paypal' | 'fondoseg';
+export type OwnerPlanChangeProvider = 'stripe' | 'paypal' | 'fondoseg' | 'visa';
 export type OwnerPlanChangeRequest = {
   id: string;
   planType: OwnerPlanType;
@@ -13,6 +13,11 @@ export type OwnerPlanChangeRequest = {
   paymentStatus: string;
   createdAt: string;
 };
+
+// Solo deciden qué opciones se muestran: las Edge Functions validan cada pago.
+// Igual que en la web, cada proveedor se activa únicamente con `true`.
+export const stripePaymentsEnabled = process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED === 'true';
+export const paypalPaymentsEnabled = process.env.EXPO_PUBLIC_PAYPAL_PAYMENTS_ENABLED === 'true';
 
 type Row = Record<string, unknown>;
 type CheckoutResult = { checkoutUrl: string; requestId: string; orderId?: string };
@@ -116,16 +121,25 @@ async function invokeOwnerCheckout(name: string, body: Row, fallback: string): P
   return data as Row;
 }
 
-export async function createOwnerPlanChangeCheckout(provider: OwnerPlanChangeProvider, requestId: string): Promise<CheckoutResult> {
+export async function createOwnerPlanChangeCheckout(
+  provider: OwnerPlanChangeProvider,
+  requestId: string,
+  returnUrl: string = OWNER_PLAN_CHANGE_RETURN_URL,
+): Promise<CheckoutResult> {
   const name = provider === 'stripe' ? 'owner-upgrade-stripe-checkout' : 'owner-upgrade-paypal-checkout';
   if (provider === 'fondoseg') {
     const data = await invokeOwnerCheckout('owner-upgrade-fondoseg-checkout', { action: 'create', requestId }, 'No se pudo iniciar el pago con FondosEG.');
     if (typeof data.checkoutUrl !== 'string' || typeof data.requestId !== 'string') throw new Error('FondosEG no devolvió un enlace de pago válido.');
     return { checkoutUrl: data.checkoutUrl, requestId: data.requestId };
   }
+  if (provider === 'visa') {
+    const data = await invokeOwnerCheckout('owner-upgrade-visa-checkout', { action: 'create', requestId }, 'No se pudo iniciar el pago con Visa.');
+    if (typeof data.checkoutUrl !== 'string' || typeof data.requestId !== 'string') throw new Error('Visa no devolvió un enlace de pago válido.');
+    return { checkoutUrl: data.checkoutUrl, requestId: data.requestId };
+  }
   const body = provider === 'stripe'
-    ? { requestId, returnUrl: OWNER_PLAN_CHANGE_RETURN_URL }
-    : { action: 'create', requestId, returnUrl: OWNER_PLAN_CHANGE_RETURN_URL };
+    ? { requestId, returnUrl }
+    : { action: 'create', requestId, returnUrl };
   const data = await invokeOwnerCheckout(name, body, 'No se pudo iniciar el pago del cambio de plan.');
   if (typeof data.checkoutUrl !== 'string' || typeof data.requestId !== 'string') {
     throw new Error(typeof data.error === 'string' ? data.error : 'El proveedor no devolvió un enlace de pago válido.');
@@ -139,6 +153,11 @@ export async function cancelOwnerPlanChangeCheckout(provider: OwnerPlanChangePro
     if (data.cancelled !== true) throw new Error(typeof data.error === 'string' ? data.error : 'FondosEG no confirmó la cancelación.');
     return;
   }
+  if (provider === 'visa') {
+    const data = await invokeOwnerCheckout('owner-upgrade-visa-checkout', { action: 'cancel', requestId }, 'No se pudo cancelar el intento con Visa.');
+    if (data.cancelled !== true) throw new Error('Este pago con Visa ya está cobrado y no se puede cancelar.');
+    return;
+  }
   const name = provider === 'stripe' ? 'owner-upgrade-stripe-checkout' : 'owner-upgrade-paypal-checkout';
   const data = await invokeOwnerCheckout(name, { action: 'cancel', requestId }, 'No se pudo cancelar el intento de pago.');
   if (data.cancelled !== true) throw new Error('El proveedor no confirmó la cancelación del pago.');
@@ -149,7 +168,10 @@ export async function confirmOwnerPlanChangeFondosEg(requestId: string): Promise
   return data.confirmed === true;
 }
 
-
+export async function confirmOwnerPlanChangeVisa(requestId: string): Promise<boolean> {
+  const data = await invokeOwnerCheckout('owner-upgrade-visa-checkout', { action: 'confirm', requestId }, 'No se pudo confirmar el pago con Visa.');
+  return data.confirmed === true;
+}
 
 /** Captura PayPal solo como mejor esfuerzo; el webhook verificado confirma el pago. */
 export async function captureOwnerPlanChangePaypalOrder(requestId: string, orderId: string): Promise<void> {

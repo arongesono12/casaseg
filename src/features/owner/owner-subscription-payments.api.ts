@@ -23,6 +23,7 @@ export const subscriptionProviderLabels: Record<string, string> = {
   stripe: 'Stripe',
   paypal: 'PayPal',
   ecobank: 'Ecobank',
+  visa: 'Visa',
 };
 
 export const subscriptionProviderLabel = (method: string): string => subscriptionProviderLabels[method] ?? method;

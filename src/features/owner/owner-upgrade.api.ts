@@ -2,10 +2,19 @@ import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 
 import { identityDocumentExpiryError, IDENTITY_DOCUMENT_TYPES, type IdentityDocumentType } from '@/features/owner/identity-documents';
+import {
+  cancelOwnerPlanChangeCheckout,
+  captureOwnerPlanChangePaypalOrder,
+  createOwnerPlanChangeCheckout,
+  paypalPaymentsEnabled,
+  stripePaymentsEnabled,
+} from '@/features/owner/owner-plan-change.api';
 import type { OwnerPlanType } from '@/features/owner/owner-plan.api';
+import { openVisaCheckout, visaPaymentsEnabled } from '@/features/payments/visa-checkout';
 import { readLocalFile } from '@/lib/read-local-file';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { FunctionsHttpError } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
 // Solicitud de un cliente para ser propietario, igual que OwnerUpgradeForm
@@ -13,14 +22,34 @@ import * as WebBrowser from 'expo-web-browser';
 // (bucket privado `documents`) y aceptación de términos. La solicitud queda
 // pendiente y administración la aprueba con approve_owner_upgrade_request.
 //
-// FondosEG ofrece checkout alojado; las credenciales nunca salen de Supabase.
+// FondosEG, Visa, Stripe y PayPal ofrecen checkout alojado y Ecobank se cobra en el
+// servidor; las credenciales nunca salen de Supabase.
 
 export const OWNER_DOCUMENT_BUCKET = 'documents';
 export const MAX_OWNER_DOCUMENT_BYTES = 10 * 1024 * 1024;
 export const TERMS_VERSION = 'v1.0';
+const OWNER_UPGRADE_RETURN_URL = 'https://casaseg.com/upgrade-request/success';
 
-export const ownerUpgradePaymentMethods = ['fondoseg', 'muni_dinero', 'bank_transfer'] as const;
-export type OwnerUpgradePaymentMethod = (typeof ownerUpgradePaymentMethods)[number];
+export type OwnerUpgradePaymentMethod = 'fondoseg' | 'muni_dinero' | 'stripe' | 'visa' | 'paypal' | 'bank_transfer' | 'ecobank';
+
+/** Mismos métodos y orden que PaymentMethodSelector de la web. */
+export function resolveOwnerUpgradeMethods(enabled: { stripe: boolean; visa: boolean; paypal: boolean }): readonly OwnerUpgradePaymentMethod[] {
+  return [
+    'fondoseg',
+    'muni_dinero',
+    ...(enabled.stripe ? ['stripe' as const] : []),
+    ...(enabled.visa ? ['visa' as const] : []),
+    ...(enabled.paypal ? ['paypal' as const] : []),
+    'bank_transfer',
+    'ecobank',
+  ];
+}
+
+export const ownerUpgradePaymentMethods = resolveOwnerUpgradeMethods({
+  stripe: stripePaymentsEnabled,
+  visa: visaPaymentsEnabled,
+  paypal: paypalPaymentsEnabled,
+});
 export type OwnerDocumentType = IdentityDocumentType;
 
 export type OwnerUpgradeInput = {
@@ -40,14 +69,17 @@ export type OwnerUpgradeInput = {
 
 export type PickedPdf = { uri: string; name: string; mimeType?: string; size?: number };
 
-export type OwnerUpgradeRequest = { id: string; planType: string; paymentMethod: string; status: string; createdAt: string };
+export type OwnerUpgradeRequest = { id: string; planType: string; paymentMethod: string; status: string; paymentStatus: string; createdAt: string };
 
-async function invokeFondosEgOwnerCheckout(action: 'create' | 'confirm' | 'cancel', requestId: string): Promise<Record<string, unknown>> {
-  let { data, error } = await supabase.functions.invoke('owner-upgrade-fondoseg-checkout', { body: { action, requestId } });
+type OwnerFunction = 'owner-upgrade-fondoseg-checkout' | 'owner-upgrade-visa-checkout' | 'ecobank-billpay';
+type OwnerCheckoutAction = 'create' | 'confirm' | 'cancel';
+
+async function invokeOwnerFunction(name: OwnerFunction, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  let { data, error } = await supabase.functions.invoke(name, { body });
   if (error instanceof FunctionsHttpError && error.context.status === 401) {
     const { refreshClerkToken } = await import('@/lib/supabase');
     await refreshClerkToken();
-    ({ data, error } = await supabase.functions.invoke('owner-upgrade-fondoseg-checkout', { body: { action, requestId } }));
+    ({ data, error } = await supabase.functions.invoke(name, { body }));
   }
   if (error) {
     if (error instanceof FunctionsHttpError) {
@@ -56,9 +88,12 @@ async function invokeFondosEgOwnerCheckout(action: 'create' | 'confirm' | 'cance
     }
     throw error;
   }
-  if (!data || typeof data !== 'object') throw new Error('FondosEG no devolvió una respuesta válida.');
+  if (!data || typeof data !== 'object') throw new Error('El proveedor de pago no devolvió una respuesta válida.');
   return data as Record<string, unknown>;
 }
+
+const invokeFondosEgOwnerCheckout = (action: OwnerCheckoutAction, requestId: string) => invokeOwnerFunction('owner-upgrade-fondoseg-checkout', { action, requestId });
+const invokeVisaOwnerCheckout = (action: OwnerCheckoutAction, requestId: string) => invokeOwnerFunction('owner-upgrade-visa-checkout', { action, requestId });
 
 export async function startFondosEgOwnerUpgradeCheckout(requestId: string): Promise<boolean> {
   const checkout = await invokeFondosEgOwnerCheckout('create', requestId);
@@ -66,6 +101,70 @@ export async function startFondosEgOwnerUpgradeCheckout(requestId: string): Prom
   await WebBrowser.openBrowserAsync(checkout.checkoutUrl);
   const confirmation = await invokeFondosEgOwnerCheckout('confirm', requestId);
   return confirmation.confirmed === true;
+}
+
+export async function startVisaOwnerUpgradeCheckout(requestId: string): Promise<boolean> {
+  const checkout = await invokeVisaOwnerCheckout('create', requestId);
+  if (checkout.confirmed === true) return true;
+  if (typeof checkout.checkoutUrl !== 'string') throw new Error('Visa no devolvió un enlace de pago válido.');
+  await openVisaCheckout(checkout.checkoutUrl, '/become-owner');
+  // Si esta consulta falla el cobro no se pierde: visa-reconcile lo registrará.
+  const confirmation = await invokeVisaOwnerCheckout('confirm', requestId).catch(() => null);
+  return confirmation?.confirmed === true;
+}
+
+/**
+ * El webhook del proveedor confirma el pago, así que devuelve siempre `false`.
+ * La captura de PayPal es solo un intento: falla si el pago no se aprobó.
+ */
+async function startProviderOwnerUpgradeCheckout(provider: 'stripe' | 'paypal', requestId: string): Promise<boolean> {
+  const checkout = await createOwnerPlanChangeCheckout(provider, requestId, OWNER_UPGRADE_RETURN_URL);
+  // openBrowserAsync resuelve en Android al abrir la pestaña, antes de pagar.
+  await WebBrowser.openAuthSessionAsync(checkout.checkoutUrl, Linking.createURL('/become-owner'));
+  if (provider === 'paypal' && checkout.orderId) {
+    await captureOwnerPlanChangePaypalOrder(requestId, checkout.orderId).catch(() => undefined);
+  }
+  return false;
+}
+
+const RESUMABLE_WHILE_UNPAID = ['visa', 'stripe', 'paypal'];
+
+export function canResumeOwnerCheckout(request: OwnerUpgradeRequest): boolean {
+  if (request.paymentMethod === 'fondoseg') return true;
+  return RESUMABLE_WHILE_UNPAID.includes(request.paymentMethod) && request.status === 'pending' && request.paymentStatus !== 'completed';
+}
+
+export function resumeOwnerUpgradeCheckout(request: OwnerUpgradeRequest): Promise<boolean> {
+  if (request.paymentMethod === 'visa') return startVisaOwnerUpgradeCheckout(request.id);
+  if (request.paymentMethod === 'stripe' || request.paymentMethod === 'paypal') return startProviderOwnerUpgradeCheckout(request.paymentMethod, request.id);
+  return startFondosEgOwnerUpgradeCheckout(request.id);
+}
+
+/** Ecobank cobra en el servidor, que crea la solicitud solo si aceptó el pago. */
+async function submitEcobankOwnerUpgrade(input: OwnerUpgradeInput, documentPath: string): Promise<OwnerUpgradeRequest> {
+  const data = await invokeOwnerFunction('ecobank-billpay', {
+    ownerType: input.ownerType ?? 'individual',
+    planType: input.planType,
+    isYearly: input.isYearly,
+    fullName: input.fullName.trim(),
+    phoneNumber: digitsOnly(input.phoneNumber),
+    residenceLocation: input.residenceLocation.trim(),
+    nationality: input.nationality.trim(),
+    documentNumber: input.documentNumber.trim(),
+    documentType: input.documentType,
+    identityDocumentExpiresAt: input.documentExpiresAt,
+    propertyTitleDocumentUrl: documentPath,
+  });
+  const application = data.application as Record<string, unknown> | undefined;
+  if (!application?.id) throw new Error(String(data.error ?? data.details ?? 'Ecobank no devolvió una respuesta válida para el pago.'));
+  return {
+    id: String(application.id),
+    planType: String(application.planType ?? input.planType),
+    paymentMethod: 'ecobank',
+    status: String(application.status ?? 'pending'),
+    paymentStatus: String(application.paymentStatus ?? 'completed'),
+    createdAt: String(application.createdAt ?? ''),
+  };
 }
 
 const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46, 0x2d];
@@ -106,7 +205,7 @@ export async function fetchPendingUpgradeRequest(userId: string): Promise<OwnerU
   if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase
     .from('owner_upgrade_requests')
-    .select('id,plan_type,payment_method,status,created_at')
+    .select('id,plan_type,payment_method,status,payment_status,created_at')
     .eq('user_id', userId)
     // El trigger también bloquea una solicitud aprobada que espera verificación.
     .in('status', ['pending', 'approved_pending_verification'])
@@ -114,7 +213,7 @@ export async function fetchPendingUpgradeRequest(userId: string): Promise<OwnerU
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  return { id: String(data.id), planType: String(data.plan_type), paymentMethod: String(data.payment_method), status: String(data.status), createdAt: String(data.created_at) };
+  return { id: String(data.id), planType: String(data.plan_type), paymentMethod: String(data.payment_method), status: String(data.status), paymentStatus: String(data.payment_status ?? 'pending'), createdAt: String(data.created_at) };
 }
 
 export async function cancelOwnerUpgradeRequest(requestId: string): Promise<void> {
@@ -125,6 +224,15 @@ export async function cancelOwnerUpgradeRequest(requestId: string): Promise<void
   if (request?.payment_method === 'fondoseg') {
     const result = await invokeFondosEgOwnerCheckout('cancel', requestId);
     if (result.cancelled !== true) throw new Error(typeof result.error === 'string' ? result.error : 'No se pudo cancelar el pago de FondosEG.');
+    return;
+  }
+  if (request?.payment_method === 'stripe' || request?.payment_method === 'paypal') {
+    await cancelOwnerPlanChangeCheckout(request.payment_method, requestId);
+    return;
+  }
+  if (request?.payment_method === 'visa') {
+    const result = await invokeVisaOwnerCheckout('cancel', requestId);
+    if (result.cancelled !== true) throw new Error('Este pago con Visa ya está cobrado y no se puede cancelar.');
     return;
   }
   const { data, error } = await supabase.rpc('cancel_owner_upgrade_request', { p_request_id: requestId });
@@ -167,8 +275,8 @@ export async function submitOwnerUpgradeRequest(params: {
   if (validationError) throw new Error(validationError);
   const pendingRequest = await fetchPendingUpgradeRequest(user.id);
   if (pendingRequest) {
-    if (pendingRequest.paymentMethod === 'fondoseg') {
-      await startFondosEgOwnerUpgradeCheckout(pendingRequest.id);
+    if (canResumeOwnerCheckout(pendingRequest)) {
+      await resumeOwnerUpgradeCheckout(pendingRequest);
       return pendingRequest;
     }
     throw new Error('Ya tienes una solicitud pendiente. Por favor espera a que sea revisada.');
@@ -187,6 +295,12 @@ export async function submitOwnerUpgradeRequest(params: {
       p_user_agent: `CasasEG Expo (${Platform.OS} ${String(Platform.Version)})`,
     });
     if (termsError) throw termsError;
+
+    if (input.paymentMethod === 'ecobank') {
+      const application = await submitEcobankOwnerUpgrade(input, documentPath);
+      requestWasCreated = true;
+      return application;
+    }
 
     const { data, error } = await supabase
       .from('owner_upgrade_requests')
@@ -210,12 +324,12 @@ export async function submitOwnerUpgradeRequest(params: {
         identity_document_expires_at: input.documentExpiresAt,
         property_title_document_url: documentPath,
       })
-      .select('id,plan_type,payment_method,status,created_at')
+      .select('id,plan_type,payment_method,status,payment_status,created_at')
       .single();
     if (error) throw error;
     requestWasCreated = true;
-    const result = { id: String(data.id), planType: String(data.plan_type), paymentMethod: String(data.payment_method), status: String(data.status), createdAt: String(data.created_at) };
-    if (input.paymentMethod === 'fondoseg') await startFondosEgOwnerUpgradeCheckout(result.id);
+    const result = { id: String(data.id), planType: String(data.plan_type), paymentMethod: String(data.payment_method), status: String(data.status), paymentStatus: String(data.payment_status ?? 'pending'), createdAt: String(data.created_at) };
+    if (canResumeOwnerCheckout(result)) await resumeOwnerUpgradeCheckout(result);
     return result;
   } catch (error) {
     if (!requestWasCreated) await supabase.storage.from(OWNER_DOCUMENT_BUCKET).remove([documentPath]);

@@ -9,6 +9,7 @@ import { loadPrint } from '@/lib/optional-native-modules';
 import { isSupabaseConfigured, refreshClerkToken, supabase } from '@/lib/supabase';
 import { canDownloadPaymentTicket, mapPaymentOrder, ORDER_COLUMNS, type PaymentOrder } from '@/features/payments/payment-order-state';
 import { buildPaymentTicketData, buildPaymentTicketHtml, type PaymentTicketLabels } from '@/features/payments/payment-ticket';
+import { openVisaCheckout, withVisa } from '@/features/payments/visa-checkout';
 
 export {
   canDownloadPaymentTicket,
@@ -30,16 +31,18 @@ export {
  * Métodos que acepta create_rental_payment_order para órdenes nuevas (migraciones
  * 038/039/051 de la web). `mtn_money` y `orange_money` solo existen en datos
  * históricos; `stripe` depende de ENABLE_STRIPE_RENTAL_PAYMENTS en el servidor,
- * así que no se ofrece hasta que esté activado, igual que en la web.
+ * así que no se ofrece hasta que esté activado, igual que en la web. `visa` se
+ * ofrece solo con EXPO_PUBLIC_VISA_PAYMENTS_ENABLED.
  */
-export const paymentProviders = ['fondoseg', 'muni_dinero', 'bank_transfer', 'ecobank'] as const;
-export type PaymentProvider = (typeof paymentProviders)[number];
+export type PaymentProvider = 'fondoseg' | 'muni_dinero' | 'bank_transfer' | 'ecobank' | 'visa';
+export const paymentProviders: readonly PaymentProvider[] = withVisa<PaymentProvider>(['fondoseg', 'muni_dinero', 'bank_transfer', 'ecobank']);
 
 export const paymentProviderLabels: Record<PaymentProvider, string> = {
   fondoseg: 'FondosEG',
   muni_dinero: 'Muni Dinero',
   bank_transfer: 'Transferencia',
   ecobank: 'Ecobank',
+  visa: 'Visa',
 };
 
 /** rental-payment-initiate exige teléfono solo para estos métodos. */
@@ -207,7 +210,8 @@ export async function confirmPaymentAfterReturn(orderId: string): Promise<Paymen
  */
 export async function openPaymentCheckout(order: PaymentOrder): Promise<PaymentConfirmation> {
   if (!order.checkoutUrl) throw new Error('El proveedor no devolvió una URL de pago.');
-  await WebBrowser.openAuthSessionAsync(order.checkoutUrl, Linking.createURL('/payment/success'));
+  if (order.provider === 'visa') await openVisaCheckout(order.checkoutUrl, '/payment/success');
+  else await WebBrowser.openAuthSessionAsync(order.checkoutUrl, Linking.createURL('/payment/success'));
   return confirmPaymentAfterReturn(order.id);
 }
 

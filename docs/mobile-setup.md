@@ -11,6 +11,8 @@ Copiar `.env.example` a `.env.local` y completar solo claves publicables:
 - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - `EXPO_PUBLIC_SENTRY_DSN`
 - `EXPO_PUBLIC_EAS_PROJECT_ID`
+- `EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED` y `EXPO_PUBLIC_PAYPAL_PAYMENTS_ENABLED` (opcionales; solo `true` muestra Stripe o PayPal en los pagos de propietario, igual que en la web)
+- `EXPO_PUBLIC_VISA_PAYMENTS_ENABLED` (opcional; `true` muestra Visa como método de pago. Antes hay que completar `docs/VISA_SETUP.md` del repositorio web. La vuelta a la app usa `casaseg://`, que no funciona en Expo Go.)
 
 Nunca añadir secretos de service role, Stripe, webhooks, correo, bancos, KYC o proveedores de pago a variables `EXPO_PUBLIC_*`.
 

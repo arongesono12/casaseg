@@ -95,9 +95,10 @@ export type OwnerApprovalBlock = 'provider_pending' | 'document_expired';
 
 /** Motivo por el que no se puede aprobar todavía; null si no hay impedimento. */
 export function ownerApprovalBlock(request: OwnerUpgradeApplication, today: Date = new Date()): OwnerApprovalBlock | null {
-  // Stripe y PayPal solo confirman el pago con un webhook verificado.
-  const confirmsByWebhook = request.paymentMethod === 'stripe' || request.paymentMethod === 'paypal';
-  if (confirmsByWebhook && request.paymentStatus !== 'completed') return 'provider_pending';
+  // Stripe y PayPal solo confirman el pago con un webhook verificado; Visa, cuando
+  // el servidor verifica el cobro. Hasta entonces el trigger también rechaza aprobar.
+  const confirmedByProvider = request.paymentMethod === 'stripe' || request.paymentMethod === 'paypal' || request.paymentMethod === 'visa';
+  if (confirmedByProvider && request.paymentStatus !== 'completed') return 'provider_pending';
   if (isIdentityDocumentExpired(request.identityDocumentExpiresAt, today)) return 'document_expired';
   return null;
 }
