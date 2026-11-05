@@ -12,7 +12,7 @@ import { FormField } from '@/components/form-field';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { NativeActionButton } from '@/components/native-action-button';
 import { ArrowLeft, Check, Eye, EyeOff } from '@/components/ui/icons';
-import { colors, fontFamily, radius, touchTarget } from '@/constants/theme';
+import { colors, fontFamily, radius, screenGutter, textSize, touchTarget, typography } from '@/constants/theme';
 import { loginSchema } from '@/features/auth/auth.schemas';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { AccesoPendienteError } from '@/providers/auth-provider';
@@ -197,7 +197,7 @@ export default function LoginScreen() {
               </View>
               <Text style={[styles.optionText, { color: palette.text }]}>{t('rememberMe')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/(auth)/forgot-password')} style={styles.inlineTarget}><Text style={[styles.forgotLink, { color: palette.brandText }]}>{t('forgotPassword')}</Text></Pressable>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/(auth)/forgot-password')} style={styles.inlineTarget}><Text style={[styles.forgotLink, compact && styles.forgotLinkCompact, { color: palette.brandText }]}>{t('forgotPassword')}</Text></Pressable>
           </View>
 
           {submitError ? (
@@ -268,27 +268,28 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 4 },
   backButton: { alignItems: 'center', borderRadius: touchTarget / 2, height: touchTarget, justifyContent: 'center', width: touchTarget },
   backButtonPressed: { opacity: 0.6 },
-  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 18, gap: 12 },
-  contentCompact: { justifyContent: 'flex-start', paddingHorizontal: 18, paddingVertical: 12, gap: 9 },
+  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: screenGutter.regular, paddingVertical: 16, gap: 12 },
+  contentCompact: { justifyContent: 'flex-start', paddingHorizontal: screenGutter.compact, paddingVertical: 12, gap: 9 },
   heading: { alignItems: 'center', gap: 5, marginBottom: 5 },
-  title: { fontSize: 30, lineHeight: 36, fontFamily: fontFamily.extrabold, textAlign: 'center' },
-  titleCompact: { fontSize: 26, lineHeight: 31 },
-  subtitle: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  title: { ...textSize.display, fontFamily: fontFamily.extrabold, textAlign: 'center' },
+  titleCompact: { ...textSize.xxl },
+  subtitle: { ...typography.body, textAlign: 'center' },
   eyeButton: { width: touchTarget, height: touchTarget, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   optionsRow: { minHeight: touchTarget, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rememberControl: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 9 },
   checkbox: { width: 22, height: 22, borderWidth: 1.5, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  optionText: { fontSize: 14, fontFamily: fontFamily.bold },
-  forgotLink: { fontSize: 14, fontFamily: fontFamily.bold },
+  optionText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  forgotLink: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  forgotLinkCompact: { ...textSize.xs },
   inlineTarget: { minHeight: touchTarget, justifyContent: 'center' },
   oauthButtons: { gap: 10 },
   oauthButtonsRow: { flexDirection: 'row' },
   oauthButtonCell: { flex: 1 },
   demo: { alignItems: 'center', gap: 2, paddingVertical: 8 },
-  demoTitle: { fontSize: 12, fontFamily: fontFamily.extrabold },
-  link: { minHeight: touchTarget, color: colors.brandDark, textAlign: 'center', textAlignVertical: 'center', fontSize: 15, lineHeight: 20, fontFamily: fontFamily.extrabold, paddingHorizontal: 9, paddingVertical: 14 },
+  demoTitle: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  link: { minHeight: touchTarget, color: colors.brandDark, textAlign: 'center', textAlignVertical: 'center', ...textSize.md, fontFamily: fontFamily.bold, paddingHorizontal: 8, paddingVertical: 12 },
   legalLinks: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  legalLink: { fontSize: 13, fontFamily: fontFamily.semibold },
+  legalLink: { ...textSize.sm, fontFamily: fontFamily.semibold },
   errorBlock: { gap: 2 },
-  error: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

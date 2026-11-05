@@ -11,7 +11,7 @@ import { FormField } from '@/components/form-field';
 import { NativeActionButton } from '@/components/native-action-button';
 import { PhoneNumberField } from '@/components/phone-number-field';
 import { ArrowLeft, Check, Eye, EyeOff, ShieldCheck } from '@/components/ui/icons';
-import { colors, fontFamily, radius, touchTarget, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, radius, screenGutter, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { registerSchema } from '@/features/auth/auth.schemas';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
@@ -272,38 +272,38 @@ function RoleCard({ description, label, onPress, palette, selected }: {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 18, gap: 12 },
-  contentCompact: { justifyContent: 'flex-start', paddingHorizontal: 18, paddingVertical: 8, gap: 6 },
+  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: screenGutter.regular, paddingVertical: 16, gap: 12 },
+  contentCompact: { justifyContent: 'flex-start', paddingHorizontal: screenGutter.compact, paddingVertical: 8, gap: 6 },
   topBar: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   backButton: { width: touchTarget, height: touchTarget, borderWidth: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   heading: { alignItems: 'center', gap: 5, marginBottom: 2 },
-  title: { fontSize: 30, lineHeight: 36, fontFamily: fontFamily.extrabold, letterSpacing: -0.6, textAlign: 'center' },
-  titleCompact: { fontSize: 26, lineHeight: 31 },
-  subtitle: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  title: { ...textSize.display, fontFamily: fontFamily.extrabold, letterSpacing: -0.6, textAlign: 'center' },
+  titleCompact: { ...textSize.xxl },
+  subtitle: { ...typography.body, textAlign: 'center' },
   roleSection: { gap: 6 },
-  sectionTitle: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.bold },
+  sectionTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   roles: { flexDirection: 'row', gap: 9 },
-  role: { flex: 1, minWidth: 0, minHeight: 72, borderWidth: 1.5, borderRadius: radius.xl, paddingHorizontal: 12, paddingVertical: 9 },
+  role: { flex: 1, minWidth: 0, minHeight: 72, borderWidth: 1.5, borderRadius: radius.xl, paddingHorizontal: 12, paddingVertical: 8 },
   roleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   roleCheck: { width: 18, height: 18, borderWidth: 1.5, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  roleTitle: { flex: 1, fontSize: 14, lineHeight: 19, fontFamily: fontFamily.bold },
-  roleDescription: { fontFamily: fontFamily.regular, marginTop: 3, fontSize: 11, lineHeight: 15 },
+  roleTitle: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
+  roleDescription: { fontFamily: fontFamily.regular, marginTop: 3, ...textSize.xs },
   formFields: { gap: 10 },
   eyeButton: { width: touchTarget, height: touchTarget, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   passwordHint: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: -2 },
-  passwordHintText: { fontFamily: fontFamily.regular, flex: 1, fontSize: 12, lineHeight: 18 },
+  passwordHintText: { flex: 1, ...typography.bodySmall },
   consentSection: { gap: 2 },
   consentControl: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkboxTouch: { width: touchTarget, minHeight: touchTarget, alignItems: 'center', justifyContent: 'center' },
   checkbox: { width: 22, height: 22, borderWidth: 1.5, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  consentText: { flex: 1, fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
-  consentError: { marginLeft: touchTarget + 10, fontFamily: fontFamily.semibold, fontSize: 12, lineHeight: 18 },
-  errorBanner: { borderWidth: 1, borderColor: 'rgba(239,68,68,0.24)', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: 'rgba(239,68,68,0.08)' },
-  errorText: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.bold },
+  consentText: { flex: 1, ...typography.body },
+  consentError: { marginLeft: touchTarget + 10, fontFamily: fontFamily.semibold, ...textSize.xs },
+  errorBanner: { borderWidth: 1, borderColor: 'rgba(239,68,68,0.24)', borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: 'rgba(239,68,68,0.08)' },
+  errorText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   primaryShadow: { borderRadius: radius.pill, boxShadow: `0 8px 16px ${withAlpha(colors.brand, 0.28)}` },
   signInRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 5, paddingTop: 2 },
-  signInPrompt: { fontFamily: fontFamily.regular, fontSize: 14 },
-  signInLink: { color: colors.brandDark, fontSize: 14, fontFamily: fontFamily.bold, paddingVertical: 6 },
+  signInPrompt: { fontFamily: fontFamily.regular, ...textSize.sm },
+  signInLink: { color: colors.brandDark, ...textSize.sm, fontFamily: fontFamily.semibold, paddingVertical: 6 },
   legalLink: { fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
   pressed: { opacity: 0.78 },
 });

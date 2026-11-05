@@ -14,6 +14,8 @@ export default function AdminLayout() {
         <Stack.Screen name="users" />
         <Stack.Screen name="properties" />
         <Stack.Screen name="ownership" />
+        <Stack.Screen name="owner-requests" />
+        <Stack.Screen name="bank-transfers" />
       </Stack.Protected>
     </Stack>
   );

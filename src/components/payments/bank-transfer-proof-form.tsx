@@ -5,7 +5,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CheckCircle2, FileText } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
-import { fontFamily, radius, touchTarget } from '@/constants/theme';
+import { fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
 import { fetchBankTransferSettings, receiptMimeTypes, submitBankTransferProof, type ReceiptFile } from '@/features/payments/bank-transfer.api';
 import { paymentKeys, type PaymentOrder } from '@/features/payments/payments.api';
 import { loadDocumentPicker } from '@/lib/optional-native-modules';
@@ -84,9 +84,9 @@ export function BankTransferProofForm({ order, tenantId }: { order: PaymentOrder
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, padding: 14, gap: 10 },
-  title: { fontSize: 15, fontFamily: fontFamily.bold },
-  body: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  card: { borderRadius: radius.lg, padding: 16, gap: 10 },
+  title: { ...textSize.md, fontFamily: fontFamily.bold },
+  body: { ...typography.body },
   account: { gap: 4 },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 14, fontSize: 16 },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
 });

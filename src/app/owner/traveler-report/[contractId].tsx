@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton, SurfaceCard } from '@/components/ui/premium';
-import { fontFamily, radius, touchTarget } from '@/constants/theme';
+import { fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import { submitTravelerReport } from '@/features/compliance/compliance.api';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -60,9 +60,9 @@ export default function TravelerReportScreen() {
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 11 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  headingText: { fontSize: 16, fontFamily: fontFamily.bold },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, fontSize: 15, fontFamily: fontFamily.regular },
-  body: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  headingText: { ...textSize.md, fontFamily: fontFamily.bold },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
+  body: { fontFamily: fontFamily.regular, ...textSize.sm },
   consent: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkbox: { width: 22, height: 22, borderWidth: 1, borderRadius: 6 },
   documentOption: { flex: 1, minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

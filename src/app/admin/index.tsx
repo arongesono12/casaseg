@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { UserAvatar } from '@/components/user-avatar';
-import { AlertCircle, ArrowRight, Building2, Clock, RefreshCw, ShieldCheck, UsersRound } from '@/components/ui/icons';
+import { AlertCircle, ArrowRight, Building2, Clock, Crown, RefreshCw, ShieldCheck, UsersRound, Wallet } from '@/components/ui/icons';
 import { HeroBadge, IconTile, MetricCard, PremiumEmptyState, SectionTitle, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchAdminOverview } from '@/features/admin/admin.api';
+import { adminReviewKeys, fetchAdminPendingCounts } from '@/features/admin/admin-reviews.api';
 import { useAuth } from '@/providers/auth-context';
 import { roleLabel, statusLabel } from '@/features/admin/admin-copy';
-import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
+import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
 const dashboardCopy = defineCopy({
@@ -19,12 +20,22 @@ const dashboardCopy = defineCopy({
   en: { title: 'Admin dashboard', subtitle: 'Oversee users, properties and signals that need attention.', superadmin: 'Super administrator', admin: 'Administrator', usersTitle: 'User management', usersBody: 'Check roles, statuses and owner requests.', propertiesTitle: 'Property oversight', propertiesBody: 'Review pending, verified or restricted listings.', ownershipTitle: 'Ownership verification', ownershipBody: 'Review the documents that prove each home.', loadingTitle: 'Preparing the dashboard', loadingBody: 'We are validating metrics and admin responsibilities.', partialTitle: 'Partially updated data', partialBody: 'The tools are still available. You can retry the sync without leaving the dashboard.', retrySync: 'Retry sync', users: 'Users', properties: 'Properties', pendingReviews: 'Pending reviews', toReviewTitle: 'Listings to review', toReviewDetail: 'Properties whose legal verification is still pending.', upToDateTitle: 'Reviews up to date', upToDateBody: 'No properties are waiting for verification right now.', recentUsers: 'Recent users', recentUsersDetail: 'Latest accounts visible to your role.', viewAll: 'View all' },
 });
 
+const reviewQueuesCopy = defineCopy({
+  es: { ownerRequestsTitle: 'Solicitudes de propietario', ownerRequestsBody: 'Revisa datos, pago y documentos antes de aprobar.', transfersTitle: 'Transferencias bancarias', transfersBody: 'Confirma o rechaza los comprobantes de pago.', pendingCount: '{count} pendientes' },
+  fr: { ownerRequestsTitle: 'Demandes de propriétaire', ownerRequestsBody: 'Vérifiez données, paiement et documents avant d’approuver.', transfersTitle: 'Virements bancaires', transfersBody: 'Confirmez ou refusez les justificatifs de paiement.', pendingCount: '{count} en attente' },
+  en: { ownerRequestsTitle: 'Owner requests', ownerRequestsBody: 'Check details, payment and documents before approving.', transfersTitle: 'Bank transfers', transfersBody: 'Confirm or reject payment receipts.', pendingCount: '{count} pending' },
+});
+
 export default function AdminDashboard() {
   const { role } = useAuth();
   const { palette } = useAppTheme();
   const { locale } = useI18n();
   const copy = useCopy(dashboardCopy);
+  const queuesText = useCopy(reviewQueuesCopy);
   const overview = useQuery({ queryKey: ['admin', 'overview'], queryFn: fetchAdminOverview });
+  // Sin contadores los accesos siguen disponibles; solo se omite el aviso.
+  const pendingCounts = useQuery({ queryKey: adminReviewKeys.pendingCounts(), queryFn: fetchAdminPendingCounts });
+  const pendingBadge = (count: number | undefined) => (count ? interpolate(queuesText.pendingCount, { count }) : undefined);
   const metrics = overview.data?.metrics;
   const unavailableSections = overview.data?.unavailableSections ?? [];
   const usersAvailable = !unavailableSections.includes('users');
@@ -40,6 +51,8 @@ export default function AdminDashboard() {
     >
 
       <View style={styles.actions}>
+        <AdminAction icon={Crown} title={queuesText.ownerRequestsTitle} description={queuesText.ownerRequestsBody} tone={colors.warning} badge={pendingBadge(pendingCounts.data?.ownerRequests)} onPress={() => router.push('/admin/owner-requests' as Href)} />
+        <AdminAction icon={Wallet} title={queuesText.transfersTitle} description={queuesText.transfersBody} tone={colors.success} badge={pendingBadge(pendingCounts.data?.bankProofs)} onPress={() => router.push('/admin/bank-transfers' as Href)} />
         <AdminAction icon={UsersRound} title={copy.usersTitle} description={copy.usersBody} tone={colors.brand} onPress={() => router.push('/admin/users')} />
         <AdminAction icon={Building2} title={copy.propertiesTitle} description={copy.propertiesBody} tone={colors.primary} onPress={() => router.push('/admin/properties')} />
         {role === 'superadmin' ? <AdminAction icon={ShieldCheck} title={copy.ownershipTitle} description={copy.ownershipBody} tone={colors.success} onPress={() => router.push('/admin/ownership' as Href)} /> : null}
@@ -96,12 +109,12 @@ export default function AdminDashboard() {
   );
 }
 
-function AdminAction({ icon: Icon, title, description, tone, onPress }: { icon: typeof UsersRound; title: string; description: string; tone: string; onPress: () => void }) {
+function AdminAction({ icon: Icon, title, description, tone, badge, onPress }: { icon: typeof UsersRound; title: string; description: string; tone: string; badge?: string; onPress: () => void }) {
   const { palette } = useAppTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [styles.action, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && styles.pressed]}>
       <IconTile icon={Icon} tone={tone} size={48} />
-      <View style={styles.actionCopy}><Text style={[styles.actionTitle, { color: palette.text }]}>{title}</Text><Text style={[styles.actionDescription, { color: palette.textSecondary }]}>{description}</Text></View>
+      <View style={styles.actionCopy}><Text style={[styles.actionTitle, { color: palette.text }]}>{title}</Text><Text style={[styles.actionDescription, { color: palette.textSecondary }]}>{description}</Text>{badge ? <View style={styles.actionBadge}><StatusPill label={badge} tone={colors.warning} icon={Clock} /></View> : null}</View>
       <ArrowRight color={palette.muted} size={21} />
     </Pressable>
   );
@@ -110,20 +123,21 @@ function AdminAction({ icon: Icon, title, description, tone, onPress }: { icon: 
 const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   actions: { gap: 10 },
-  syncNotice: { minHeight: 76, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  syncNotice: { minHeight: 76, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   syncCopy: { flex: 1, minWidth: 0, gap: 3 },
-  syncTitle: { fontSize: 14, fontFamily: fontFamily.bold },
-  syncDescription: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
+  syncTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  syncDescription: { fontFamily: fontFamily.regular, ...textSize.xs },
   syncButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: `${colors.warning}16` },
-  action: { minHeight: 94, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: '0 8px 22px rgba(15,23,42,0.05)' },
+  action: { minHeight: 94, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
   actionCopy: { flex: 1, minWidth: 0, gap: 4 },
-  actionTitle: { fontSize: 16, fontFamily: fontFamily.bold },
-  actionDescription: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
+  actionTitle: { ...textSize.md, fontFamily: fontFamily.bold },
+  actionDescription: { fontFamily: fontFamily.regular, ...textSize.xs },
+  actionBadge: { alignItems: 'flex-start', marginTop: 4 },
   previewList: { gap: 9 },
   previewRow: { minHeight: 74, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   previewCopy: { flex: 1, minWidth: 0, gap: 3 },
-  previewTitle: { fontSize: 14, fontFamily: fontFamily.bold },
-  previewDetail: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
-  viewAll: { color: colors.brand, fontSize: 13, fontFamily: fontFamily.bold, paddingVertical: 8 },
+  previewTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  previewDetail: { fontFamily: fontFamily.regular, ...textSize.xs },
+  viewAll: { color: colors.brand, ...textSize.sm, fontFamily: fontFamily.semibold, paddingVertical: 8 },
   pressed: { opacity: 0.76, transform: [{ scale: 0.992 }] },
 });

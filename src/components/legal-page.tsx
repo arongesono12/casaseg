@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, ScrollView, type ScrollViewInstance, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Platform, Pressable, type ScrollViewInstance, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import {
@@ -17,7 +17,7 @@ import {
   ShieldCheck,
 } from '@/components/ui/icons';
 import { IconTile, PremiumButton, StatusPill, type IconComponent } from '@/components/ui/premium';
-import { colors, fontFamily, radius, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, withAlpha } from '@/constants/theme';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
@@ -268,13 +268,13 @@ export function LegalPage({
 const styles = StyleSheet.create({
   summary: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   summaryCopy: { flex: 1, gap: 4 },
-  summaryTitle: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.bold },
-  summaryText: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 21 },
+  summaryTitle: { ...textSize.md, fontFamily: fontFamily.bold },
+  summaryText: { fontFamily: fontFamily.regular, ...textSize.sm },
   documentMeta: { gap: 12 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  compactAction: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  compactActionLabel: { fontSize: 14, lineHeight: 18, fontFamily: fontFamily.extrabold },
+  compactAction: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  compactActionLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
   documentLayout: { gap: 16 },
   documentLayoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
   contents: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 12, gap: 8, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
@@ -282,34 +282,34 @@ const styles = StyleSheet.create({
   contentsHeader: { padding: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
   contentsIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   contentsCopy: { flex: 1, gap: 2 },
-  contentsTitle: { fontSize: 16, lineHeight: 21, fontFamily: fontFamily.bold },
-  contentsDetail: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
+  contentsTitle: { ...textSize.md, fontFamily: fontFamily.bold },
+  contentsDetail: { fontFamily: fontFamily.regular, ...textSize.xs },
   contentsList: { gap: 1 },
   contentsLink: { minHeight: 44, borderRadius: radius.pill, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  contentsNumber: { width: 23, fontSize: 11, lineHeight: 15, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
-  contentsLabel: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: fontFamily.bold },
+  contentsNumber: { width: 23, ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  contentsLabel: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
   contentColumn: { flex: 1, minWidth: 0, gap: 20 },
   sections: { gap: 12 },
   section: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 20, gap: 14, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   number: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   sectionHeadingCopy: { flex: 1, gap: 2 },
-  kicker: { fontSize: 10, lineHeight: 14, fontFamily: fontFamily.bold, letterSpacing: 0.8 },
-  title: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.bold, letterSpacing: -0.2 },
-  body: { fontFamily: fontFamily.regular, fontSize: 16, lineHeight: 28 },
+  kicker: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  title: { ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.2 },
+  body: { fontFamily: fontFamily.regular, ...textSize.md },
   bulletList: { gap: 10 },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 10, flexShrink: 0 },
-  bulletText: { fontFamily: fontFamily.regular, flex: 1, fontSize: 15, lineHeight: 25 },
+  bulletText: { fontFamily: fontFamily.regular, flex: 1, ...textSize.md },
   note: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm, padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  noteText: { fontFamily: fontFamily.regular, flex: 1, fontSize: 14, lineHeight: 21 },
+  noteText: { fontFamily: fontFamily.regular, flex: 1, ...textSize.sm },
   contactCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 20, gap: 16 },
   contactCopy: { gap: 5 },
-  contactTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.bold },
-  contactText: { fontFamily: fontFamily.regular, maxWidth: 640, fontSize: 14, lineHeight: 22 },
+  contactTitle: { ...textSize.xl, fontFamily: fontFamily.bold },
+  contactText: { fontFamily: fontFamily.regular, maxWidth: 640, ...textSize.sm },
   contactActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   contactButton: { flexGrow: 1, minWidth: 220 },
-  footer: { fontFamily: fontFamily.regular, textAlign: 'center', fontSize: 12, lineHeight: 18, paddingHorizontal: 12, paddingVertical: 8 },
+  footer: { fontFamily: fontFamily.regular, textAlign: 'center', ...textSize.xs, paddingHorizontal: 12, paddingVertical: 8 },
   focused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.38)}` },
   pressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
 });

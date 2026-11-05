@@ -70,6 +70,12 @@ describe('ticket de pago', () => {
     expect(html.includes('<Ejemplo>')).toBe(false);
   });
 
+  test('la cabecera lleva el logo de la app incrustado, no el monograma', () => {
+    const html = buildPaymentTicketHtml(buildPaymentTicketData(order, contract), paymentTicketLabels.es, { methodLabel: 'FondosEG', locale: 'es-ES' });
+    expect(html).toContain('<div class="logo"><img src="data:image/png;base64,iVBORw0KGgo');
+    expect(html.includes('<div class="logo">C</div>')).toBe(false);
+  });
+
   test('sin contrato sigue saliendo con lo que tiene la orden', () => {
     const html = buildPaymentTicketHtml(buildPaymentTicketData(order, null), paymentTicketLabels.en, { methodLabel: 'FondosEG', locale: 'en-GB' });
     expect(html).toContain('Payment receipt');

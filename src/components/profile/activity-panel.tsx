@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Building2, Calendar, CheckCircle2, Clock, Home, Search, Star, UsersRound } from '@/components/ui/icons';
 import { MetricCard, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
 import { VisitRequestCard } from '@/components/visits/visit-request-card';
-import { colors, fontFamily, radius, touchTarget, type AppPalette } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
 import { fetchAdminOverview } from '@/features/admin/admin.api';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { useOwnerProperties } from '@/features/owner/use-owner-properties';
@@ -151,12 +151,12 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden' },
-  row: { minHeight: 72, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 56, height: 44, borderRadius: radius.sm },
   rowCopy: { flex: 1, minWidth: 0, gap: 3 },
-  rowTitle: { fontSize: 14, fontFamily: fontFamily.bold },
-  rowDetail: { fontSize: 12, fontFamily: fontFamily.regular },
+  rowTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  rowDetail: { ...textSize.xs, fontFamily: fontFamily.regular },
   seeAll: { minHeight: touchTarget, justifyContent: 'center' },
-  seeAllText: { fontSize: 13, fontFamily: fontFamily.extrabold },
+  seeAllText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   pressed: { opacity: 0.76 },
 });

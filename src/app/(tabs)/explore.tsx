@@ -8,13 +8,14 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ExploreMenu } from '@/components/explore-menu';
 import { FilterSheet, type FilterSheetHandle } from '@/components/filter-sheet';
 import { NotificationDropdown } from '@/components/notification-dropdown';
+import { PromoCarousel } from '@/components/promotions/promo-carousel';
 import { PropertyCard } from '@/components/property/property-card';
 import { UserAvatar } from '@/components/user-avatar';
 import { BedDouble, Bell, Building2, Grid2X2, Home, Map, Menu, Search, Sparkles } from '@/components/ui/icons';
 import { PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
-import { actionGradient, colors, fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { actionGradient, colors, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
 import { propertyKeys } from '@/features/properties/api/property.keys';
-import { fetchFavorites } from '@/features/properties/api/property.queries';
+import { fetchFavorites, usesPublicCatalog } from '@/features/properties/api/property.queries';
 import { useFavoriteMutation } from '@/features/properties/hooks/use-favorite-mutation';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
@@ -60,7 +61,7 @@ const CategoryTab = memo(function CategoryTab({ category, label, accessibilityLa
       android_ripple={pressRipple}
       onPress={handlePress}
       style={({ pressed }) => [styles.category, narrow && styles.categoryNarrow, { borderBottomColor: selected ? palette.brandIcon : 'transparent' }, pressed && !usesRipple && styles.pressed]}>
-      <Icon color={selected ? palette.text : palette.textSecondary} size={24} />
+      <Icon color={selected ? palette.text : palette.textSecondary} size={22} />
       <Text style={[styles.categoryText, { color: selected ? palette.text : palette.textSecondary }, selected && styles.categoryTextSelected]}>{label}</Text>
     </Pressable>
   );
@@ -187,6 +188,8 @@ export default function ExploreScreen() {
         keyExtractor={(item) => item.id}
         renderItem={renderProperty}
         ItemSeparatorComponent={PropertySeparator}
+        // Con una búsqueda o un filtro activos, lo primero deben ser los resultados.
+        ListHeaderComponent={usesPublicCatalog(filters) ? <PromoCarousel gutter={LIST_PADDING} onOpenMap={openMap} /> : undefined}
         ListEmptyComponent={propertyQuery.isLoading
           ? <PremiumEmptyState icon={Sparkles} title={t('exploreLoadingTitle')} description={t('exploreLoadingBody')} loading />
           : propertyQuery.isError
@@ -220,29 +223,29 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { borderBottomWidth: StyleSheet.hairlineWidth, boxShadow: '0 6px 12px -10px rgba(15,23,42,0.35)', zIndex: 2 },
-  headerContent: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: LIST_PADDING, paddingTop: 8 },
+  headerContent: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 8 },
   headerRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   greetingCopy: { flex: 1, minWidth: 0 },
-  greeting: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
-  userName: { fontFamily: fontFamily.bold, fontSize: 15, lineHeight: 20 },
+  greeting: { fontFamily: fontFamily.regular, ...textSize.xs },
+  userName: { fontFamily: fontFamily.bold, ...textSize.md },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   iconButton: { width: 48, height: 48, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  categories: { flexGrow: 1, flexDirection: 'row', justifyContent: 'space-around', paddingTop: 12 },
+  categories: { flexGrow: 1, flexDirection: 'row', justifyContent: 'space-around', paddingTop: 8 },
   categoriesNarrow: { justifyContent: 'space-around' },
   // El desplazamiento horizontal conserva las etiquetas completas con texto grande y en francés.
-  category: { flexGrow: 1, minWidth: 88, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, paddingBottom: 10, borderBottomWidth: 2, overflow: 'hidden' },
+  category: { flexGrow: 1, minWidth: 88, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 12, paddingBottom: 8, borderBottomWidth: 2, overflow: 'hidden' },
   categoryNarrow: { minWidth: 68, paddingHorizontal: 8 },
-  categoryText: { fontSize: 12, fontFamily: fontFamily.medium },
+  categoryText: { ...textSize.sm, fontFamily: fontFamily.medium },
   categoryTextSelected: { fontFamily: fontFamily.bold },
-  listContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: LIST_PADDING, paddingTop: 20 },
+  listContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: LIST_PADDING, paddingTop: 16 },
   gridRow: { gap: GRID_GAP },
   gridItem: { minWidth: 0 },
-  separator: { height: 28 },
+  separator: { height: 20 },
   pageLoader: { minHeight: 74, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  pageLoaderText: { fontSize: 13, fontFamily: fontFamily.semibold },
+  pageLoaderText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   mapButton: { position: 'absolute', alignSelf: 'center', borderRadius: radius.pill, overflow: 'hidden', boxShadow: '0 6px 16px rgba(15,23,42,0.28)' },
   mapGradient: { height: 48, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  mapText: { color: colors.onBrand, fontSize: 15, fontFamily: fontFamily.bold },
+  mapText: { color: colors.onBrand, ...textSize.md, fontFamily: fontFamily.bold },
   pressed: { opacity: 0.78 },
 });

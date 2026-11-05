@@ -7,7 +7,7 @@ import { HeroStatusBar, useHeroScroll } from '@/components/hero-status-bar';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { Bell, CheckCircle2 } from '@/components/ui/icons';
 import { HeroBadge, PremiumHero } from '@/components/ui/premium';
-import { colors, fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
 import { notificationRoute } from '@/features/notifications/notification-route';
 import { fetchNotifications, markNotificationRead, markNotificationsRead, type AppNotification } from '@/features/notifications/notifications.api';
 import { useAuth } from '@/providers/auth-context';
@@ -81,4 +81,4 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ safe: { flex: 1 }, headerBlock: { marginHorizontal: -16, marginBottom: 16, gap: 16 }, push: { marginHorizontal: 16, minHeight: 54, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }, pushText: { fontFamily: fontFamily.extrabold }, list: { paddingHorizontal: 16 }, separator: { height: 8 }, item: { minHeight: 88, borderRadius: radius.xl, padding: 14, flexDirection: 'row', gap: 10 }, dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.error, marginTop: 6 }, dotRead: { opacity: 0 }, copy: { flex: 1, gap: 4 }, itemTitle: { fontSize: 15, fontFamily: fontFamily.bold }, body: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 }, date: { fontFamily: fontFamily.regular, fontSize: 12 } });
+const styles = StyleSheet.create({ safe: { flex: 1 }, headerBlock: { marginHorizontal: -16, marginBottom: 16, gap: 16 }, push: { marginHorizontal: 16, minHeight: 54, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }, pushText: { fontFamily: fontFamily.bold }, list: { paddingHorizontal: 16 }, separator: { height: 8 }, item: { minHeight: 88, borderRadius: radius.xl, padding: 16, flexDirection: 'row', gap: 10 }, dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.error, marginTop: 6 }, dotRead: { opacity: 0 }, copy: { flex: 1, gap: 4 }, itemTitle: { ...textSize.md, fontFamily: fontFamily.bold }, body: { fontFamily: fontFamily.regular, ...textSize.sm }, date: { fontFamily: fontFamily.regular, ...textSize.xs } });

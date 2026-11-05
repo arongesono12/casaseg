@@ -1,7 +1,7 @@
 import { Send } from '@/components/ui/icons';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { fontFamily, radius, textSize, typography, type AppPalette } from '@/constants/theme';
 import type { Property } from '@/types';
 
 import type { DetailCopy } from './detail-copy';
@@ -44,12 +44,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.xl,
     borderCurve: 'continuous',
-    padding: 18,
+    padding: 16,
     gap: 14,
     boxShadow: '0 14px 36px rgba(15,23,42,0.10)',
   },
-  price: { fontSize: 24, lineHeight: 30, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.bold, marginTop: 2 },
-  sectionTitle: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.bold },
-  noCharge: { fontFamily: fontFamily.regular, textAlign: 'center', fontSize: 12, lineHeight: 18 },
+  price: { ...textSize.xxl, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
+  unit: { ...textSize.sm, fontFamily: fontFamily.semibold, marginTop: 2 },
+  sectionTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  noCharge: { ...typography.bodySmall, textAlign: 'center' },
 });

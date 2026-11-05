@@ -6,6 +6,22 @@ export type OwnerRecentActivity = { id: string; title: string; description: stri
 
 type OwnerChatRow = { id: string; property_id: string | null; client_id: string | null; created_at: string | null };
 
+export type OwnerSubscriptionState = { status: string; endDate: string | null };
+
+/** Última suscripción del propietario, la misma fila que usa el panel de la web. */
+export async function fetchOwnerSubscriptionState(ownerId: string): Promise<OwnerSubscriptionState | null> {
+  if (!isSupabaseConfigured) return null;
+  const { data, error } = await supabase.from('owner_subscriptions')
+    .select('status,end_date')
+    .eq('user_id', ownerId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  const row = data as { status: string | null; end_date: string | null } | null;
+  return row ? { status: row.status ?? 'inactive', endDate: row.end_date } : null;
+}
+
 export async function fetchOwnerRecentActivity(ownerId: string): Promise<OwnerRecentActivity[]> {
   if (!isSupabaseConfigured) return [];
   const [propertiesResult, chatsResult, subscriptionResult] = await Promise.all([

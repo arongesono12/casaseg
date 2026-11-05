@@ -1,35 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { memo, useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
-import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroStatusBar, useHeroScroll } from '@/components/hero-status-bar';
+import { ConversationRow, type OpenSwipeRow } from '@/components/messaging/conversation-row';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
-import { ArrowRight, Building2, Lock, MessagesSquare, Sparkles, Trash2 } from '@/components/ui/icons';
-import { UserAvatar } from '@/components/user-avatar';
-import { PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { Archive, ArrowLeft, ArrowRight, ChevronRight, Lock, MessagesSquare, Sparkles } from '@/components/ui/icons';
+import { PremiumButton, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
+import { fontFamily, textSize, typography, type AppPalette } from '@/constants/theme';
+import { partitionConversations } from '@/features/messaging/archived-chats';
 import { fetchConversations, type Conversation } from '@/features/messaging/messaging.api';
+import { useArchivedChats } from '@/features/messaging/use-archived-chats';
 import { useDeleteChat } from '@/features/messaging/use-delete-chat';
 import { conversationKeys } from '@/features/messaging/use-messaging-realtime';
 import { pressRipple, rippleClip, usesRipple } from '@/lib/press-feedback';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
-import { formatDate, formatTime } from '@/utils/formatters';
-
-function formatConversationTime(value: string, locale: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toDateString() === new Date().toDateString() ? formatTime(date, locale) : formatDate(date, locale);
-}
 
 const inboxCopy = defineCopy({
-  es: { recent: 'Recientes' },
-  fr: { recent: 'Récentes' },
-  en: { recent: 'Recent' },
+  es: { recent: 'Recientes', archived: 'Archivados', backToRecent: 'Volver a recientes' },
+  fr: { recent: 'Récentes', archived: 'Archivées', backToRecent: 'Retour aux récentes' },
+  en: { recent: 'Recent', archived: 'Archived', backToRecent: 'Back to recent' },
 });
 
 function InboxEmpty({ title, description, actionLabel, onAction, palette }: { title: string; description: string; actionLabel: string; onAction: () => void; palette: AppPalette }) {
@@ -43,69 +37,25 @@ function InboxEmpty({ title, description, actionLabel, onAction, palette }: { ti
   );
 }
 
-const ConversationRow = memo(function ConversationRow({ conversation, palette, onDelete }: { conversation: Conversation; palette: AppPalette; onDelete: (conversation: Conversation) => void }) {
-  const { locale, t } = useI18n();
-  const swipeRef = useRef<SwipeableMethods>(null);
-  const requestDelete = () => {
-    swipeRef.current?.close();
-    onDelete(conversation);
-  };
-  const openConversation = () => router.push({ pathname: '/chat/[conversationId]', params: { conversationId: conversation.id, title: conversation.title } });
-  const unread = conversation.unreadCount > 0;
-  const time = formatConversationTime(conversation.updatedAt, locale);
-  const partnerId = conversation.partnerId;
+function ArchiveLink({ label, count, isBack, onPress, palette }: { label: string; count?: number; isBack: boolean; onPress: () => void; palette: AppPalette }) {
+  const LeadingIcon = isBack ? ArrowLeft : Archive;
   return (
-    // Deslizar a la izquierda (como en WhatsApp) o mantener pulsado: "Eliminar chat".
-    <ReanimatedSwipeable
-      ref={swipeRef}
-      friction={2}
-      rightThreshold={40}
-      overshootRight={false}
-      renderRightActions={() => (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('deleteChat')} onPress={requestDelete} style={({ pressed }) => [styles.deleteAction, pressed && styles.pressed]}>
-          <Trash2 color={colors.onBrand} size={22} />
-          <Text style={styles.deleteActionText}>{t('deleteChat')}</Text>
-        </Pressable>
-      )}
-    >
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('openConversationWith', { title: conversation.title })}
-      accessibilityHint={t('deleteChatHint')}
-      accessibilityActions={[{ name: 'delete', label: t('deleteChat') }]}
-      onAccessibilityAction={(event) => { if (event.nativeEvent.actionName === 'delete') requestDelete(); }}
+      accessibilityLabel={count === undefined ? label : `${label}: ${count}`}
       android_ripple={pressRipple}
-      delayLongPress={350}
-      onLongPress={requestDelete}
-      onPress={openConversation}
-      style={({ pressed }) => [styles.row, rippleClip, { borderColor: palette.border, backgroundColor: pressed && !usesRipple ? palette.subtle : 'transparent' }, pressed && !usesRipple && styles.pressed]}
+      onPress={onPress}
+      style={({ pressed }) => [styles.archiveLink, rippleClip, pressed && !usesRipple && { backgroundColor: palette.subtle }]}
     >
-      <UserAvatar
-        name={conversation.title}
-        uri={conversation.avatar}
-        size={48}
-        onPress={partnerId ? () => router.push({ pathname: '/users/[id]', params: { id: partnerId } }) : undefined}
-      />
-      <View style={styles.copy}>
-        <View style={styles.nameRow}>
-          <Text numberOfLines={1} style={[styles.name, { color: palette.text }]}>{conversation.title}</Text>
-          {time ? <Text style={[styles.time, { color: unread ? palette.brandText : palette.muted }]}>{time}</Text> : null}
-        </View>
-        {conversation.propertyTitle ? (
-          <View style={styles.propertyRow}>
-            <Building2 color={palette.muted} size={13} />
-            <Text numberOfLines={1} style={[styles.property, { color: palette.textSecondary }]}>{conversation.propertyTitle}</Text>
-          </View>
-        ) : null}
-        <View style={styles.previewRow}>
-          <Text numberOfLines={1} style={[styles.preview, { color: unread ? palette.text : palette.textSecondary }, unread && styles.previewUnread]}>{conversation.lastMessage || t('firstMessage')}</Text>
-          {unread ? <StatusPill label={String(conversation.unreadCount)} tone={colors.brand} /> : null}
-        </View>
+      <View style={[styles.archiveLinkContent, { borderColor: palette.border }]}>
+        <View style={[styles.archiveLinkIcon, { backgroundColor: palette.subtle }]}><LeadingIcon color={palette.textSecondary} size={22} /></View>
+        <Text numberOfLines={1} style={[styles.archiveLinkLabel, { color: palette.text }]}>{label}</Text>
+        {count === undefined ? null : <Text style={[styles.archiveLinkCount, { color: palette.textSecondary }]}>{count}</Text>}
+        {isBack ? null : <ChevronRight color={palette.muted} size={18} />}
       </View>
     </Pressable>
-    </ReanimatedSwipeable>
   );
-});
+}
 
 export default function MessagesScreen() {
   const { user } = useAuth();
@@ -116,10 +66,33 @@ export default function MessagesScreen() {
   const copy = useCopy(inboxCopy);
   const conversations = useQuery({ queryKey: conversationKeys.list(user?.id ?? 'guest'), queryFn: fetchConversations, enabled: Boolean(user) });
   const { requestDelete, isError: deleteFailed } = useDeleteChat();
-  const unreadTotal = useMemo(() => (conversations.data ?? []).reduce((total, item) => total + item.unreadCount, 0), [conversations.data]);
+  const { archivedChats, archiveConversation, unarchiveConversation } = useArchivedChats(user?.id ?? 'guest');
+  const [archiveRequested, setArchiveRequested] = useState(false);
+  const { inbox, archived } = useMemo(() => partitionConversations(conversations.data ?? [], archivedChats), [conversations.data, archivedChats]);
+  // Al desarchivar la última conversación se vuelve a Recientes y se olvida la
+  // petición: si no, el siguiente archivado saltaría a la vista de archivados.
+  if (archiveRequested && archived.length === 0) setArchiveRequested(false);
+  const showingArchive = archiveRequested && archived.length > 0;
+  const unreadTotal = useMemo(() => inbox.reduce((total, item) => total + item.unreadCount, 0), [inbox]);
+  const openSwipeRow = useRef<OpenSwipeRow | null>(null);
+  // Solo una fila abierta a la vez, para no acumular acciones descubiertas.
+  const handleSwipeOpen = useCallback((row: OpenSwipeRow) => {
+    if (openSwipeRow.current?.id !== row.id) openSwipeRow.current?.close();
+    openSwipeRow.current = row;
+  }, []);
+  const handleDelete = useCallback((conversation: Conversation) => void requestDelete(conversation.id, conversation.title), [requestDelete]);
   const renderConversation = useCallback<ListRenderItem<Conversation>>(
-    ({ item }) => <ConversationRow conversation={item} palette={palette} onDelete={(conversation) => void requestDelete(conversation.id, conversation.title)} />,
-    [palette, requestDelete],
+    ({ item }) => (
+      <ConversationRow
+        conversation={item}
+        palette={palette}
+        isArchived={showingArchive}
+        onDelete={handleDelete}
+        onToggleArchive={showingArchive ? unarchiveConversation : archiveConversation}
+        onSwipeOpen={handleSwipeOpen}
+      />
+    ),
+    [palette, showingArchive, handleDelete, unarchiveConversation, archiveConversation, handleSwipeOpen],
   );
 
   const listHeader = (
@@ -130,9 +103,14 @@ export default function MessagesScreen() {
         {unreadTotal > 0 ? <View style={[styles.count, { backgroundColor: palette.brandSoft }]}><Text style={[styles.countText, { color: palette.brandText }]}>{unreadTotal}</Text></View> : null}
       </View>
       <Text style={[styles.subtitle, { color: palette.textSecondary }]}>{t('messagesSubtitle')}</Text>
-      <View style={styles.sectionLine}><Text style={[styles.sectionLabel, { color: palette.muted }]}>{copy.recent}</Text><View style={[styles.sectionRule, { backgroundColor: palette.border }]} /></View>
+      <View style={styles.sectionLine}><Text style={[styles.sectionLabel, { color: palette.muted }]}>{showingArchive ? copy.archived : copy.recent}</Text><View style={[styles.sectionRule, { backgroundColor: palette.border }]} /></View>
     </View>
   );
+  const archiveLink = showingArchive
+    ? <ArchiveLink label={copy.backToRecent} isBack onPress={() => setArchiveRequested(false)} palette={palette} />
+    : archived.length > 0
+      ? <ArchiveLink label={copy.archived} count={archived.length} isBack={false} onPress={() => setArchiveRequested(true)} palette={palette} />
+      : null;
 
   if (!user) {
     return (
@@ -156,18 +134,22 @@ export default function MessagesScreen() {
     <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
       <HeroStatusBar pastHero={pastHero} />
       <FlatList
-        data={conversations.isLoading || conversations.isError ? [] : conversations.data}
+        data={conversations.isLoading || conversations.isError ? [] : showingArchive ? archived : inbox}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[styles.list, Platform.OS === 'android' && styles.androidScrollEnd]}
         onScroll={onScroll}
         scrollEventThrottle={16}
         renderItem={renderConversation}
-        ListHeaderComponent={<>{listHeader}{deleteFailed ? <Text accessibilityRole="alert" style={[styles.deleteError, { color: palette.errorText }]}>{t('deleteChatError')}</Text> : null}</>}
-        ListEmptyComponent={conversations.isLoading
-          ? <PremiumEmptyState icon={Sparkles} title={t('messagesLoadingTitle')} description={t('messagesLoadingBody')} loading />
-          : conversations.isError
-            ? <PremiumErrorState title={t('messagesErrorTitle')} description={t('connectionError')} onRetry={() => void conversations.refetch()} />
-            : <InboxEmpty title={t('noConversations')} description={t('conversationHint')} actionLabel={t('exploreProperties')} onAction={() => router.push('/(tabs)/explore')} palette={palette} />}
+        ListHeaderComponent={<>{listHeader}{deleteFailed ? <Text accessibilityRole="alert" style={[styles.deleteError, { color: palette.errorText }]}>{t('deleteChatError')}</Text> : null}{archiveLink}</>}
+        ListEmptyComponent={(
+          <View style={styles.listEmpty}>
+            {conversations.isLoading
+              ? <PremiumEmptyState icon={Sparkles} title={t('messagesLoadingTitle')} description={t('messagesLoadingBody')} loading />
+              : conversations.isError
+                ? <PremiumErrorState title={t('messagesErrorTitle')} description={t('connectionError')} onRetry={() => void conversations.refetch()} />
+                : <InboxEmpty title={t('noConversations')} description={t('conversationHint')} actionLabel={t('exploreProperties')} onAction={() => router.push('/(tabs)/explore')} palette={palette} />}
+          </View>
+        )}
         showsVerticalScrollIndicator={false}
       />
       {pastHero && <StatusBarScrim />}
@@ -177,39 +159,32 @@ export default function MessagesScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  list: { flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 130 },
+  list: { flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: 130 },
   guestScroll: { flexGrow: 1, paddingBottom: 100 },
   // NativeTabs ya reserva el área segura de la barra inferior en Android.
   androidScrollEnd: { paddingBottom: 24 },
   guestContent: { flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12 },
-  header: { paddingBottom: 4, gap: 8 },
+  header: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 4, gap: 8 },
+  listEmpty: { paddingHorizontal: 20 },
   eyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  eyebrowText: { fontSize: 10, lineHeight: 15, fontFamily: fontFamily.bold, letterSpacing: 1.1 },
+  eyebrowText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 31, lineHeight: 38, fontFamily: fontFamily.extrabold, letterSpacing: -0.8 },
-  count: { minWidth: 25, height: 25, borderRadius: 13, paddingHorizontal: 7, justifyContent: 'center', alignItems: 'center' },
-  countText: { fontSize: 12, fontFamily: fontFamily.bold },
-  subtitle: { maxWidth: 520, fontSize: 14, lineHeight: 21, fontFamily: fontFamily.regular },
-  sectionLine: { marginTop: 22, marginBottom: 2, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sectionLabel: { fontSize: 11, lineHeight: 16, fontFamily: fontFamily.bold, textTransform: 'uppercase', letterSpacing: 0.8 },
+  title: { ...typography.display },
+  count: { minWidth: 25, height: 25, borderRadius: 13, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center' },
+  countText: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  subtitle: { maxWidth: 520, ...typography.body },
+  sectionLine: { marginTop: 16, marginBottom: 2, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sectionLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
   sectionRule: { flex: 1, height: StyleSheet.hairlineWidth },
-  row: { minHeight: 78, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pressed: { opacity: 0.76, transform: [{ scale: 0.992 }] },
-  copy: { flex: 1, minWidth: 0, gap: 5 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, fontSize: 16, fontFamily: fontFamily.bold },
-  time: { fontSize: 12, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
-  propertyRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  property: { flex: 1, fontSize: 12, fontFamily: fontFamily.semibold },
-  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  preview: { fontFamily: fontFamily.regular, flex: 1, fontSize: 13, lineHeight: 18 },
-  previewUnread: { fontFamily: fontFamily.bold },
-  deleteAction: { width: 104, marginLeft: 10, borderRadius: radius.pill, borderCurve: 'continuous', backgroundColor: colors.error, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  deleteActionText: { color: colors.onBrand, fontSize: 12, fontFamily: fontFamily.bold, textAlign: 'center' },
-  deleteError: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.medium, paddingBottom: 12 },
+  archiveLink: { paddingHorizontal: 20 },
+  archiveLinkContent: { minHeight: 68, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  archiveLinkIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  archiveLinkLabel: { flex: 1, ...textSize.md, fontFamily: fontFamily.semibold },
+  archiveLinkCount: { ...textSize.sm, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  deleteError: { ...textSize.sm, fontFamily: fontFamily.medium, paddingHorizontal: 20, paddingBottom: 12 },
   empty: { marginTop: 20, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 28, alignItems: 'flex-start' },
-  emptyIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
-  emptyTitle: { maxWidth: 420, fontSize: 23, lineHeight: 29, fontFamily: fontFamily.bold, letterSpacing: -0.4 },
-  emptyBody: { maxWidth: 420, marginTop: 8, fontSize: 14, lineHeight: 21, fontFamily: fontFamily.regular },
-  emptyButton: { marginTop: 24, width: '100%', maxWidth: 320 },
+  emptyIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyTitle: { maxWidth: 420, ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
+  emptyBody: { maxWidth: 420, marginTop: 8, ...typography.body },
+  emptyButton: { marginTop: 18, width: '100%', maxWidth: 320 },
 });

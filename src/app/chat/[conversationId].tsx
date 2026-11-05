@@ -9,7 +9,7 @@ import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { AlertCircle, ArrowLeft, Calendar, CheckDouble, ChevronDown, ChevronRight, Clock, Send, Trash2 } from '@/components/ui/icons';
 import { UserAvatar } from '@/components/user-avatar';
-import { actionGradient, brand, colors, fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { actionGradient, brand, cardShadow, colors, controlHeight, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { buildChatTimeline, dayLabel, type TimelineItem } from '@/features/messaging/chat-timeline';
@@ -128,9 +128,9 @@ function MeetingEvent({ message, palette, locale, onOpen }: { message: ChatMessa
   const tone = message.metadata?.event === 'rejected' ? colors.error : message.metadata?.event === 'confirmed' ? colors.success : palette.brand;
   return (
     <View style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 24 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${message.content}. ${label}`} onPress={onOpen} style={{ width: '100%', maxWidth: 360, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: tone, backgroundColor: palette.surface, gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${message.content}. ${label}`} onPress={onOpen} style={{ width: '100%', maxWidth: 360, padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: tone, backgroundColor: palette.surface, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Calendar color={tone} size={18} /><Text style={{ color: palette.text, fontFamily: fontFamily.semibold, flex: 1 }}>{message.content}</Text></View>
-        <Text style={{ color: tone, fontFamily: fontFamily.bold, fontSize: 12 }}>{label} →</Text>
+        <Text style={{ color: tone, fontFamily: fontFamily.semibold, fontSize: textSize.xs.fontSize }}>{label} →</Text>
       </Pressable>
     </View>
   );
@@ -366,19 +366,19 @@ const styles = StyleSheet.create({
   header: { borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 8 },
   headerTop: { minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingRight: 12, paddingLeft: 4, gap: 2 },
   headerButton: { width: 44, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  encounterButton: { alignSelf: 'flex-end', minHeight: 38, marginHorizontal: 12, borderRadius: radius.pill, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
-  encounterLabel: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.bold },
+  encounterButton: { alignSelf: 'flex-end', minHeight: touchTarget, marginHorizontal: 12, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
+  encounterLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
   contact: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
   contactCopy: { flex: 1, minWidth: 0 },
-  contactName: { fontSize: 16, lineHeight: 21, fontFamily: fontFamily.bold },
-  contactSubtitle: { fontSize: 13, lineHeight: 17, fontFamily: fontFamily.regular },
+  contactName: { ...textSize.md, fontFamily: fontFamily.bold },
+  contactSubtitle: { ...textSize.sm, fontFamily: fontFamily.regular },
   messages: { paddingHorizontal: 12, paddingVertical: 10, flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 2 },
   rowFirst: { marginTop: 8 },
   rowOwn: { justifyContent: 'flex-end', paddingLeft: 48 },
   rowOther: { justifyContent: 'flex-start', paddingRight: 48 },
   messageBody: { maxWidth: '100%', flexShrink: 1 },
-  bubble: { maxWidth: '100%', borderRadius: 12, paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 7, boxShadow: '0 1px 1px rgba(15,23,42,0.12)' },
+  bubble: { maxWidth: '100%', borderRadius: 12, paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 8, boxShadow: '0 1px 1px rgba(15,23,42,0.12)' },
   bubbleOwn: { alignSelf: 'flex-end', marginRight: TAIL },
   bubbleOther: { alignSelf: 'flex-start', marginLeft: TAIL },
   bubbleOwnFirst: { borderTopRightRadius: 0 },
@@ -386,20 +386,20 @@ const styles = StyleSheet.create({
   tail: { position: 'absolute', top: 0, width: 0, height: 0, borderTopWidth: 0, borderBottomWidth: 10, borderBottomColor: 'transparent' },
   tailOwn: { right: -TAIL, borderLeftWidth: TAIL },
   tailOther: { left: -TAIL, borderRightWidth: TAIL },
-  messageText: { fontSize: 15.5, lineHeight: 21, fontFamily: fontFamily.regular },
-  spacer: { color: 'transparent', fontSize: 11 },
+  messageText: { ...textSize.md, fontFamily: fontFamily.regular },
+  spacer: { color: 'transparent', ...textSize.xs },
   meta: { position: 'absolute', right: 8, bottom: 5, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  time: { fontSize: 11, lineHeight: 14, fontFamily: fontFamily.regular, fontVariant: ['tabular-nums'] },
-  failedText: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.medium, textAlign: 'right', marginTop: 3, marginRight: TAIL },
+  time: { ...textSize.xs, fontFamily: fontFamily.regular, fontVariant: ['tabular-nums'] },
+  failedText: { ...textSize.xs, fontFamily: fontFamily.medium, textAlign: 'right', marginTop: 3, marginRight: TAIL },
   dayRow: { alignItems: 'center', marginVertical: 10 },
-  dayPill: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 5, boxShadow: '0 1px 1px rgba(15,23,42,0.08)' },
-  dayText: { fontSize: 12.5, lineHeight: 16, fontFamily: fontFamily.medium },
+  dayPill: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 4, boxShadow: cardShadow },
+  dayText: { ...textSize.xs, fontFamily: fontFamily.medium },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 16, paddingHorizontal: 24 },
-  emptyText: { fontSize: 13, lineHeight: 18, fontFamily: fontFamily.regular, textAlign: 'center' },
-  scrollDown: { position: 'absolute', right: 14, bottom: 12, width: 42, height: 42, borderRadius: 21, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.22)' },
+  emptyText: { ...textSize.sm, fontFamily: fontFamily.regular, textAlign: 'center' },
+  scrollDown: { position: 'absolute', right: 14, bottom: 12, width: controlHeight.sm, height: controlHeight.sm, borderRadius: radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.22)' },
   composer: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8, flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  input: { flex: 1, minHeight: 46, maxHeight: 132, borderRadius: radius.xl, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, fontSize: 16, lineHeight: 21, fontFamily: fontFamily.regular, boxShadow: '0 1px 1px rgba(15,23,42,0.10)' },
-  send: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden' },
+  input: { flex: 1, minHeight: controlHeight.md, maxHeight: 132, borderRadius: radius.xl, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: textSize.md.fontSize, lineHeight: textSize.md.lineHeight, fontFamily: fontFamily.regular, boxShadow: '0 1px 1px rgba(15,23,42,0.10)' },
+  send: { width: controlHeight.md, height: controlHeight.md, borderRadius: radius.pill, overflow: 'hidden' },
   sendGradient: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   sendDisabled: { opacity: 0.45 },
 });

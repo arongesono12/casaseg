@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FormField } from '@/components/form-field';
 import { CheckCircle2, ShieldCheck } from '@/components/ui/icons';
 import { PremiumButton, SurfaceCard } from '@/components/ui/premium';
-import { colors, fontFamily, touchTarget, type AppPalette } from '@/constants/theme';
+import { colors, fontFamily, textSize, touchTarget, type AppPalette } from '@/constants/theme';
 import { formatPhoneForDisplay } from '@/features/auth/profile-phone';
 import type { RecoveryPhone } from '@/features/auth/use-recovery-phone';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
@@ -89,8 +89,8 @@ export function RecoveryPhoneCard({ phone, recovery, palette }: { phone: string;
 const styles = StyleSheet.create({
   card: { padding: 20, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, fontSize: 16, lineHeight: 21, fontFamily: fontFamily.bold },
-  body: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
+  title: { flex: 1, ...textSize.md, fontFamily: fontFamily.bold },
+  body: { ...textSize.sm, fontFamily: fontFamily.regular },
   inlineTarget: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
-  link: { fontFamily: fontFamily.extrabold },
+  link: { fontFamily: fontFamily.bold },
 });

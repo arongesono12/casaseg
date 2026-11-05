@@ -1,6 +1,7 @@
 import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
 import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon";
-import AppleIcon from "@hugeicons/core-free-icons/AppleIcon";
+import Archive03Icon from "@hugeicons/core-free-icons/Archive03Icon";
+import ArchiveRestoreIcon from "@hugeicons/core-free-icons/ArchiveRestoreIcon";
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowDown02Icon from "@hugeicons/core-free-icons/ArrowDown02Icon";
 import ArrowLeft02Icon from "@hugeicons/core-free-icons/ArrowLeft02Icon";
@@ -135,8 +136,11 @@ function createBrandIcon(name: string, displayName: string): AppIcon {
 }
 
 export const AlertCircle = createIcon(AlertCircleIcon, "AlertCircle");
-export const Apple = createIcon(AppleIcon, "Apple");
+// Logo de Apple de la marca (como en la web), no la manzana genérica de Hugeicons.
+export const Apple = createBrandIcon("apple", "Apple");
 export const ArrowDown = createIcon(ArrowDown02Icon, "ArrowDown");
+export const Archive = createIcon(Archive03Icon, "Archive");
+export const ArchiveRestore = createIcon(ArchiveRestoreIcon, "ArchiveRestore");
 export const ArrowLeft = createIcon(ArrowLeft02Icon, "ArrowLeft");
 export const ArrowRight = createIcon(ArrowRight02Icon, "ArrowRight");
 export const ArrowUp = createIcon(ArrowUp02Icon, "ArrowUp");

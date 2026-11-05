@@ -9,7 +9,7 @@ import { AppErrorScreen } from '@/components/app-error-screen';
 import { FormField } from '@/components/form-field';
 import { CheckCircle2, Clock, X } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
-import { fontFamily, radius, spacing, typography, type AppPalette } from '@/constants/theme';
+import { controlHeight, fontFamily, radius, spacing, textSize, typography, type AppPalette } from '@/constants/theme';
 import { createVisitRequest, visitRequestKeys } from '@/features/properties/api/visit-requests';
 import { useProperty } from '@/features/properties/hooks/use-properties';
 import {
@@ -280,25 +280,25 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   close: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontFamily: fontFamily.bold },
+  headerTitle: { flex: 1, textAlign: 'center', ...textSize.md, fontFamily: fontFamily.bold },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.xxl, gap: spacing.lg },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: spacing.xl, borderBottomWidth: StyleSheet.hairlineWidth },
   summaryImage: { width: 96, height: 72, borderRadius: radius.sm },
-  summaryTitle: { fontSize: 16, lineHeight: 21, fontFamily: fontFamily.bold },
-  caption: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
+  summaryTitle: { ...textSize.md, fontFamily: fontFamily.bold },
+  caption: { fontFamily: fontFamily.regular, ...textSize.sm },
   question: { gap: 2, marginTop: spacing.sm },
   dayRow: { gap: 10, paddingVertical: 2 },
   chip: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   chipDisabled: { opacity: 0.4 },
   dayChip: { width: 70, height: 78, borderRadius: radius.xl, borderCurve: 'continuous', gap: 2 },
-  dayName: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 17, textTransform: 'capitalize' },
-  dayNumber: { fontSize: 22, lineHeight: 28, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
+  dayName: { fontFamily: fontFamily.regular, ...textSize.sm, textTransform: 'capitalize' },
+  dayNumber: { ...textSize.xxl, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
   timeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  timeChip: { height: 46, paddingHorizontal: 18, borderRadius: radius.pill },
-  timeText: { fontSize: 15, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.xxl, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  timeChip: { height: controlHeight.md, paddingHorizontal: 16, borderRadius: radius.pill },
+  timeText: { ...textSize.md, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.xxl, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 16 },
   cancel: { minHeight: 48, borderRadius: radius.pill, justifyContent: 'center' },
-  cancelText: { fontSize: 16, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  cancelText: { ...textSize.md, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
   flexButton: { flex: 1 },
   sent: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
   sentIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },

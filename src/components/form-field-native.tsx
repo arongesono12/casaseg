@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { FallbackFormField } from './form-field-base';
 import type { FormFieldProps } from './form-field.types';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { useAppTheme } from '@/providers/theme-context';
 
 /**
@@ -62,8 +62,8 @@ export function FormField({ error, inputRef, label, rightAccessory, ...inputProp
           onFocus={() => emitFocus(true)}
           onChangeText={inputProps.onChangeText}
           onSubmitEditing={(submittedValue) => inputProps.onSubmitEditing?.({ nativeEvent: { text: submittedValue } } as never)}
-          style={{ width: '100%', height: inputProps.multiline ? 112 : 54, paddingHorizontal: 20, paddingVertical: 14, borderWidth: 1, borderRadius: inputProps.multiline ? radius.xl : radius.pill, borderColor: error ? colors.error : focused ? colors.brand : palette.border, backgroundColor: palette.surface }}
-          textStyle={{ fontFamily: fontFamily.regular, color: palette.text, fontSize: 16 }}
+          style={{ width: '100%', height: inputProps.multiline ? 112 : controlHeight.lg, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderRadius: inputProps.multiline ? radius.xl : radius.pill, borderColor: error ? colors.error : focused ? colors.brand : palette.border, backgroundColor: palette.surface }}
+          textStyle={{ fontFamily: fontFamily.regular, color: palette.text, fontSize: textSize.md.fontSize }}
         />
       </Host>
       {error && <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{error}</Text>}
@@ -73,7 +73,7 @@ export function FormField({ error, inputRef, label, rightAccessory, ...inputProp
 
 const styles = StyleSheet.create({
   group: { gap: 7 },
-  label: { fontSize: 13, fontFamily: fontFamily.extrabold },
+  label: { ...textSize.sm, fontFamily: fontFamily.semibold },
   host: { width: '100%' },
-  error: { fontFamily: fontFamily.regular, fontSize: 13 },
+  error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

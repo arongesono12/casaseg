@@ -1,4 +1,7 @@
+import { mapOwnerPlanCapabilities, type OwnerPlanCapabilities, type OwnerPlanSupportLevel } from '@/features/owner/owner-benefits';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+
+export type { OwnerPlanCapabilities, OwnerPlanSupportLevel };
 
 // Planes y cupo de publicación compartidos con la web: public.owner_plans
 // (normal/advanced/premium) y los RPC get_owner_entitlements y
@@ -17,6 +20,7 @@ export type OwnerPlan = {
   priceYearly: number;
   currency: string;
   features: string[];
+  capabilities: { searchPriority: number; featuredQuota: number; supportLevel: OwnerPlanSupportLevel };
 };
 
 export type OwnerEntitlements = {
@@ -27,18 +31,6 @@ export type OwnerEntitlements = {
   remainingProperties: number;
   canPublish: boolean;
   reason?: string;
-};
-
-export type OwnerPlanCapabilities = {
-  planType: string;
-  planName: string;
-  subscriptionStatus: string;
-  maxProperties: number;
-  searchPriority: number;
-  featuredQuota: number;
-  featuredUsed: number;
-  analyticsLevel: string;
-  supportLevel: string;
 };
 
 export const ownerPlanKeys = {
@@ -55,6 +47,12 @@ function text(value: unknown, fallback = '') {
   return typeof value === 'string' ? value : fallback;
 }
 
+function mapPlanCapabilities(value: unknown): OwnerPlan['capabilities'] {
+  const row = (value && typeof value === 'object' ? value : {}) as Row;
+  const supportLevel = row.supportLevel === 'priority' || row.supportLevel === 'vip' ? row.supportLevel : 'email';
+  return { searchPriority: Number(row.searchPriority) || 0, featuredQuota: Number(row.featuredQuota) || 0, supportLevel };
+}
+
 export function mapOwnerPlan(row: Row): OwnerPlan | null {
   if (!planTypes.includes(row.type as OwnerPlanType)) return null;
   return {
@@ -67,6 +65,7 @@ export function mapOwnerPlan(row: Row): OwnerPlan | null {
     priceYearly: Number(row.price_yearly) || 0,
     currency: text(row.currency, 'XAF'),
     features: Array.isArray(row.features) ? row.features.filter((feature): feature is string => typeof feature === 'string') : [],
+    capabilities: mapPlanCapabilities(row.capabilities),
   };
 }
 
@@ -87,7 +86,7 @@ export async function fetchOwnerPlans(): Promise<OwnerPlan[]> {
   if (!isSupabaseConfigured) return [];
   const { data, error } = await supabase
     .from('owner_plans')
-    .select('id,type,name,description,max_properties,price_monthly,price_yearly,currency,features')
+    .select('id,type,name,description,max_properties,price_monthly,price_yearly,currency,features,capabilities')
     .eq('is_active', true)
     .order('display_order', { ascending: true });
   if (error) throw error;
@@ -107,5 +106,5 @@ export async function fetchOwnerPlanCapabilities(): Promise<OwnerPlanCapabilitie
   if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase.rpc('get_owner_plan_capabilities', { p_owner_id: null });
   if (error) throw error;
-  return (data as OwnerPlanCapabilities | null) ?? null;
+  return mapOwnerPlanCapabilities(data);
 }

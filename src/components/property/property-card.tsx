@@ -5,18 +5,24 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LegalPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, usesRipple } from '@/lib/press-feedback';
 import { useAppTheme } from '@/providers/theme-context';
-import { useI18n } from '@/providers/i18n-context';
+import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import type { Property } from '@/types';
 import { formatXaf } from '@/utils/formatters';
+
+const featuredCopy = defineCopy({
+  es: { badge: 'Destacada' },
+  fr: { badge: 'En vedette' },
+  en: { badge: 'Featured' },
+});
 
 const blurhash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj';
 const MAX_DOTS = 5;
 
-function normalizeImageUrl(value: string) {
+export function normalizeImageUrl(value: string) {
   if (value.startsWith('//')) return `https:${value}`;
   return value.replace(/^http:/, 'https:');
 }
@@ -44,6 +50,7 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
   const router = useRouter();
   const { palette } = useAppTheme();
   const { locale, t } = useI18n();
+  const featured = useCopy(featuredCopy);
   const [activeImage, setActiveImage] = useState(0);
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const images = useMemo<PropertyImageItem[]>(() => {
@@ -108,14 +115,24 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
             />
           )}
 
-          <View pointerEvents="none" style={styles.pill}>
-            <LegalPill status={property.legalStatus} labels={{ verified: t('legalVerified'), pending: t('legalPending'), restricted: t('legalRestricted') }} />
-            {property.isOccupied && (
-              <View style={styles.occupiedPill}>
-                <Text style={styles.occupiedText}>{t('occupied')}</Text>
-              </View>
-            )}
-          </View>
+          {(property.isFeatured || property.legalStatus !== 'verified' || property.isOccupied) && (
+            <View pointerEvents="none" style={styles.pill}>
+              {property.isFeatured && (
+                <View style={styles.featuredPill}>
+                  <Star color="white" fill="white" size={12} />
+                  <Text style={styles.featuredText}>{featured.badge}</Text>
+                </View>
+              )}
+              {property.legalStatus !== 'verified' && (
+                <LegalPill status={property.legalStatus} labels={{ verified: t('legalVerified'), pending: t('legalPending'), restricted: t('legalRestricted') }} />
+              )}
+              {property.isOccupied && (
+                <View style={styles.occupiedPill}>
+                  <Text style={styles.occupiedText}>{t('occupied')}</Text>
+                </View>
+              )}
+            </View>
+          )}
 
           {images.length > 1 && (
             <View pointerEvents="none" style={styles.dots}>
@@ -136,7 +153,7 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
             {t('beds', { count: String(property.bedrooms) })} · {t('baths', { count: String(property.bathrooms) })} · {property.area} m²
           </Text>
           {!compact && <Text numberOfLines={1} style={[styles.meta, { color: palette.textSecondary }]}>{property.location}</Text>}
-          <Text numberOfLines={1} style={[styles.meta, styles.price, compact && styles.metaCompact, { color: palette.text }]}>
+          <Text numberOfLines={1} style={[styles.meta, styles.price, compact && styles.priceCompact, { color: palette.text }]}>
             <Text style={styles.priceAmount}>{amount}</Text>{unit}
           </Text>
         </View>
@@ -160,26 +177,29 @@ export const PropertyCard = memo(PropertyCardComponent);
 
 const styles = StyleSheet.create({
   cardShell: { position: 'relative' },
-  card: { gap: 12 },
-  imageFrame: { width: '100%', aspectRatio: 20 / 19, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
+  card: { gap: 8 },
+  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
   imageFrameCompact: { aspectRatio: 1 },
   imageFrameShort: { aspectRatio: 1.6 },
   noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  noPhotoText: { fontSize: 13, fontFamily: fontFamily.medium },
+  noPhotoText: { ...textSize.sm, fontFamily: fontFamily.medium },
   pill: { position: 'absolute', left: 12, top: 12, alignItems: 'flex-start', gap: 6 },
+  featuredPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(3,7,18,0.82)' },
+  featuredText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: 'white' },
   occupiedPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.92)' },
-  occupiedText: { fontSize: 12, fontFamily: fontFamily.semibold, color: '#92400E' },
+  occupiedText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: '#92400E' },
   favorite: { position: 'absolute', right: 4, top: 4, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', alignSelf: 'center', bottom: 12, flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { backgroundColor: 'white' },
   summary: { gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, fontSize: 16, lineHeight: 21, fontFamily: fontFamily.semibold },
-  titleCompact: { fontSize: 15, lineHeight: 20 },
+  title: { flex: 1, ...textSize.md, fontFamily: fontFamily.semibold },
+  titleCompact: { ...textSize.sm },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  meta: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'] },
-  metaCompact: { fontSize: 13, lineHeight: 18 },
-  price: { marginTop: 4 },
+  meta: { fontFamily: fontFamily.regular, ...textSize.sm, fontVariant: ['tabular-nums'] },
+  metaCompact: { ...textSize.xs },
+  price: { marginTop: 4, ...textSize.md },
+  priceCompact: { ...textSize.sm },
   priceAmount: { fontFamily: fontFamily.bold },
 });

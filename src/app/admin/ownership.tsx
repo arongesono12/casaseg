@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RouteScreen } from '@/components/route-screen';
 import { AlertCircle, CheckCircle2, ExternalLink, ShieldCheck, XCircle } from '@/components/ui/icons';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, touchTarget, withAlpha } from '@/constants/theme';
+import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, withAlpha } from '@/constants/theme';
 import { formatDisplayDate } from '@/features/owner/identity-documents';
 import { ownershipReviewDecisionError, type OwnershipChecklistResult, type OwnershipReviewDecision } from '@/features/owner/property-ownership';
 import { fetchPropertyOwnershipReviewQueue, openOwnershipDocument, ownershipKeys, reviewPropertyOwnershipVerification } from '@/features/owner/property-ownership.api';
@@ -149,20 +149,20 @@ function VerificationCard({ verification }: { verification: PropertyOwnershipVer
 
 const styles = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  filterText: { fontSize: 12, fontFamily: fontFamily.extrabold },
+  filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  filterText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   list: { gap: 12 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 14, gap: 8, boxShadow: '0 8px 22px rgba(15,23,42,0.05)' },
-  title: { fontSize: 16, lineHeight: 21, fontFamily: fontFamily.bold },
-  meta: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.regular },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, gap: 8, boxShadow: cardShadow },
+  title: { ...textSize.md, fontFamily: fontFamily.bold },
+  meta: { ...textSize.xs, fontFamily: fontFamily.regular },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   checklist: { gap: 10 },
   document: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: 12, gap: 8 },
-  docTitle: { fontSize: 14, lineHeight: 19, fontFamily: fontFamily.bold },
+  docTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   choices: { flexDirection: 'row', gap: 8 },
   choice: { flex: 1, minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  choiceText: { fontSize: 13, fontFamily: fontFamily.bold },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: fontFamily.regular },
+  choiceText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
   notes: { minHeight: 80, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: { flex: 1, minWidth: 150 },

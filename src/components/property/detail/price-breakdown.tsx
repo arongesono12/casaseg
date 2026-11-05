@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { fontFamily, radius, textSize, typography, type AppPalette } from '@/constants/theme';
 import { propertyInitialTotal, propertyNextPaymentTotal } from '@/features/properties/pricing';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import type { Property } from '@/types';
@@ -59,12 +59,12 @@ export function PriceBreakdown({ property, palette }: { property: Property; pale
 
 const styles = StyleSheet.create({
   container: { gap: 14 },
-  fees: { padding: 14, borderRadius: radius.md, gap: 10 },
+  fees: { padding: 16, borderRadius: radius.md, gap: 10 },
   row: { minHeight: 22, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  label: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 19, fontFamily: fontFamily.medium },
-  amount: { flexShrink: 0, fontSize: 13, lineHeight: 19, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'], textAlign: 'right' },
-  total: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  totalLabel: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, fontFamily: fontFamily.bold },
-  totalAmount: { flexShrink: 0, fontSize: 16, lineHeight: 22, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'], textAlign: 'right' },
-  note: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.regular },
+  label: { flex: 1, minWidth: 0, ...typography.body, fontFamily: fontFamily.medium },
+  amount: { flexShrink: 0, ...typography.body, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  total: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  totalLabel: { flex: 1, minWidth: 0, ...typography.body, fontFamily: fontFamily.bold },
+  totalAmount: { flexShrink: 0, ...textSize.md, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  note: { ...typography.bodySmall },
 });

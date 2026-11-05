@@ -11,7 +11,7 @@ import { RouteScreen } from '@/components/route-screen';
 import { Building2, UserRound } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
-import { actionGradient, fontFamily, radius } from '@/constants/theme';
+import { actionGradient, fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchVisibleUserProfile, fetchVisibleUserProperties } from '@/features/profile/public-profile.api';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -115,11 +115,11 @@ const styles = StyleSheet.create({
   cover: { height: 160 },
   identity: { alignItems: 'flex-start', paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
   avatarFrame: { marginTop: -48, borderWidth: 4, borderRadius: 50 },
-  name: { fontFamily: fontFamily.extrabold, fontSize: 26, lineHeight: 32 },
-  memberSince: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  name: { fontFamily: fontFamily.extrabold, ...textSize.xxl },
+  memberSince: { fontFamily: fontFamily.regular, ...textSize.sm },
   section: { gap: 14 },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  sectionTitle: { fontFamily: fontFamily.bold, fontSize: 20, lineHeight: 26 },
-  about: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 23 },
+  sectionTitle: { fontFamily: fontFamily.bold, ...textSize.xl },
+  about: { fontFamily: fontFamily.regular, ...textSize.md },
   listings: { flexDirection: 'row', flexWrap: 'wrap', gap: 18 },
 });

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { Apple } from '@/components/ui/icons';
-import { fontFamily, radius } from '@/constants/theme';
+import { fontFamily, radius, textSize } from '@/constants/theme';
 
 export type AppleAuthButtonProps = {
   accessibilityLabel?: string;
@@ -44,5 +44,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: '100%',
   },
-  label: { fontSize: 14, fontFamily: fontFamily.semibold },
+  label: { ...textSize.sm, fontFamily: fontFamily.semibold },
 });

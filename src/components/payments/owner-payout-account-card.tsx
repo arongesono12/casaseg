@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CheckCircle2, Clock, XCircle } from '@/components/ui/icons';
 import { PremiumButton, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, touchTarget } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
 import { fetchOwnerPaymentAccounts, payoutKeys, saveEcobankAccount, saveFondosEgAccount, type OwnerPaymentAccount } from '@/features/payments/owner-payouts.api';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -107,9 +107,9 @@ export function OwnerEcobankAccountCard({ ownerId }: { ownerId: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, padding: 14, gap: 10 },
+  card: { borderRadius: radius.lg, padding: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  title: { fontSize: 15, fontFamily: fontFamily.bold },
-  body: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 14, fontSize: 16 },
+  title: { ...textSize.md, fontFamily: fontFamily.bold },
+  body: { ...typography.body },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
 });

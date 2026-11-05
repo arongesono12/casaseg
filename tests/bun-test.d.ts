@@ -9,8 +9,10 @@ declare module 'bun:test' {
     toContain(expected: unknown): void;
     toBeString(): void;
     toBeUndefined(): void;
+    toBeNull(): void;
     toBeGreaterThanOrEqual(expected: number): void;
     toThrow(expected?: string | RegExp): void;
+    rejects: { toMatchObject(expected: Record<string, unknown>): Promise<void> };
     not: { toContain(expected: unknown): void; toThrow(expected?: string | RegExp): void };
   };
 }

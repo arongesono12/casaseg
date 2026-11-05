@@ -9,7 +9,7 @@ import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { PropertyCard } from '@/components/property/property-card';
 import { ArrowRight, Heart, Sparkles } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
-import { fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { fontFamily, radius, textSize, typography, type AppPalette } from '@/constants/theme';
 import { propertyKeys } from '@/features/properties/api/property.keys';
 import { fetchFavorites } from '@/features/properties/api/property.queries';
 import { useFavoriteMutation } from '@/features/properties/hooks/use-favorite-mutation';
@@ -141,18 +141,18 @@ const styles = StyleSheet.create({
   // NativeTabs ya reserva el área segura de la barra inferior en Android.
   androidScrollEnd: { paddingBottom: 24 },
   guestContent: { flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 20 },
-  header: { paddingHorizontal: 4, paddingBottom: 23, gap: 8 },
-  eyebrow: { fontSize: 10, lineHeight: 15, fontFamily: fontFamily.bold, letterSpacing: 1.1 },
+  header: { paddingHorizontal: 4, paddingBottom: 16, gap: 6 },
+  eyebrow: { ...textSize.xs, fontFamily: fontFamily.semibold },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 31, lineHeight: 38, fontFamily: fontFamily.extrabold, letterSpacing: -0.8 },
-  count: { minWidth: 25, height: 25, borderRadius: 13, paddingHorizontal: 7, justifyContent: 'center', alignItems: 'center' },
-  countText: { fontSize: 12, fontFamily: fontFamily.bold },
-  subtitle: { maxWidth: 530, fontSize: 14, lineHeight: 21, fontFamily: fontFamily.regular },
-  emptyPanel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 24, alignItems: 'flex-start' },
-  emptyIcon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
-  emptyTitle: { maxWidth: 420, fontSize: 24, lineHeight: 30, fontFamily: fontFamily.bold, letterSpacing: -0.5 },
-  emptyBody: { maxWidth: 420, marginTop: 9, fontSize: 14, lineHeight: 21, fontFamily: fontFamily.regular },
-  emptyButton: { marginTop: 26, width: '100%', maxWidth: 320 },
+  title: { ...typography.display },
+  count: { minWidth: 25, height: 25, borderRadius: 13, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center' },
+  countText: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  subtitle: { maxWidth: 530, ...typography.body },
+  emptyPanel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 20, alignItems: 'flex-start' },
+  emptyIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  emptyTitle: { maxWidth: 420, ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
+  emptyBody: { maxWidth: 420, marginTop: 8, ...typography.body },
+  emptyButton: { marginTop: 18, width: '100%', maxWidth: 320 },
   gridRow: { gap: GRID_GAP },
   gridItem: { minWidth: 0 },
   separator: { height: 18 },

@@ -6,7 +6,7 @@ import { Camera, CheckCircle2, Clock, ShieldCheck } from '@/components/ui/icons'
 import { CoverSocialLinks } from '@/components/profile/cover-social-links';
 import { StatusPill, type IconComponent } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
-import { actionGradient, colors, fontFamily, radius, type AppPalette } from '@/constants/theme';
+import { actionGradient, colors, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
 import type { CurrentProfile } from '@/features/auth/use-current-profile';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 
@@ -16,9 +16,9 @@ const headerCopy = defineCopy({
   en: { phone: 'Phone', memberSince: 'Member since', notAdded: 'Not added', verified: 'Verified', pending: 'Unverified', loading: 'Loading…' },
 });
 
-const AVATAR_SIZE = 72;
+const AVATAR_SIZE = 64;
 const AVATAR_RING = 3;
-const PROFILE_COVER_HEIGHT = 82;
+const PROFILE_COVER_HEIGHT = 72;
 
 type ProfileHeaderCardProps = {
   name: string;
@@ -128,8 +128,8 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, borderCurve: 'continuous' },
   cover: { backgroundColor: colors.brand },
   coverEditTarget: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'flex-end', justifyContent: 'flex-end', padding: 12, backgroundColor: 'rgba(0,0,0,0.12)' },
-  coverEditBadge: { minHeight: 34, borderRadius: radius.pill, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.62)' },
-  coverEditText: { color: 'white', fontSize: 12, fontFamily: fontFamily.bold },
+  coverEditBadge: { minHeight: 34, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.62)' },
+  coverEditText: { color: 'white', ...textSize.xs, fontFamily: fontFamily.semibold },
   body: { width: '100%', alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 19 },
   topLine: { marginTop: -(AVATAR_SIZE / 2 + AVATAR_RING), flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   avatarRing: { padding: AVATAR_RING, borderRadius: AVATAR_SIZE / 2 + AVATAR_RING },
@@ -139,17 +139,17 @@ const styles = StyleSheet.create({
   verifiedDotEditing: { right: undefined, left: 2 },
   rolePill: { paddingBottom: 6, flexShrink: 1 },
   identity: { marginTop: 10, gap: 3 },
-  name: { fontSize: 25, lineHeight: 31, fontFamily: fontFamily.extrabold, letterSpacing: -0.5 },
+  name: { ...textSize.xxl, fontFamily: fontFamily.extrabold, letterSpacing: -0.4 },
   emailLine: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  email: { minWidth: 0, flexShrink: 1, fontSize: 14, lineHeight: 20, fontFamily: fontFamily.medium },
+  email: { minWidth: 0, flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.medium },
   inlineStatus: { flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0 },
-  inlineStatusText: { fontSize: 11, lineHeight: 16, fontFamily: fontFamily.semibold },
-  about: { marginTop: 5, fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
-  details: { marginTop: 16, paddingTop: 13, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row' },
+  inlineStatusText: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  about: { marginTop: 5, ...textSize.sm, fontFamily: fontFamily.regular },
+  details: { marginTop: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row' },
   detail: { flex: 1, minWidth: 0, gap: 4 },
   memberDetail: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: 16, marginLeft: 16 },
-  detailLabel: { fontSize: 10, lineHeight: 14, fontFamily: fontFamily.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  detailLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
   detailValueLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  detailValue: { minWidth: 0, fontSize: 13, lineHeight: 18, fontFamily: fontFamily.semibold },
-  phoneStatus: { fontSize: 11, lineHeight: 15, fontFamily: fontFamily.semibold },
+  detailValue: { minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
+  phoneStatus: { ...textSize.xs, fontFamily: fontFamily.semibold },
 });

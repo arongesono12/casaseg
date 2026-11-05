@@ -35,7 +35,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { CasasegLogo } from '@/components/ui/casaseg-logo';
 import { ArrowRight, Home, Layers3, UsersRound } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
-import { brand, colors, fontFamily, radius, spacing, typography, withAlpha } from '@/constants/theme';
+import { brand, colors, fontFamily, radius, spacing, textSize, typography, withAlpha } from '@/constants/theme';
 import { fetchOwnerPlans, ownerPlanKeys } from '@/features/owner/owner-plan.api';
 import {
   fetchOnboardingCommunity,
@@ -167,7 +167,7 @@ function SplashScreenView() {
       <MotionBlock active delay={80} distance={10} style={styles.splashCenter}>
         <View style={styles.splashBrand}>
           <Brand large stacked />
-          <Text style={[styles.splashSlogan, { color: palette.textSecondary }]}>Líderes en conectar hogares</Text>
+          <Text style={[styles.splashSlogan, { color: palette.textSecondary }]}>Conectando hogares en Guinea Ecuatorial</Text>
         </View>
         <SplashSpinner />
       </MotionBlock>
@@ -595,13 +595,13 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   brandCentered: { alignSelf: 'center' },
   brandStacked: { flexDirection: 'column', gap: 8 },
-  brandName: { fontSize: 15, lineHeight: 21, fontFamily: fontFamily.bold, letterSpacing: 0.25 },
-  brandNameLarge: { fontSize: 30, lineHeight: 36, fontFamily: fontFamily.extrabold, letterSpacing: -0.4 },
+  brandName: { ...textSize.md, fontFamily: fontFamily.bold },
+  brandNameLarge: { ...textSize.display, fontFamily: fontFamily.extrabold, letterSpacing: -0.4 },
 
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   splashCenter: { alignItems: 'center', gap: 28 },
   splashBrand: { alignItems: 'center', gap: 10 },
-  splashSlogan: { fontFamily: fontFamily.medium, fontSize: 16, lineHeight: 23, textAlign: 'center', paddingHorizontal: spacing.lg },
+  splashSlogan: { fontFamily: fontFamily.medium, ...textSize.md, textAlign: 'center', paddingHorizontal: spacing.lg },
   splashSpinner: { width: 28, height: 28, borderRadius: 14, borderWidth: 3, borderColor: withAlpha(colors.primary, 0.24), borderTopColor: brand.blue[500] },
   splashDots: { position: 'absolute', bottom: '19%', flexDirection: 'row', gap: 6 },
   splashDot: { width: 6, height: 6, borderRadius: 3 },
@@ -619,28 +619,28 @@ const styles = StyleSheet.create({
   actions: { marginTop: 'auto', paddingTop: spacing.xl, alignItems: 'stretch', gap: spacing.xs },
   stitchCta: { alignSelf: 'stretch', borderRadius: radius.pill },
   textAction: { minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
-  textActionLabel: { fontSize: 14, fontFamily: fontFamily.medium, textAlign: 'center' },
+  textActionLabel: { ...textSize.sm, fontFamily: fontFamily.medium, textAlign: 'center' },
   textActionStrong: { fontFamily: fontFamily.bold },
 
   discoverTitleBlock: { marginTop: spacing.xxl },
   discoverVisual: { marginTop: spacing.xl, marginBottom: spacing.lg, marginHorizontal: -spacing.md },
   discoverArtworkFrame: { width: '100%', overflow: 'hidden', borderRadius: radius.md },
   discoverArtwork: { width: '100%', height: '100%' },
-  stateTitle: { fontSize: 16, fontFamily: fontFamily.bold, textAlign: 'center' },
-  stateText: { fontFamily: fontFamily.regular, fontSize: 14, textAlign: 'center' },
+  stateTitle: { ...textSize.md, fontFamily: fontFamily.bold, textAlign: 'center' },
+  stateText: { fontFamily: fontFamily.regular, ...textSize.sm, textAlign: 'center' },
 
   communityPage: { alignItems: 'stretch' },
   communityTitleBlock: { marginTop: spacing.xxl, alignItems: 'center' },
-  communityData: { flex: 1, justifyContent: 'center', minHeight: 270, paddingVertical: spacing.xl },
-  communityState: { minHeight: 220, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 },
+  communityData: { flex: 1, justifyContent: 'center', minHeight: 210, paddingVertical: spacing.lg },
+  communityState: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 },
   stats: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: spacing.xs },
-  stat: { flex: 1, minHeight: 126, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 3, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm },
-  statValue: { fontSize: 25, lineHeight: 30, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
-  statLabel: { fontFamily: fontFamily.medium, fontSize: 10, lineHeight: 13, textTransform: 'uppercase', textAlign: 'center' },
+  stat: { flex: 1, minHeight: 100, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm },
+  statValue: { ...textSize.xxl, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
+  statLabel: { fontFamily: fontFamily.medium, ...textSize.xs, textAlign: 'center' },
   members: { alignItems: 'center', marginTop: spacing.xxl },
   avatarRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   avatarBorder: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, overflow: 'hidden' },
-  activeUsers: { marginTop: spacing.sm, fontSize: 14, fontFamily: fontFamily.medium },
+  activeUsers: { marginTop: spacing.sm, ...textSize.sm, fontFamily: fontFamily.medium },
   communityActions: { marginTop: 'auto', alignItems: 'stretch', gap: spacing.md },
 
   getStartedPage: { flexGrow: 1 },

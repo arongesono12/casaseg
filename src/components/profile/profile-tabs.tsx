@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { ChartLine, CreditCard, FileText, Settings, UserRound } from '@/components/ui/icons';
 import type { IconComponent } from '@/components/ui/premium';
-import { colors, fontFamily, radius, touchTarget } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
@@ -13,6 +13,12 @@ const tabCopy = defineCopy({
   es: { profile: 'Información personal', activity: 'Actividad reciente', contracts: 'Contratos', payments: 'Pagos', settings: 'Configuración', label: 'Secciones del perfil' },
   fr: { profile: 'Informations personnelles', activity: 'Activité récente', contracts: 'Contrats', payments: 'Paiements', settings: 'Paramètres', label: 'Sections du profil' },
   en: { profile: 'Personal information', activity: 'Recent activity', contracts: 'Contracts', payments: 'Payments', settings: 'Settings', label: 'Profile sections' },
+});
+
+const compactTabCopy = defineCopy({
+  es: { profile: 'Datos', activity: 'Actividad', contracts: 'Contratos', payments: 'Pagos', settings: 'Ajustes' },
+  fr: { profile: 'Infos', activity: 'Activité', contracts: 'Contrats', payments: 'Paiements', settings: 'Réglages' },
+  en: { profile: 'Details', activity: 'Activity', contracts: 'Contracts', payments: 'Payments', settings: 'Settings' },
 });
 
 const tabs: readonly { key: ProfileTab; icon: IconComponent }[] = [
@@ -26,10 +32,12 @@ const tabs: readonly { key: ProfileTab; icon: IconComponent }[] = [
 export function ProfileTabs({ active, onChange }: { active: ProfileTab; onChange: (tab: ProfileTab) => void }) {
   const { palette } = useAppTheme();
   const labels = useCopy(tabCopy);
-  const { width } = useWindowDimensions();
-  // En móviles, una fila horizontal escondía Contratos, Pagos y Configuración.
-  // Dos columnas dejan las cinco secciones disponibles sin requerir desplazamiento.
+  const shortLabels = useCopy(compactTabCopy);
+  const { width, fontScale } = useWindowDimensions();
+  // Tres columnas permiten ver las cinco secciones en dos filas; a mayor escala
+  // de texto se vuelve a dos columnas para preservar las etiquetas completas.
   const compact = width < 680;
+  const twoColumns = width < 360 || fontScale > 1.25;
 
   return (
     <View
@@ -43,17 +51,19 @@ export function ProfileTabs({ active, onChange }: { active: ProfileTab; onChange
           <Pressable
             key={key}
             accessibilityRole="tab"
+            accessibilityLabel={labels[key]}
             accessibilityState={{ selected }}
             onPress={() => onChange(key)}
             style={({ pressed }) => [
               styles.tab,
               compact ? styles.tabCompact : styles.tabWide,
+              compact && twoColumns && styles.tabCompactTwoColumns,
               selected ? styles.tabSelected : { borderColor: palette.border, backgroundColor: palette.surface },
               pressed && !selected && { backgroundColor: palette.subtle },
             ]}
           >
             <Icon color={selected ? 'white' : palette.textSecondary} size={17} />
-            <Text numberOfLines={2} style={[styles.tabText, compact && styles.tabTextCompact, { color: selected ? 'white' : palette.textSecondary }]}>{labels[key]}</Text>
+            <Text numberOfLines={compact ? 1 : 2} style={[styles.tabText, compact && styles.tabTextCompact, { color: selected ? 'white' : palette.textSecondary }]}>{compact ? shortLabels[key] : labels[key]}</Text>
           </Pressable>
         );
       })}
@@ -66,9 +76,10 @@ const styles = StyleSheet.create({
   rowCompact: { flexDirection: 'row', flexWrap: 'wrap' },
   rowWide: { flexDirection: 'row' },
   tab: { minHeight: touchTarget, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  tabCompact: { flexBasis: '48%', flexGrow: 1, minHeight: 58 },
+  tabCompact: { flexBasis: '31%', flexGrow: 1, minHeight: 52, flexDirection: 'column', gap: 4, paddingHorizontal: 6, paddingVertical: 6 },
+  tabCompactTwoColumns: { flexBasis: '48%' },
   tabWide: { flex: 1, minWidth: 0 },
   tabSelected: { backgroundColor: colors.brand, borderColor: colors.brand, boxShadow: `0 8px 18px ${colors.brand}38` },
-  tabText: { flexShrink: 1, fontSize: 13, lineHeight: 17, fontFamily: fontFamily.bold, textAlign: 'center' },
-  tabTextCompact: { textAlign: 'left' },
+  tabText: { flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.semibold, textAlign: 'center' },
+  tabTextCompact: { textAlign: 'center' },
 });

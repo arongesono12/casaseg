@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton } from '@/components/ui/premium';
-import { colors, fontFamily, radius, touchTarget } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import type { PasswordResetChannel, PasswordResetOption } from '@/features/auth/password-reset';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
@@ -108,14 +108,14 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   group: { gap: 12 },
-  question: { fontSize: 15, fontFamily: fontFamily.bold },
+  question: { ...textSize.md, fontFamily: fontFamily.bold },
   option: { minHeight: 64, borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   optionCopy: { flex: 1, minWidth: 0, gap: 2 },
-  optionTitle: { fontSize: 15, fontFamily: fontFamily.bold },
-  optionDestination: { fontSize: 13, fontFamily: fontFamily.regular },
-  hint: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
+  optionTitle: { ...textSize.md, fontFamily: fontFamily.bold },
+  optionDestination: { ...textSize.sm, fontFamily: fontFamily.regular },
+  hint: { ...textSize.sm, fontFamily: fontFamily.regular },
   inlineTarget: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
   link: { color: colors.brandDark, fontFamily: fontFamily.extrabold },
 });

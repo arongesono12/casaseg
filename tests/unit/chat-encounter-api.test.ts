@@ -44,6 +44,13 @@ describe('acuerdo de encuentro desde el chat', () => {
     expect(failure?.message).toBe('Este chat no está disponible.');
   });
 
+  test('expone el destino de la vivienda para indicar cómo llegar', async () => {
+    rows.properties = { id: 'p1', title: 'Casa Azul', price: 250000, owner_id: 'owner', location: ' Paraíso, Malabo ', coordinates: { lat: 3.75, lng: 8.78 } };
+    const context = await fetchEncounterContext('chat-1', 'owner');
+    expect(context.propertyLocation).toBe('Paraíso, Malabo');
+    expect(context.propertyCoordinates).toEqual({ latitude: 3.75, longitude: 8.78 });
+  });
+
   test('permite proponer antes del primer mensaje desde una vivienda', async () => {
     const client = await fetchEncounterContext('property-p1', 'client');
     expect([client.propertyId, client.clientId, client.ownerId, client.isOwner]).toEqual(['p1', 'client', 'owner', false]);

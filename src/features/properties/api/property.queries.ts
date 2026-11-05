@@ -1,18 +1,21 @@
 import { properties as fallbackProperties } from '@/data/properties';
 import type { PropertyFilters } from '@/features/properties/schemas/property-filters.schema';
+import { promotedSince } from '@/features/promotions/promo-slides';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { mapProperty, PROPERTY_LIST_COLUMNS, PROPERTY_MAP_COLUMNS, type PropertyRow } from '@/features/properties/api/property.mapper';
 import type { Property } from '@/types';
 
 export const PROPERTY_PAGE_SIZE = 12;
 const MAP_PAGE_SIZE = 200;
+/** Más que las que se muestran: algunas se descartan por no tener foto. */
+const PROMOTED_CANDIDATES = 10;
 
 export type PropertyPage = {
   items: Property[];
   nextPage?: number;
 };
 
-function usesPublicCatalog(filters: PropertyFilters) {
+export function usesPublicCatalog(filters: PropertyFilters) {
   return !filters.location && !filters.name && filters.category === 'Todos'
     && !filters.maxPrice && filters.availability === 'all' && filters.sort === 'recommended';
 }
@@ -95,6 +98,23 @@ export async function fetchPropertiesPage(filters: PropertyFilters, page: number
   if (error) throw error;
   const items = (data as PropertyRow[]).slice(0, safePageSize).map((row) => mapProperty(row));
   return { items, nextPage: data.length > safePageSize ? page + 1 : undefined };
+}
+
+/** Viviendas del carrusel de Explorar: las destacadas por su propietario y las publicadas hace poco. */
+export async function fetchPromotedProperties(signal?: AbortSignal): Promise<Property[]> {
+  if (!isSupabaseConfigured) return fallbackProperties.slice(0, PROMOTED_CANDIDATES);
+  const { data, error } = await supabase.from('properties')
+    .select(PROPERTY_LIST_COLUMNS)
+    .eq('status', 'active')
+    .eq('is_occupied', false)
+    .or(`is_featured.eq.true,created_at.gte."${promotedSince(new Date())}"`)
+    .order('is_featured', { ascending: false })
+    .order('featured_at', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false })
+    .limit(PROMOTED_CANDIDATES)
+    .abortSignal(signal ?? new AbortController().signal);
+  if (error) throw error;
+  return (data as PropertyRow[]).map((row) => mapProperty(row));
 }
 
 export async function fetchMapProperties(filters: PropertyFilters, signal?: AbortSignal): Promise<Property[]> {

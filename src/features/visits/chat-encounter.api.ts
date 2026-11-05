@@ -1,4 +1,5 @@
 import { propertyIdFromChatRoute } from '@/features/messaging/messaging.api';
+import { parseCoordinates } from '@/features/properties/api/property.mapper';
 import { fromMeetingDateTime, isSlotAvailable, toMeetingDateTime, type AgreementStatus } from '@/features/visits/visit-schedule';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
@@ -6,6 +7,8 @@ export type EncounterContext = {
   propertyId: string;
   propertyTitle: string;
   propertyPrice: number;
+  propertyLocation: string;
+  propertyCoordinates?: { latitude: number; longitude: number };
   clientId: string;
   ownerId: string;
   isOwner: boolean;
@@ -28,7 +31,7 @@ export const encounterKeys = {
 };
 
 type ChatRow = { property_id: string; client_id: string; owner_id: string };
-type PropertyRow = { id: string; title: string | null; price: number | string | null; owner_id: string };
+type PropertyRow = { id: string; title: string | null; price: number | string | null; owner_id: string; location: string | null; coordinates: unknown };
 type AgreementRow = {
   id: string;
   status: AgreementStatus;
@@ -65,7 +68,7 @@ export async function fetchEncounterContext(route: string, profileId: string): P
   }
 
   const { data, error } = await supabase.from('properties')
-    .select('id,title,price,owner_id')
+    .select('id,title,price,owner_id,location,coordinates')
     .eq('id', propertyRouteId ?? chat!.property_id)
     .maybeSingle();
   if (error) throw error;
@@ -78,6 +81,8 @@ export async function fetchEncounterContext(route: string, profileId: string): P
     propertyId: property.id,
     propertyTitle: property.title?.trim() || 'Vivienda',
     propertyPrice: Number(property.price ?? 0),
+    propertyLocation: property.location?.trim() ?? '',
+    propertyCoordinates: parseCoordinates(property.coordinates),
     clientId: chat?.client_id ?? profileId,
     ownerId: chat?.owner_id ?? property.owner_id,
     isOwner: (chat?.owner_id ?? property.owner_id) === profileId,

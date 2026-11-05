@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PremiumButton } from '@/components/ui/premium';
-import { fontFamily, radius, touchTarget } from '@/constants/theme';
+import { controlHeight, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
 import { ACCOUNT_DELETION_CONFIRMATION, isDeletionConfirmed, requestAccountDeletion } from '@/features/account/account-deletion.api';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchUserSettings, saveUserSettings, type UserSettings } from '@/features/auth/user-settings';
@@ -78,7 +78,7 @@ export function SettingsPanel() {
         />
       ) : null}
       {syncError && <Text selectable accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{syncError}</Text>}
-      <Text selectable style={{ fontFamily: fontFamily.regular, color: palette.textSecondary, fontSize: 13, lineHeight: 19 }}>{t('settingsSecurityNote')}</Text>
+      <Text selectable style={{ fontFamily: fontFamily.regular, color: palette.textSecondary, fontSize: textSize.sm.fontSize, lineHeight: textSize.sm.lineHeight }}>{t('settingsSecurityNote')}</Text>
       {user ? <AccountDeletion onScheduled={signOut} /> : null}
     </View>
   );
@@ -199,11 +199,11 @@ function OptionGroup({ title, values, selected, onSelect }: { title: string; val
 const styles = StyleSheet.create({
   panel: { gap: 24 },
   group: { gap: 10 },
-  preferenceRow: { minHeight: 50, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  label: { fontSize: 17, fontFamily: fontFamily.bold },
-  body: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  preferenceRow: { minHeight: controlHeight.lg, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  label: { ...textSize.lg, fontFamily: fontFamily.bold },
+  body: { ...typography.body },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1 },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 14, fontSize: 16 },
-  error: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.bold },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  error: { ...textSize.sm, fontFamily: fontFamily.semibold },
 });

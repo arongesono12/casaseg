@@ -40,6 +40,8 @@ export type Property = {
   category: 'Apartamentos' | 'Casas' | 'Estudios';
   isNew?: boolean;
   isOccupied?: boolean;
+  /** Destacada con el cupo del plan del propietario. */
+  isFeatured?: boolean;
   amenities: string[];
   ownerName: string;
   ownerAvatar?: string;

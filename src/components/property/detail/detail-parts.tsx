@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/icons';
 import { UserAvatar } from '@/components/user-avatar';
 import { PremiumButton } from '@/components/ui/premium';
-import { brand, colors, fontFamily, radius, touchTarget, type AppPalette } from '@/constants/theme';
+import { brand, cardShadow, colors, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 
 // Las comodidades se guardan con su nombre en español (ver amenities.ts); aquí
@@ -141,10 +141,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderCurve: 'continuous',
     padding: 16,
-    boxShadow: '0 10px 28px rgba(15,23,42,0.06)',
+    boxShadow: cardShadow,
   },
   badge: { minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 12, fontFamily: fontFamily.bold },
+  badgeText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   factTile: {
     flex: 1,
     minWidth: 0,
@@ -157,16 +157,16 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   factIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  factValue: { fontSize: 16, lineHeight: 21, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
-  factLabel: { fontSize: 11, lineHeight: 15, fontFamily: fontFamily.bold },
+  factValue: { ...textSize.md, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
+  factLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
   hostCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  hostEyebrow: { fontSize: 11, lineHeight: 15, fontFamily: fontFamily.bold, textTransform: 'uppercase', letterSpacing: 0.8 },
-  hostName: { fontSize: 17, lineHeight: 23, fontFamily: fontFamily.extrabold },
+  hostEyebrow: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  hostName: { ...textSize.lg, fontFamily: fontFamily.bold },
   hostVerified: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  hostVerifiedText: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.bold },
+  hostVerifiedText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   hostAction: { width: touchTarget, height: touchTarget, borderRadius: touchTarget / 2, alignItems: 'center', justifyContent: 'center' },
   section: { gap: 14 },
-  sectionTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.extrabold, letterSpacing: -0.3 },
+  sectionTitle: { ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
   // flexBasis + flexGrow deja que reflote sola: dos columnas en móvil y más en tablet.
   amenity: {
     flexBasis: 150,
@@ -175,23 +175,23 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.md,
     borderCurve: 'continuous',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  amenityText: { flex: 1, fontSize: 14, lineHeight: 19, fontFamily: fontFamily.bold },
+  amenityText: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
   secondaryButton: {
     minHeight: 52,
     borderRadius: radius.pill,
     borderCurve: 'continuous',
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  secondaryText: { textAlign: 'center', fontSize: 14, lineHeight: 19, fontFamily: fontFamily.semibold },
+  secondaryText: { textAlign: 'center', ...textSize.sm, fontFamily: fontFamily.semibold },
   pressed: { transform: [{ scale: 0.98 }] },
 });

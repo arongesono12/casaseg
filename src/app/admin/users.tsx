@@ -7,7 +7,7 @@ import { RouteScreen } from '@/components/route-screen';
 import { UserAvatar } from '@/components/user-avatar';
 import { Building2, Home, Search, ShieldCheck, UsersRound } from '@/components/ui/icons';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { cardShadow, colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchAdminUsersPage, updateAdminUserRole } from '@/features/admin/admin.api';
 import { fetchOwnerPlans, type OwnerPlanType } from '@/features/owner/owner-plan.api';
 import { adminCopy, roleLabel, statusLabel } from '@/features/admin/admin-copy';
@@ -55,11 +55,9 @@ export default function AdminUsers() {
   const filteredUsers = useMemo(() => users.data?.pages.flatMap((page) => page.items) ?? [], [users.data]);
   const total = users.data?.pages[0]?.total ?? 0;
   const ownerPlans = useQuery({ queryKey: ['owner-plans'], queryFn: fetchOwnerPlans, staleTime: 5 * 60 * 1000 });
-  useEffect(() => {
-    if (editingUserId && ownerPlans.data?.length && !ownerPlans.data.some((plan) => plan.type === draftOwnerPlanType)) {
-      setDraftOwnerPlanType(ownerPlans.data[0].type);
-    }
-  }, [draftOwnerPlanType, editingUserId, ownerPlans.data]);
+  const selectedOwnerPlanType = ownerPlans.data?.some((plan) => plan.type === draftOwnerPlanType)
+    ? draftOwnerPlanType
+    : ownerPlans.data?.[0]?.type ?? draftOwnerPlanType;
 
   return (
     <RouteScreen
@@ -122,7 +120,7 @@ export default function AdminUsers() {
                       {ownerPlans.isPending ? <Text style={[styles.email, { color: palette.textSecondary }]}>{copy.plansLoading}</Text> : null}
                       {ownerPlans.isError ? <Text style={[styles.email, { color: palette.errorText }]}>{copy.plansUnavailable}</Text> : null}
                       <View style={styles.badges}>{ownerPlans.data?.map((plan) => {
-                        const selected = draftOwnerPlanType === plan.type;
+                        const selected = selectedOwnerPlanType === plan.type;
                         const countLabel = locale === 'fr' ? 'logements' : locale === 'en' ? 'homes' : 'viviendas';
                         return <Pressable key={plan.type} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setDraftOwnerPlanType(plan.type)} style={[styles.filter, { borderColor: selected ? colors.brand : palette.border, backgroundColor: selected ? `${colors.brand}14` : palette.surface }]}><Text style={[styles.email, { color: selected ? colors.brand : palette.textSecondary }]}>{plan.name} · {plan.maxProperties} {countLabel}</Text></Pressable>;
                       })}</View>
@@ -130,7 +128,7 @@ export default function AdminUsers() {
                     </View> : null}
                     <PremiumButton label={savingUserId === user.id ? copy.savingRole : copy.saveRole} loading={savingUserId === user.id} disabled={savingUserId !== null || (currentRole === 'superadmin' && draftRole === 'owner' && (user.role !== 'owner' || Boolean(user.ownerAssignedPlanType)) && (!ownerPlans.data?.length || ownerPlans.isError))} onPress={async () => {
                       setSavingUserId(user.id); setEditError(null);
-                      try { await updateAdminUserRole(user.id, draftRole, currentRole === 'superadmin' && draftRole === 'owner' ? draftOwnerType : undefined, currentRole === 'superadmin' && draftRole === 'owner' && (user.role !== 'owner' || Boolean(user.ownerAssignedPlanType)) ? draftOwnerPlanType : undefined); await users.refetch(); setEditingUserId(null); }
+                      try { await updateAdminUserRole(user.id, draftRole, currentRole === 'superadmin' && draftRole === 'owner' ? draftOwnerType : undefined, currentRole === 'superadmin' && draftRole === 'owner' && (user.role !== 'owner' || Boolean(user.ownerAssignedPlanType)) ? selectedOwnerPlanType : undefined); await users.refetch(); setEditingUserId(null); }
                       catch (error) { setEditError(error instanceof Error ? error.message : copy.roleSaveFailed); }
                       finally { setSavingUserId(null); }
                     }} />
@@ -148,17 +146,17 @@ export default function AdminUsers() {
 }
 
 const styles = StyleSheet.create({
-  search: { minHeight: 56, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: '0 8px 22px rgba(15,23,42,0.05)' },
-  searchInput: { fontFamily: fontFamily.regular, flex: 1, minHeight: 52, fontSize: 15 },
+  search: { minHeight: controlHeight.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: cardShadow },
+  searchInput: { fontFamily: fontFamily.regular, flex: 1, minHeight: 52, fontSize: textSize.md.fontSize },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  filterText: { fontSize: 12, fontFamily: fontFamily.extrabold },
+  filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  filterText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   list: { gap: 10 },
-  row: { minHeight: 94, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: '0 8px 22px rgba(15,23,42,0.05)' },
+  row: { minHeight: 94, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
   copy: { flex: 1, minWidth: 0, gap: 5 },
-  name: { fontSize: 15, fontFamily: fontFamily.bold },
-  email: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
+  name: { ...textSize.md, fontFamily: fontFamily.bold },
+  email: { fontFamily: fontFamily.regular, ...textSize.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  editButton: { alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingVertical: 5, paddingHorizontal: 10 },
+  editButton: { alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 10 },
   editor: { marginTop: 8, gap: 9 },
 });

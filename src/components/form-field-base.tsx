@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { FormFieldProps } from './form-field.types';
-import { colors, fontFamily, radius, touchTarget, withAlpha } from '@/constants/theme';
+import { colors, controlHeight, fontFamily, radius, textSize, touchTarget, withAlpha } from '@/constants/theme';
 import { useAppTheme } from '@/providers/theme-context';
 
 /** React Native fallback for web and controls not yet covered safely by Expo UI. */
@@ -48,12 +48,12 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
 
 const styles = StyleSheet.create({
   group: { gap: 7 },
-  label: { fontSize: 13, fontFamily: fontFamily.extrabold },
+  label: { ...textSize.sm, fontFamily: fontFamily.semibold },
   inputContainer: { position: 'relative' },
-  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: 54, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 20, fontSize: 16 },
-  multiline: { minHeight: 112, borderRadius: radius.xl, paddingTop: 14, textAlignVertical: 'top' },
+  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 20, fontSize: textSize.md.fontSize },
+  multiline: { minHeight: 112, borderRadius: radius.xl, paddingTop: 12, textAlignVertical: 'top' },
   inputWithAccessory: { paddingRight: 58 },
   rightAccessory: { position: 'absolute', right: 3, top: 3, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
-  error: { fontFamily: fontFamily.regular, fontSize: 13 },
+  error: { fontFamily: fontFamily.regular, ...textSize.sm },
   focused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.30)}` },
 });

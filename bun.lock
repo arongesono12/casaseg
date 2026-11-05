@@ -5,6 +5,7 @@
     "": {
       "name": "casaseg",
       "dependencies": {
+        "@clerk/clerk-js": "6.39.1",
         "@clerk/expo": "^4.13.0",
         "@clerk/expo-google-signin": "^1.1.0",
         "@expo-google-fonts/inter": "^0.4.2",

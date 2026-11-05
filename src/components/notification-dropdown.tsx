@@ -5,7 +5,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useW
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bell, CheckCircle2, Trash2, X } from '@/components/ui/icons';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { notificationRoute } from '@/features/notifications/notification-route';
 import { deleteNotification, fetchNotifications, markNotificationRead, markNotificationsRead, type AppNotification } from '@/features/notifications/notifications.api';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
@@ -134,23 +134,23 @@ const styles = StyleSheet.create({
   panel: { position: 'absolute', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, overflow: 'hidden', boxShadow: '0 12px 32px rgba(15,23,42,0.2)', elevation: 12 },
   heading: { minHeight: 58, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  title: { fontFamily: fontFamily.bold, fontSize: 16 },
-  closeButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  markAll: { minHeight: 42, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 7, borderBottomWidth: StyleSheet.hairlineWidth },
-  markAllText: { fontFamily: fontFamily.semibold, fontSize: 13 },
+  title: { fontFamily: fontFamily.bold, ...textSize.md },
+  closeButton: { width: controlHeight.sm, height: controlHeight.sm, alignItems: 'center', justifyContent: 'center' },
+  markAll: { minHeight: controlHeight.sm, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 7, borderBottomWidth: StyleSheet.hairlineWidth },
+  markAllText: { fontFamily: fontFamily.semibold, ...textSize.sm },
   state: { minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 },
-  stateText: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, textAlign: 'center' },
-  retry: { fontFamily: fontFamily.semibold, fontSize: 14 },
+  stateText: { fontFamily: fontFamily.regular, ...textSize.sm, textAlign: 'center' },
+  retry: { fontFamily: fontFamily.semibold, ...textSize.sm },
   scroll: { flexShrink: 1 },
   list: { padding: 8, gap: 4 },
   item: { minHeight: 80, borderRadius: radius.md, flexDirection: 'row', alignItems: 'flex-start' },
-  itemMain: { flex: 1, minHeight: 80, padding: 11, flexDirection: 'row', gap: 8 },
+  itemMain: { flex: 1, minHeight: 80, padding: 12, flexDirection: 'row', gap: 8 },
   deleteButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  deleteError: { paddingHorizontal: 16, paddingVertical: 9, fontFamily: fontFamily.regular, fontSize: 13 },
+  deleteError: { paddingHorizontal: 16, paddingVertical: 8, fontFamily: fontFamily.regular, ...textSize.sm },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   itemCopy: { flex: 1, gap: 4 },
-  itemTitle: { fontFamily: fontFamily.bold, fontSize: 14 },
-  body: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
-  date: { fontFamily: fontFamily.regular, fontSize: 11 },
+  itemTitle: { fontFamily: fontFamily.semibold, ...textSize.sm },
+  body: { fontFamily: fontFamily.regular, ...textSize.sm },
+  date: { fontFamily: fontFamily.regular, ...textSize.xs },
   pressed: { opacity: 0.72 },
 });

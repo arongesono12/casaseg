@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CasasegLogo } from '@/components/ui/casaseg-logo';
 import { AlertCircle, Building2, Calendar, Home, Lock, MessageCircle, RefreshCw, Search, UserRound, Wifi, type AppIcon } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
-import { fontFamily, radius, typography } from '@/constants/theme';
+import { fontFamily, radius, textSize, typography } from '@/constants/theme';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
@@ -114,9 +114,9 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
   content: { width: '100%', maxWidth: 460, alignSelf: 'center', alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 36 },
-  brandName: { fontFamily: fontFamily.bold, fontSize: 16, letterSpacing: -0.3 },
+  brandName: { fontFamily: fontFamily.bold, ...textSize.md },
   iconFrame: { width: 104, height: 104, borderRadius: radius.xl, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
-  code: { fontFamily: fontFamily.extrabold, fontSize: 54, lineHeight: 62, letterSpacing: -2, marginBottom: 4 },
+  code: { fontFamily: fontFamily.extrabold, ...textSize.hero, letterSpacing: -2, marginBottom: 4 },
   title: { ...typography.title, textAlign: 'center' },
   description: { ...typography.body, textAlign: 'center', marginTop: 12, maxWidth: 360 },
   actions: { width: '100%', gap: 10, marginTop: 32 },

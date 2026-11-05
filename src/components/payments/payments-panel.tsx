@@ -5,10 +5,12 @@ import { Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } 
 
 import { AlertCircle, CheckCircle2, Clock, CreditCard, Download, ExternalLink, Inbox, Wallet, XCircle } from '@/components/ui/icons';
 import { IconTile, MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, touchTarget, withAlpha } from '@/constants/theme';
+import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { BankTransferProofForm } from '@/components/payments/bank-transfer-proof-form';
 import { FondosEgWalletCard } from '@/components/payments/fondoseg-wallet-card';
 import { OwnerEcobankAccountCard, OwnerPayoutAccountCard } from '@/components/payments/owner-payout-account-card';
+import { PaymentHistoryFilters } from '@/components/payments/payment-history-filters';
+import { availablePaymentMethods, emptyPaymentHistoryFilters, filterPaymentHistory } from '@/features/payments/payment-history-filter';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { generateTaxReportExport } from '@/features/compliance/compliance.api';
 import { useAuth } from '@/providers/auth-context';
@@ -55,6 +57,8 @@ const ticketCopy = defineCopy({
   en: { download: 'Download receipt', downloading: 'Generating receipt…', error: 'The payment receipt could not be generated.' },
 });
 const taxCopy = defineCopy({ es: { export: 'Exportar informe fiscal CSV', error: 'No se pudo generar el informe fiscal.' }, fr: { export: 'Exporter le rapport fiscal CSV', error: 'Impossible de générer le rapport fiscal.' }, en: { export: 'Export tax report CSV', error: 'Could not generate the tax report.' } });
+
+const paymentMethodLabel = (method: string) => paymentProviderLabels[method as PaymentProvider] ?? method;
 
 /** Máximo de órdenes que se confirman al volver a primer plano (cada una consulta al proveedor). */
 const MAX_CONFIRMATIONS_ON_FOREGROUND = 3;
@@ -144,6 +148,8 @@ export function PaymentsPanel() {
   });
   const hiddenCount = (orders.data ?? []).filter((order) => isHiddenByTenant(order, profileId)).length;
   const visibleOrders = (orders.data ?? []).filter((order) => showHidden || !isHiddenByTenant(order, profileId));
+  const [historyFilters, setHistoryFilters] = useState(emptyPaymentHistoryFilters);
+  const listedOrders = filterPaymentHistory(visibleOrders, historyFilters, paymentMethodLabel);
   const cancel = useMutation({
     retry: false,
     mutationFn: (orderId: string) => cancelRentalPayment(orderId),
@@ -215,7 +221,7 @@ export function PaymentsPanel() {
         </View>
       ) : null}
 
-      {profileId ? <FondosEgWalletCard profileId={profileId} /> : null}
+      {profileId ? <FondosEgWalletCard profileId={profileId} audience={role === 'owner' ? 'owner' : 'payer'} /> : null}
       {role === 'owner' && profileId ? <OwnerPayoutAccountCard ownerId={profileId} /> : null}
       {role === 'owner' && profileId ? <OwnerEcobankAccountCard ownerId={profileId} /> : null}
       {role === 'owner' && profileId ? <View style={styles.payBlock}><PremiumButton variant="secondary" label={tax.export} loading={exportTax.isPending} disabled={exportTax.isPending} onPress={() => exportTax.mutate()} />{exportTax.error ? <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{tax.error} {exportTax.error.message}</Text> : null}</View> : null}
@@ -284,13 +290,23 @@ export function PaymentsPanel() {
       {orders.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void orders.refetch()} /> : null}
       {!orders.isLoading && !orders.isError && !orders.data?.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
 
+      {orders.data?.length ? (
+        <PaymentHistoryFilters
+          filters={historyFilters}
+          onChange={setHistoryFilters}
+          methods={availablePaymentMethods(orders.data)}
+          methodLabel={paymentMethodLabel}
+          resultCount={listedOrders.length}
+        />
+      ) : null}
+
       <View style={styles.list}>
         {hiddenCount ? (
           <Pressable accessibilityRole="button" onPress={() => setShowHidden((value) => !value)} style={styles.hiddenToggle}>
             <Text style={[styles.hiddenToggleText, { color: palette.brandText }]}>{showHidden ? copy.hideHidden : interpolate(copy.showHidden, { count: hiddenCount })}</Text>
           </Pressable>
         ) : null}
-        {visibleOrders.map((order) => {
+        {listedOrders.map((order) => {
           const status = paymentStatus(order, copy);
           const isTenant = Boolean(profileId) && order.tenantId === profileId;
           const tenantCanCancel = canTenantCancelPayment(order, profileId);
@@ -347,27 +363,27 @@ const styles = StyleSheet.create({
   panel: { gap: 24 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   payBlock: { gap: 10 },
-  label: { fontSize: 13, fontFamily: fontFamily.extrabold },
+  label: { ...textSize.sm, fontFamily: fontFamily.semibold },
   providers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  provider: { minHeight: 44, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, justifyContent: 'center' },
-  providerText: { fontSize: 13, fontFamily: fontFamily.bold },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 14, fontSize: 16 },
-  hint: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  provider: { minHeight: 44, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center' },
+  providerText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  hint: { ...typography.body },
   consent: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   consentText: { flex: 1 },
   checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5 },
   notice: { borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  noticeText: { flex: 1, fontFamily: fontFamily.semibold, fontSize: 13, lineHeight: 19 },
+  noticeText: { flex: 1, ...typography.body, fontFamily: fontFamily.semibold },
   list: { gap: 10 },
   orderWithProof: { gap: 8 },
-  order: { minHeight: 86, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: '0 8px 22px rgba(15,23,42,0.05)' },
+  order: { minHeight: 86, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
   orderCopy: { flex: 1, minWidth: 0, gap: 4 },
   orderActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   orderAction: { flexGrow: 1, flexBasis: 150 },
-  amount: { fontSize: 17, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
-  provider_: { fontSize: 11, fontFamily: fontFamily.bold, letterSpacing: 0.3 },
-  error: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  amount: { ...textSize.lg, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
+  provider_: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  error: { fontFamily: fontFamily.regular, ...textSize.sm },
   hiddenToggle: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
-  hiddenToggleText: { fontSize: 13, fontFamily: fontFamily.bold },
-  hiddenTag: { alignSelf: 'center', fontSize: 12, fontFamily: fontFamily.semibold },
+  hiddenToggleText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  hiddenTag: { alignSelf: 'center', ...textSize.xs, fontFamily: fontFamily.semibold },
 });

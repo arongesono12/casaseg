@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { PropertyCoordinates, PropertyLocationPickerProps } from './property-location-picker';
@@ -34,8 +34,8 @@ export function PropertyLocationPicker({ value, onChange }: PropertyLocationPick
 
 const styles = StyleSheet.create({
   container: { gap: 8 },
-  hint: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  hint: { fontFamily: fontFamily.regular, ...textSize.sm },
   row: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, minHeight: 50, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 12 },
-  status: { color: colors.brandDark, fontSize: 13, fontFamily: fontFamily.bold },
+  input: { flex: 1, minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 12 },
+  status: { color: colors.brandDark, ...textSize.sm, fontFamily: fontFamily.semibold },
 });

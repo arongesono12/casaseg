@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CasasegLogo } from '@/components/ui/casaseg-logo';
 import { ArrowLeft, ArrowRight, Clock, RefreshCw, type IconProps } from '@/components/ui/icons';
-import { actionGradient, brand, colors, fontFamily, radius, typography, withAlpha } from '@/constants/theme';
+import { actionGradient, brand, cardShadow, colors, controlHeight, fontFamily, radius, screenGutter, textSize, typography, withAlpha } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, onBrandRipple, pressRipple, usesRipple } from '@/lib/press-feedback';
 import { useI18n } from '@/providers/i18n-context';
@@ -82,29 +82,23 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const buttonSizes = {
-  sm: { minHeight: 44, paddingHorizontal: 12, fontSize: 14 },
-  md: { minHeight: 48, paddingHorizontal: 16, fontSize: 14 },
-  lg: { minHeight: 52, paddingHorizontal: 24, fontSize: 16 },
+  sm: { minHeight: controlHeight.sm, paddingHorizontal: 12, text: textSize.sm },
+  md: { minHeight: controlHeight.md, paddingHorizontal: 16, text: textSize.sm },
+  lg: { minHeight: controlHeight.lg, paddingHorizontal: 24, text: textSize.md },
 } as const;
 
 export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, trailingIcon: TrailingIcon, loading = false, disabled = false, variant = 'primary', size = 'lg', style }: ButtonProps) {
   const { palette, resolvedMode } = useAppTheme();
   const [focused, setFocused] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  const scale = useRef(new Animated.Value(1)).current;
   const inactive = disabled || loading;
   const metrics = buttonSizes[size];
   const lightText = variant === 'primary' || variant === 'brand' || variant === 'danger';
   const foreground = lightText ? colors.onBrand : palette.text;
-  const animatePress = (toValue: number) => {
-    Animated.spring(scale, { toValue, useNativeDriver: Platform.OS !== 'web', speed: 30, bounciness: 0 }).start();
-  };
   const content = (
     <>
       {loading ? <ActivityIndicator color={foreground} /> : Icon ? <Icon color={foreground} size={20} /> : null}
-      <Text style={[styles.buttonLabel, { color: foreground, fontSize: metrics.fontSize }]}>{label}</Text>
+      <Text style={[styles.buttonLabel, { color: foreground, ...metrics.text }]}>{label}</Text>
       {TrailingIcon ? <TrailingIcon color={foreground} size={19} /> : null}
     </>
   );
@@ -115,7 +109,7 @@ export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, 
   };
 
   return (
-    <AnimatedPressable
+    <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
@@ -124,11 +118,9 @@ export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, 
       onBlur={() => setFocused(false)}
       onFocus={() => setFocused(true)}
       onPress={press}
-      onPressIn={() => { setPressed(true); animatePress(0.98); }}
-      onPressOut={() => { setPressed(false); animatePress(1); }}
-      style={[
+      style={({ pressed }) => [
         styles.buttonShell,
-        { minHeight: metrics.minHeight, opacity: inactive ? 0.5 : 1, transform: [{ scale }] },
+        { minHeight: metrics.minHeight, opacity: inactive ? 0.5 : pressed && !usesRipple ? 0.9 : 1 },
         variant === 'secondary' && { backgroundColor: palette.surface, borderColor: resolvedMode === 'dark' ? palette.border : brand.neutral[300], borderWidth: 1, boxShadow: 'none' },
         variant === 'ghost' && { backgroundColor: pressed ? palette.subtle : 'transparent', boxShadow: 'none' },
         variant === 'primary' && { backgroundColor: pressed ? colors.brandDark : colors.brand },
@@ -142,7 +134,7 @@ export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, 
       ) : (
         <View style={[styles.buttonContent, { minHeight: metrics.minHeight, paddingHorizontal: metrics.paddingHorizontal }]}>{content}</View>
       )}
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 
@@ -192,7 +184,7 @@ export function MetricCard({ label, value, icon: Icon, tone = colors.brand }: { 
   return (
     <View style={[styles.metric, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       <View style={[styles.metricIcon, { backgroundColor: `${tone}14` }]}><Icon color={tone} size={21} /></View>
-      <Text selectable style={[styles.metricValue, { color: palette.text }]}>{value}</Text>
+      <Text selectable numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.metricValue, { color: palette.text }]}>{value}</Text>
       <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
     </View>
   );
@@ -250,38 +242,38 @@ export function SurfaceCard({ children, style }: { children: ReactNode; style?: 
 }
 
 const styles = StyleSheet.create({
-  heroBleed: { width: '100%', paddingHorizontal: 24 },
+  heroBleed: { width: '100%', paddingHorizontal: screenGutter.regular },
   heroBleedContent: { width: '100%', alignSelf: 'center' },
-  heroTitleCompact: { fontSize: 26, lineHeight: 32 },
-  heroBadge: { minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  heroBadgeText: { fontSize: 12, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
-  buttonShell: { minHeight: 52, borderRadius: radius.pill, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 8px 18px ${withAlpha(colors.brand, 0.18)}` },
-  buttonContent: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  heroTitleCompact: { ...textSize.xxl },
+  heroBadge: { minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heroBadgeText: { ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  buttonShell: { minHeight: controlHeight.lg, borderRadius: radius.pill, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 8px 18px ${withAlpha(colors.brand, 0.18)}` },
+  buttonContent: { minHeight: controlHeight.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   buttonPressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
   buttonFocused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.38)}` },
-  buttonLabel: { color: 'white', fontSize: 16, fontFamily: fontFamily.semibold },
-  emptyCard: { minHeight: 300, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 28, alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: '0 12px 30px rgba(15,23,42,0.06)' },
-  emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
-  emptyTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.bold, textAlign: 'center' },
-  emptyDescription: { fontFamily: fontFamily.regular, maxWidth: 380, fontSize: 14, lineHeight: 21, textAlign: 'center' },
-  emptyAction: { width: '100%', maxWidth: 280, marginTop: 10 },
+  buttonLabel: { color: 'white', ...textSize.md, fontFamily: fontFamily.semibold },
+  emptyCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: cardShadow },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  emptyTitle: { ...textSize.xl, fontFamily: fontFamily.bold, textAlign: 'center' },
+  emptyDescription: { fontFamily: fontFamily.regular, maxWidth: 380, ...textSize.md, textAlign: 'center' },
+  emptyAction: { width: '100%', maxWidth: 280, marginTop: 8 },
   sectionHeading: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
   sectionCopy: { flex: 1, gap: 3 },
-  sectionTitle: { fontSize: 20, lineHeight: 26, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
-  sectionDetail: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
-  metric: { flex: 1, minWidth: 104, minHeight: 128, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, justifyContent: 'space-between', boxShadow: '0 8px 22px rgba(15,23,42,0.05)' },
+  sectionTitle: { ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
+  sectionDetail: { fontFamily: fontFamily.regular, ...textSize.sm },
+  metric: { flex: 1, minWidth: 104, minHeight: 116, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, justifyContent: 'space-between', boxShadow: cardShadow },
   metricIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  metricValue: { fontSize: 24, lineHeight: 28, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
-  metricLabel: { fontSize: 12, lineHeight: 16, fontFamily: fontFamily.bold },
-  status: { alignSelf: 'flex-start', minHeight: 28, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metricValue: { ...textSize.xxl, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
+  metricLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  status: { alignSelf: 'flex-start', minHeight: 28, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusLabel: { fontSize: 11, lineHeight: 14, fontFamily: fontFamily.bold, textTransform: 'uppercase', letterSpacing: 0.25 },
+  statusLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
   iconTile: { alignItems: 'center', justifyContent: 'center' },
   largeTitle: { gap: 6, paddingTop: 4 },
-  largeTitleTop: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  largeTitleTop: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.16)' },
-  legalPill: { height: 30, borderRadius: radius.pill, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, boxShadow: '0 2px 6px rgba(15,23,42,0.14)' },
+  legalPill: { height: 30, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, boxShadow: '0 2px 6px rgba(15,23,42,0.14)' },
   legalPillMuted: { backgroundColor: 'rgba(255,255,255,0.92)' },
-  legalPillText: { color: colors.text, fontSize: 13, fontFamily: fontFamily.bold },
-  surface: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', boxShadow: '0 10px 28px rgba(15,23,42,0.06)' },
+  legalPillText: { color: colors.text, ...textSize.sm, fontFamily: fontFamily.semibold },
+  surface: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', boxShadow: cardShadow },
 });

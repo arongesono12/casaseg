@@ -6,7 +6,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { StayReviewForm } from '@/components/contracts/stay-review-form';
 import { CheckCircle2, ExternalLink, FileText, Inbox, Lock } from '@/components/ui/icons';
 import { IconTile, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchReviewedContractIds, getReviewEligibility } from '@/features/compliance/compliance.api';
@@ -126,13 +126,13 @@ export function ContractsPanel() {
 const styles = StyleSheet.create({
   panel: { gap: 24 },
   list: { gap: 12 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, gap: 15, boxShadow: '0 10px 26px rgba(15,23,42,0.06)' },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, gap: 15, boxShadow: cardShadow },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 8 },
-  title: { fontSize: 16, lineHeight: 21, fontFamily: fontFamily.bold },
+  title: { ...textSize.md, fontFamily: fontFamily.bold },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  signedAt: { fontSize: 12, fontFamily: fontFamily.semibold },
+  signedAt: { ...textSize.xs, fontFamily: fontFamily.semibold },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   action: { flex: 1, minWidth: 190 },
-  error: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

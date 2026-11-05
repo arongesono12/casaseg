@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FormField } from '@/components/form-field';
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { RouteScreen } from '@/components/route-screen';
-import { Calendar, CheckCircle2, Clock, XCircle } from '@/components/ui/icons';
+import { Calendar, CheckCircle2, Clock, Compass, XCircle } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, spacing, type AppPalette } from '@/constants/theme';
+import { colors, fontFamily, radius, spacing, textSize, type AppPalette } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { visitRequestKeys, updateVisitRequestStatus } from '@/features/properties/api/visit-requests';
+import { buildDirectionsUrl, type TravelMode } from '@/features/properties/directions';
 import { EncounterUnavailableError, encounterKeys, fetchChatEncounter, fetchEncounterContext, proposeChatEncounter, type ChatEncounter } from '@/features/visits/chat-encounter.api';
 import { buildVisitDays, buildVisitSlot, dayHasAvailableSlots, isSlotAvailable, VISIT_HOURS } from '@/features/visits/visit-schedule';
 import { haptics } from '@/lib/haptics';
@@ -18,6 +19,12 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { pressRipple } from '@/lib/press-feedback';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+
+const directionsCopy = defineCopy({
+  es: { driving: 'Cómo llegar en coche', walking: 'Cómo llegar a pie', error: 'No se pudo abrir el mapa. Comprueba que tienes una aplicación de mapas o un navegador.' },
+  fr: { driving: 'Itinéraire en voiture', walking: 'Itinéraire à pied', error: 'Impossible d’ouvrir la carte. Vérifiez que vous disposez d’une application de cartes ou d’un navigateur.' },
+  en: { driving: 'Directions by car', walking: 'Directions on foot', error: 'Could not open the map. Check that you have a maps app or a browser.' },
+});
 
 const encounterCopy = defineCopy({
   es: {
@@ -98,6 +105,8 @@ export default function ChatEncounterScreen() {
   const profileId = useProfileId();
   const { locale } = useI18n();
   const copy = useCopy(encounterCopy);
+  const directions = useCopy(directionsCopy);
+  const [directionsFailed, setDirectionsFailed] = useState(false);
   const { palette } = useAppTheme();
   const queryClient = useQueryClient();
   const [now] = useState(() => new Date());
@@ -172,6 +181,13 @@ export default function ChatEncounterScreen() {
   const busy = propose.isPending || respond.isPending;
   const selfConfirmed = context.data?.isOwner ? current?.ownerConfirmed : current?.clientConfirmed;
   const pending = current && current.status !== 'fully_confirmed' && current.status !== 'rejected';
+  const directionsUrl = (mode: TravelMode) => (context.data ? buildDirectionsUrl({ coordinates: context.data.propertyCoordinates, location: context.data.propertyLocation }, mode) : null);
+  const openDirections = (mode: TravelMode) => {
+    const url = directionsUrl(mode);
+    if (!url) return;
+    setDirectionsFailed(false);
+    Linking.openURL(url).catch(() => setDirectionsFailed(true));
+  };
   const formOpen = !current || current.status === 'rejected' || showForm;
 
   if (!conversationId || error instanceof EncounterUnavailableError) return <AppErrorScreen kind="meeting" />;
@@ -208,6 +224,13 @@ export default function ChatEncounterScreen() {
               </View>
               {current.status === 'fully_confirmed' ? <Text style={[styles.help, { color: palette.textSecondary }]}>{copy.confirmedBody}</Text> : null}
               {current.status === 'fully_confirmed' && context.data.isOwner ? <PremiumButton label={copy.openContract} onPress={() => router.push('/owner/requests')} /> : null}
+              {current.status === 'fully_confirmed' && directionsUrl('driving') ? (
+                <View style={styles.actions}>
+                  <PremiumButton variant="secondary" icon={Compass} label={directions.driving} style={styles.action} onPress={() => openDirections('driving')} />
+                  <PremiumButton variant="secondary" icon={Compass} label={directions.walking} style={styles.action} onPress={() => openDirections('walking')} />
+                </View>
+              ) : null}
+              {directionsFailed ? <Text accessibilityRole="alert" style={[styles.help, { color: palette.errorText }]}>{directions.error}</Text> : null}
               {pending ? (
                 <View style={styles.actions}>
                   {!selfConfirmed ? <PremiumButton label={copy.accept} icon={CheckCircle2} disabled={busy} loading={respond.isPending && respond.variables === 'accepted'} onPress={() => respond.mutate('accepted')} style={styles.action} /> : null}
@@ -254,24 +277,24 @@ export default function ChatEncounterScreen() {
 
 const styles = StyleSheet.create({
   propertyCard: { minHeight: 62, borderRadius: radius.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  propertyTitle: { flex: 1, fontSize: 16, lineHeight: 22, fontFamily: fontFamily.bold },
+  propertyTitle: { flex: 1, ...textSize.md, fontFamily: fontFamily.bold },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  cardTitle: { fontSize: 18, lineHeight: 24, fontFamily: fontFamily.bold },
-  eyebrow: { fontSize: 11, lineHeight: 15, fontFamily: fontFamily.bold, letterSpacing: 0.8, textTransform: 'uppercase' },
+  cardTitle: { ...textSize.lg, fontFamily: fontFamily.bold },
+  eyebrow: { ...textSize.xs, fontFamily: fontFamily.semibold },
   pillRow: { flexDirection: 'row' },
   detail: { gap: 2 },
-  detailLabel: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.semibold },
-  detailValue: { fontSize: 16, lineHeight: 22, fontFamily: fontFamily.bold, textTransform: 'capitalize' },
+  detailLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  detailValue: { ...textSize.md, fontFamily: fontFamily.bold, textTransform: 'capitalize' },
   note: { borderRadius: radius.md, padding: spacing.md, gap: 4 },
-  noteText: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.regular },
+  noteText: { ...textSize.sm, fontFamily: fontFamily.regular },
   confirmations: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.md, gap: 5 },
-  confirmation: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.semibold },
-  help: { fontSize: 14, lineHeight: 21, fontFamily: fontFamily.regular },
+  confirmation: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  help: { ...textSize.sm, fontFamily: fontFamily.regular },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   action: { flexGrow: 1 },
   dayRow: { gap: spacing.sm, paddingVertical: 2 },
   hourRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { minHeight: 44, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
-  chipText: { fontSize: 13, fontFamily: fontFamily.semibold, textTransform: 'capitalize' },
+  chip: { minHeight: 44, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  chipText: { ...textSize.sm, fontFamily: fontFamily.semibold, textTransform: 'capitalize' },
   disabled: { opacity: 0.4 },
 });

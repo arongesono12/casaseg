@@ -8,6 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { screenGutter } from '@/constants/theme';
 
 type RouteScreenProps = {
   title: string;
@@ -42,7 +43,7 @@ export function RouteScreen({ title, description, children, showBack = true, sho
   const { width } = useWindowDimensions();
   const compact = width < 380;
   const insets = useSafeAreaInsets();
-  const back = showBack ? <CircleButton label={t('back')} onPress={() => router.back()}><ArrowLeft color={palette.text} size={21} /></CircleButton> : undefined;
+  const back = showBack ? <CircleButton label={t('back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/explore')}><ArrowLeft color={palette.text} size={21} /></CircleButton> : undefined;
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -69,8 +70,8 @@ const CONTENT_PADDING = 24;
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   container: { flexGrow: 1 },
-  content: { flexGrow: 1, width: '100%', alignSelf: 'center', paddingHorizontal: CONTENT_PADDING, paddingTop: 4, gap: 24 },
-  contentCompact: { paddingHorizontal: 16, gap: 20 },
-  children: { gap: 24 },
+  content: { flexGrow: 1, width: '100%', alignSelf: 'center', paddingHorizontal: screenGutter.regular, paddingTop: 4, gap: 20 },
+  contentCompact: { paddingHorizontal: screenGutter.compact, gap: 16 },
+  children: { gap: 20 },
   backOnly: { alignItems: 'flex-start' },
 });

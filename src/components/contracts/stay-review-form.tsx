@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Star } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
-import { colors, fontFamily, radius } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, typography } from '@/constants/theme';
 import { createVerifiedPropertyReview } from '@/features/compliance/compliance.api';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -53,9 +53,9 @@ export function StayReviewForm({ contractId, reviewQueryKey }: { contractId: str
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, padding: 14, gap: 10 },
-  title: { fontSize: 15, fontFamily: fontFamily.bold },
+  card: { borderRadius: radius.lg, padding: 16, gap: 10 },
+  title: { ...textSize.md, fontFamily: fontFamily.bold },
   stars: { flexDirection: 'row', gap: 10 },
-  body: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
-  input: { fontFamily: fontFamily.regular, minHeight: 80, borderRadius: radius.xl, borderWidth: 1, padding: 12, fontSize: 15, textAlignVertical: 'top' },
+  body: { ...typography.body },
+  input: { fontFamily: fontFamily.regular, minHeight: 80, borderRadius: radius.xl, borderWidth: 1, padding: 12, fontSize: textSize.md.fontSize, textAlignVertical: 'top' },
 });

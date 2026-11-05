@@ -5,10 +5,12 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { PlanBenefitsCard } from '@/components/owner/plan-benefits-card';
+import { SubscriptionPaymentsCard } from '@/components/payments/subscription-payments-card';
 import { RouteScreen } from '@/components/route-screen';
 import { Check, Clock, CreditCard, Crown, ShieldCheck, Sparkles } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, heroGradient, radius, touchTarget, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, heroGradient, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import {
   cancelOwnerPlanChangeCheckout,
@@ -152,6 +154,8 @@ export default function Subscription() {
         </View>
       ) : null}
 
+      {profileId ? <PlanBenefitsCard profileId={profileId} /> : null}
+
       <SectionTitle title={copy.plansTitle} />
       {plans.isLoading ? <PremiumEmptyState icon={Crown} title={copy.loading} description="" loading /> : null}
       {plans.isError ? <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void plans.refetch()} /> : null}
@@ -197,32 +201,33 @@ export default function Subscription() {
         <ShieldCheck color={colors.success} size={23} />
         <Text style={[styles.guaranteeText, { color: palette.textSecondary }]}>{copy.changeNote}</Text>
       </View>
+      {profileId ? <SubscriptionPaymentsCard profileId={profileId} /> : null}
     </RouteScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  plan: { minHeight: 200, borderRadius: radius.hero, borderCurve: 'continuous', padding: 22, justifyContent: 'space-between', overflow: 'hidden', boxShadow: `0 18px 38px ${withAlpha(colors.brand, 0.22)}` },
+  plan: { borderRadius: radius.hero, borderCurve: 'continuous', padding: 20, gap: 16, overflow: 'hidden', boxShadow: `0 18px 38px ${withAlpha(colors.brand, 0.22)}` },
   planTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   crown: { width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' },
   planCopy: { gap: 6 },
-  eyebrow: { color: colors.onBrandMuted, fontSize: 12, fontFamily: fontFamily.bold, letterSpacing: 0.4 },
-  name: { color: 'white', fontSize: 28, lineHeight: 34, fontFamily: fontFamily.extrabold, letterSpacing: -0.6 },
-  planDescription: { fontFamily: fontFamily.regular, color: colors.onBrandMuted, fontSize: 15, lineHeight: 22 },
+  eyebrow: { color: colors.onBrandMuted, ...textSize.xs, fontFamily: fontFamily.semibold },
+  name: { color: 'white', ...textSize.display, fontFamily: fontFamily.extrabold, letterSpacing: -0.6 },
+  planDescription: { ...typography.body, color: colors.onBrandMuted },
   benefits: { gap: 10 },
-  option: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center', gap: 3, flexGrow: 1, flexBasis: 145 },
-  optionLabel: { fontSize: 14, fontFamily: fontFamily.bold },
-  optionDetail: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.regular },
+  option: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center', gap: 3, flexGrow: 1, flexBasis: 145 },
+  optionLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  optionDetail: { ...textSize.xs, fontFamily: fontFamily.regular },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pendingCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 14, gap: 10 },
-  pendingBody: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
-  noteText: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  pendingCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 16, gap: 10 },
+  pendingBody: { ...typography.body },
+  noteText: { ...typography.body },
   consent: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkbox: { width: 20, height: 20, borderWidth: 1.5, borderRadius: 6 },
   flex: { flex: 1 },
-  error: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
-  guarantee: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  guaranteeText: { fontFamily: fontFamily.regular, flex: 1, fontSize: 12, lineHeight: 18 },
+  error: { fontFamily: fontFamily.regular, ...textSize.sm },
+  guarantee: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  guaranteeText: { flex: 1, ...typography.body },
 });
 
 

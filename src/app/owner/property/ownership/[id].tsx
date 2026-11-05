@@ -7,7 +7,7 @@ import { AppErrorScreen } from '@/components/app-error-screen';
 import { RouteScreen } from '@/components/route-screen';
 import { AlertCircle, Building2, FileText, ShieldCheck } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, touchTarget, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { parseDisplayDate } from '@/features/owner/identity-documents';
 import {
@@ -169,18 +169,18 @@ function RejectionDetails({ verification }: { verification: PropertyOwnershipVer
 }
 
 const styles = StyleSheet.create({
-  status: { borderWidth: 1, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, gap: 10, alignItems: 'flex-start' },
+  status: { borderWidth: 1, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, gap: 10, alignItems: 'flex-start' },
   rejection: { gap: 6, alignSelf: 'stretch' },
   group: { gap: 12 },
-  label: { fontSize: 15, fontFamily: fontFamily.extrabold },
-  body: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
-  hint: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.regular },
+  label: { ...textSize.md, fontFamily: fontFamily.bold },
+  body: { ...typography.body },
+  hint: { ...typography.body },
   option: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, padding: 12, gap: 4 },
-  optionTitle: { fontSize: 14, lineHeight: 19, fontFamily: fontFamily.bold },
+  optionTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   document: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: 12, gap: 10 },
   documentHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   documentCopy: { flex: 1, minWidth: 0, gap: 3 },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, fontSize: 15, fontFamily: fontFamily.regular },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
   errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   errorText: { flex: 1 },
 });

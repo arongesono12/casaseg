@@ -8,7 +8,7 @@ import type { Property, PropertyOwnershipStatus } from '@/types';
 // lo comprueba): una sola columna inexistente hace que PostgREST responda 400
 // y la pantalla de inicio se queda sin viviendas. `isNew` y `legalStatus` no
 // son columnas: se calculan a partir de `created_at` y `tourist_license_status`.
-export const PROPERTY_LIST_COLUMNS = 'id,owner_id,title,location,city,image_urls,bedrooms,bathrooms,area,price,price_type,rating,review_count,category,is_occupied,status,tourist_license_status,created_at';
+export const PROPERTY_LIST_COLUMNS = 'id,is_featured,owner_id,title,location,city,image_urls,bedrooms,bathrooms,area,price,price_type,rating,review_count,category,is_occupied,status,tourist_license_status,created_at';
 export const PROPERTY_MAP_COLUMNS = 'id,title,location,city,image_urls,price,price_type,coordinates';
 
 /** Días durante los que una vivienda recién publicada lleva la insignia "Nuevo". */
@@ -49,6 +49,7 @@ export function mapProperty(row: PropertyRow, now: Date = new Date()): Property 
     category: (row.category ?? 'Apartamentos') as Property['category'],
     isNew: isRecentlyPublished(row.created_at, now),
     isOccupied: Boolean(row.is_occupied ?? row.isOccupied),
+    isFeatured: row.is_featured === true,
     amenities: (row.amenities ?? row.features ?? []) as string[],
     ownerName: String(row.owner_name ?? row.ownerName ?? 'Propietario verificado'),
     ownerAvatar: row.owner_avatar ? String(row.owner_avatar) : row.ownerAvatar ? String(row.ownerAvatar) : undefined,

@@ -1,5 +1,3 @@
-import { ClerkProvider } from '@clerk/expo';
-import { tokenCache } from '@clerk/expo/token-cache';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-url-polyfill/auto';
 import 'expo-sqlite/localStorage/install';
@@ -25,6 +23,7 @@ import { appStorage } from '@/lib/local-storage';
 import { AuthContext, useAuth } from '@/providers/auth-context';
 import { guestAuth } from '@/features/auth/guest-auth';
 import { AuthProvider } from '@/providers/auth-provider';
+import { AppClerkProvider } from '@/providers/app-clerk-provider';
 import { I18nProvider } from '@/providers/i18n-provider';
 import { NotificationProvider } from '@/providers/notification-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
@@ -41,15 +40,9 @@ function AuthenticationProvider({ children }: PropsWithChildren) {
     return <AuthContext.Provider value={guestAuth}>{children}</AuthContext.Provider>;
   }
   return (
-    <ClerkProvider
-      publishableKey={publishableKey}
-      tokenCache={tokenCache}
-      // Clerk's browser telemetry coerces idle callback handles to numbers.
-      // React Native 0.86 uses native objects for these handles.
-      telemetry={Platform.OS === 'web' ? undefined : false}
-    >
+    <AppClerkProvider publishableKey={publishableKey}>
       <AuthProvider>{children}</AuthProvider>
-    </ClerkProvider>
+    </AppClerkProvider>
   );
 }
 
@@ -92,6 +85,7 @@ function RootNavigator() {
         <Stack.Screen name="onboarding/index" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="property/[id]" />
+        <Stack.Screen name="property/valuation/[id]" />
         <Stack.Screen name="users/[id]" />
         <Stack.Screen name="map" />
         <Stack.Screen name="legal/terms" />
@@ -137,7 +131,13 @@ function RootNavigator() {
 export default function RootLayout() {
   useEffect(() => {
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js');
+      if (__DEV__) {
+        void navigator.serviceWorker.getRegistrations().then((registrations) =>
+          Promise.all(registrations.map((registration) => registration.unregister())),
+        );
+      } else {
+        void navigator.serviceWorker.register('/sw.js');
+      }
     }
   }, []);
 

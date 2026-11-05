@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton, SurfaceCard } from '@/components/ui/premium';
-import { fontFamily, radius, touchTarget } from '@/constants/theme';
+import { fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import { submitContactForm } from '@/features/contact/contact.api';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
@@ -45,7 +45,7 @@ export default function ContactScreen() {
 
 const styles = StyleSheet.create({
   card: { padding: 20, gap: 14 },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: 16, fontFamily: fontFamily.regular },
-  message: { minHeight: 150, borderRadius: radius.lg, paddingVertical: 14, textAlignVertical: 'top' },
-  body: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 21 },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
+  message: { minHeight: 150, borderRadius: radius.lg, paddingVertical: 12, textAlignVertical: 'top' },
+  body: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

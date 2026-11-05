@@ -4,7 +4,7 @@ import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AlertCircle, CheckCircle2, XCircle } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
-import { colors, fontFamily, radius, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, typography, withAlpha } from '@/constants/theme';
 import {
   contractKeys,
   requestContractCancellation,
@@ -111,13 +111,13 @@ export function ContractCancellation({ contract, request, profileId }: Props) {
 const styles = StyleSheet.create({
   notice: { borderWidth: 1, borderRadius: radius.md, padding: 12, gap: 10 },
   noticeHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  noticeTitle: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 19, fontFamily: fontFamily.bold },
-  reason: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
+  noticeTitle: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },
+  reason: { ...textSize.sm, fontFamily: fontFamily.regular },
   form: { gap: 8 },
-  label: { fontSize: 13, fontFamily: fontFamily.extrabold },
-  hint: { fontSize: 12, lineHeight: 17, fontFamily: fontFamily.regular },
-  input: { minHeight: 88, borderWidth: 1, borderRadius: radius.md, padding: 12, fontSize: 15, fontFamily: fontFamily.regular, textAlignVertical: 'top' },
+  label: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  hint: { ...typography.body },
+  input: { minHeight: 88, borderWidth: 1, borderRadius: radius.md, padding: 12, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   action: { flex: 1, minWidth: 150 },
-  error: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
+  error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

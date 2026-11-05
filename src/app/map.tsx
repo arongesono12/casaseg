@@ -8,7 +8,7 @@ import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View }
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FilterSheet, type FilterSheetHandle } from '@/components/filter-sheet';
 import { PropertyMap } from '@/components/property-map';
-import { actionGradient, colors, fontFamily, radius } from '@/constants/theme';
+import { actionGradient, colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { useMapProperties } from '@/features/properties/hooks/use-properties';
 import { useAppTheme } from '@/providers/theme-context';
 import { useI18n } from '@/providers/i18n-context';
@@ -81,23 +81,23 @@ const styles = StyleSheet.create({
   webOverlay: { position: 'absolute', top: 0, right: 0, left: 0 },
   webHeader: { paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   webListButton: { minHeight: 48, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  webListText: { fontSize: 14, fontFamily: fontFamily.bold },
+  webListText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   top: { gap: 10 },
   header: { paddingHorizontal: 16, flexDirection: 'row', gap: 8, alignItems: 'center' },
   iconButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  search: { flex: 1, minHeight: 50, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  searchText: { flex: 1, fontSize: 15, fontFamily: fontFamily.extrabold },
-  viewToggle: { borderRadius: 25, height: 50, overflow: 'hidden', width: 50 },
+  search: { flex: 1, minHeight: controlHeight.md, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchText: { flex: 1, ...textSize.md, fontFamily: fontFamily.bold },
+  viewToggle: { borderRadius: radius.pill, height: controlHeight.md, overflow: 'hidden', width: controlHeight.md },
   viewToggleGradient: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  count: { alignSelf: 'center', borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  countText: { fontSize: 13, fontFamily: fontFamily.extrabold },
+  count: { alignSelf: 'center', borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
+  countText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   bottom: { padding: 16, gap: 10 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' },
   selected: { minHeight: 104, borderRadius: radius.xl, padding: 10, flexDirection: 'row', gap: 12 },
   thumb: { width: 108, borderRadius: radius.md },
   selectedCopy: { flex: 1, justifyContent: 'center', gap: 4 },
-  selectedTitle: { fontSize: 15, fontFamily: fontFamily.bold },
-  selectedLocation: { fontFamily: fontFamily.regular, fontSize: 13 },
-  selectedPrice: { fontSize: 15, fontFamily: fontFamily.bold },
+  selectedTitle: { ...textSize.md, fontFamily: fontFamily.bold },
+  selectedLocation: { fontFamily: fontFamily.regular, ...textSize.sm },
+  selectedPrice: { ...textSize.md, fontFamily: fontFamily.bold },
   pressed: { opacity: 0.78 },
 });

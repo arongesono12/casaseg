@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { Compass, Heart, MessageCircle, UserRound } from '@/components/ui/icons';
-import { colors, fontFamily } from '@/constants/theme';
+import { colors, fontFamily, textSize } from '@/constants/theme';
 import { useAuth } from '@/providers/auth-context';
 import { useI18n } from '@/providers/i18n-context';
 import { useNotifications } from '@/providers/notification-context';
@@ -19,11 +19,11 @@ export default function WebTabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: palette.textSecondary,
-        tabBarLabelStyle: { fontSize: 11, fontFamily: fontFamily.bold },
+        tabBarLabelStyle: { ...textSize.xs, fontFamily: fontFamily.semibold },
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
           minHeight: 68,
-          paddingTop: 7,
+          paddingTop: 8,
           paddingBottom: 8,
           backgroundColor: palette.surface,
           borderTopWidth: 1,

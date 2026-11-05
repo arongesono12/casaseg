@@ -5,10 +5,11 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { PlanCard } from '@/components/owner/plan-card';
 import { RouteScreen } from '@/components/route-screen';
 import { CheckCircle2, Clock, FileText } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, touchTarget, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { startKycVerification } from '@/features/compliance/compliance.api';
 import { IDENTITY_DOCUMENT_TYPES, parseDisplayDate } from '@/features/owner/identity-documents';
@@ -28,9 +29,8 @@ import {
 } from '@/features/owner/owner-upgrade.api';
 import { loadDocumentPicker } from '@/lib/optional-native-modules';
 import { useAuth } from '@/providers/auth-context';
-import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
+import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
-import { formatXaf } from '@/utils/formatters';
 
 const onboardingCopy = defineCopy({
   es: { title: 'Hazte propietario', step: 'Paso {current} de {total}', plan: 'Elige tu plan', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} propiedades', payment: 'Método de pago', paymentNote: 'Administración confirma el pago antes de activar tu cuenta de propietario.', fondoseg: 'FondosEG · pago seguro', muni_dinero: 'Muni Dinero', bank_transfer: 'Transferencia bancaria', phone: 'Teléfono de contacto', personal: 'Datos personales', ownerType: 'Tipo de propietario', individual: 'Particular', agency: 'Agencia inmobiliaria', fullName: 'Nombre completo', residence: 'Lugar de residencia', nationality: 'Nacionalidad', dni: 'DIP', passport: 'Pasaporte', residence_card: 'Tarjeta de residencia', documentNumber: 'Número de documento', documentExpiresAt: 'Fecha de caducidad (DD/MM/AAAA)', documentExpiresHint: 'No aceptamos documentos caducados.', titlePdf: 'Título de propiedad (PDF, máx. 10 MB)', pickPdf: 'Elegir PDF', terms: 'Términos', acceptTerms: 'Acepto los términos, la política de privacidad y las condiciones de suscripción.', readTerms: 'Leer los términos', back: 'Atrás', next: 'Continuar', submit: 'Enviar solicitud', sentTitle: 'Solicitud enviada', sentBody: 'Revisaremos tus datos y el pago. Te avisaremos cuando tu cuenta de propietario esté activa.', pendingTitle: 'Solicitud en revisión', pendingBody: 'Ya tienes una solicitud pendiente. Te avisaremos cuando administración la revise.', loading: 'Cargando planes', ownerOnly: 'Ya tienes una cuenta de propietario.', backToProfile: 'Volver al perfil' },
@@ -55,7 +55,6 @@ type Step = (typeof steps)[number];
 
 export default function OwnerOnboarding() {
   const { palette } = useAppTheme();
-  const { locale } = useI18n();
   const copy = useCopy(onboardingCopy);
   const pendingText = useCopy(pendingCopy);
   const approvalText = useCopy(approvalCopy);
@@ -178,7 +177,7 @@ export default function OwnerOnboarding() {
           <Text style={[styles.label, { color: palette.text }]}>{copy.plan}</Text>
           <View style={styles.row}>{[option(!isYearly, copy.monthly, () => setIsYearly(false)), option(isYearly, copy.yearly, () => setIsYearly(true))]}</View>
           {plans.isLoading ? <PremiumEmptyState icon={Clock} title={copy.loading} description="" loading /> : null}
-          {plans.data?.map((plan) => option(planType === plan.type, `${plan.name} · ${formatXaf(isYearly ? plan.priceYearly : plan.priceMonthly, undefined, locale)}`, () => setPlanType(plan.type), interpolate(copy.properties, { count: plan.maxProperties })))}
+          {plans.data?.map((plan) => <PlanCard key={plan.id} plan={plan} isYearly={isYearly} selected={planType === plan.type} onSelect={setPlanType} />)}
         </View>
       ) : null}
 
@@ -275,15 +274,15 @@ const styles = StyleSheet.create({
   progress: { height: 7, backgroundColor: colors.brand },
   group: { gap: 10 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  label: { fontSize: 17, fontFamily: fontFamily.bold },
-  option: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center', gap: 2 },
-  optionLabel: { fontSize: 14, fontFamily: fontFamily.bold },
-  input: { fontFamily: fontFamily.regular, minHeight: 52, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: 16 },
-  hint: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+  label: { ...textSize.lg, fontFamily: fontFamily.bold },
+  option: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center', gap: 2 },
+  optionLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  input: { fontFamily: fontFamily.regular, minHeight: 52, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  hint: { ...typography.body },
   consent: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5 },
   flex: { flex: 1 },
-  finished: { borderRadius: radius.lg, padding: 18, gap: 12 },
+  finished: { borderRadius: radius.lg, padding: 16, gap: 12 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   action: { flex: 1, minWidth: 140 },
 });

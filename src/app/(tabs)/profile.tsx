@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Keyboard, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Platform, Pressable, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContractsPanel, usePendingSignatureLabel } from '@/components/contracts/contracts-panel';
@@ -15,7 +15,7 @@ import { ProfileTabs, type ProfileTab } from '@/components/profile/profile-tabs'
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { ArrowRight, Bell, Building2, Calendar, Check, CheckCircle2, HomeCheck, Lock, LogOut, Mail, ShieldCheck } from '@/components/ui/icons';
 import { PremiumButton, SectionTitle, StatusPill, SurfaceCard } from '@/components/ui/premium';
-import { actionGradient, colors, fontFamily, radius, withAlpha, type AppPalette } from '@/constants/theme';
+import { actionGradient, colors, controlHeight, fontFamily, radius, textSize, touchTarget, withAlpha, type AppPalette } from '@/constants/theme';
 import { useCurrentProfile, useUpdateProfileExtras, useUpdateProfilePhone } from '@/features/auth/use-current-profile';
 import { pickAndUploadProfileImage, removeUploadedProfileImage } from '@/features/auth/profile-media';
 import { PhoneNumberField, useDetectedCallingCountry } from '@/components/phone-number-field';
@@ -36,9 +36,9 @@ const PROFILE_TABS: readonly ProfileTab[] = ['profile', 'activity', 'contracts',
 const isProfileTab = (value: unknown): value is ProfileTab => PROFILE_TABS.includes(value as ProfileTab);
 
 const profileCopy = defineCopy({
-  es: { myVisits: 'Mis visitas', myVisitsBody: 'Consulta y cancela las visitas que has solicitado.', superadmin: 'Superadministrador', admin: 'Administrador', adminEyebrow: 'RESPONSABILIDAD ADMINISTRATIVA', adminPanel: 'Panel de administración', adminPanelBody: 'Supervisa usuarios, roles, publicaciones y revisiones pendientes.', saved: 'Tu perfil se ha actualizado correctamente.', saveFailed: 'No pudimos guardar todos los cambios. Comprueba el perfil e inténtalo de nuevo.', personalInfo: 'Información personal', nameRequired: 'Introduce tu nombre.', nameTooShort: 'Introduce al menos 2 caracteres.', fullName: 'Nombre completo', becomeOwner: 'Hazte propietario', becomeOwnerBody: 'Solicita publicar tus viviendas en CasasEG.' },
-  fr: { myVisits: 'Mes visites', myVisitsBody: 'Consultez et annulez les visites demandées.', superadmin: 'Super-administrateur', admin: 'Administrateur', adminEyebrow: 'RESPONSABILITÉ ADMINISTRATIVE', adminPanel: 'Panneau d’administration', adminPanelBody: 'Supervisez utilisateurs, rôles, annonces et vérifications en attente.', saved: 'Votre profil a bien été mis à jour.', saveFailed: 'Impossible d’enregistrer tous les changements. Vérifiez votre profil et réessayez.', personalInfo: 'Informations personnelles', nameRequired: 'Saisissez votre nom.', nameTooShort: 'Saisissez au moins 2 caractères.', fullName: 'Nom complet', becomeOwner: 'Devenez propriétaire', becomeOwnerBody: 'Demandez à publier vos logements sur CasasEG.' },
-  en: { myVisits: 'My visits', myVisitsBody: 'Review and cancel the visits you requested.', superadmin: 'Super administrator', admin: 'Administrator', adminEyebrow: 'ADMIN RESPONSIBILITY', adminPanel: 'Admin dashboard', adminPanelBody: 'Oversee users, roles, listings and pending reviews.', saved: 'Your profile has been updated.', saveFailed: 'We could not save every change. Check your profile and try again.', personalInfo: 'Personal information', nameRequired: 'Enter your name.', nameTooShort: 'Enter at least 2 characters.', fullName: 'Full name', becomeOwner: 'Become an owner', becomeOwnerBody: 'Apply to list your homes on CasasEG.' },
+  es: { myVisits: 'Mis visitas', myVisitsBody: 'Consulta y cancela las visitas que has solicitado.', superadmin: 'Superadministrador', admin: 'Administrador', adminEyebrow: 'Responsabilidad administrativa', adminPanel: 'Panel de administración', adminPanelBody: 'Supervisa usuarios, roles, publicaciones y revisiones pendientes.', saved: 'Tu perfil se ha actualizado correctamente.', saveFailed: 'No pudimos guardar todos los cambios. Comprueba el perfil e inténtalo de nuevo.', personalInfo: 'Información personal', nameRequired: 'Introduce tu nombre.', nameTooShort: 'Introduce al menos 2 caracteres.', fullName: 'Nombre completo', becomeOwner: 'Hazte propietario', becomeOwnerBody: 'Solicita publicar tus viviendas en CasasEG.' },
+  fr: { myVisits: 'Mes visites', myVisitsBody: 'Consultez et annulez les visites demandées.', superadmin: 'Super-administrateur', admin: 'Administrateur', adminEyebrow: 'Responsabilité administrative', adminPanel: 'Panneau d’administration', adminPanelBody: 'Supervisez utilisateurs, rôles, annonces et vérifications en attente.', saved: 'Votre profil a bien été mis à jour.', saveFailed: 'Impossible d’enregistrer tous les changements. Vérifiez votre profil et réessayez.', personalInfo: 'Informations personnelles', nameRequired: 'Saisissez votre nom.', nameTooShort: 'Saisissez au moins 2 caractères.', fullName: 'Nom complet', becomeOwner: 'Devenez propriétaire', becomeOwnerBody: 'Demandez à publier vos logements sur CasasEG.' },
+  en: { myVisits: 'My visits', myVisitsBody: 'Review and cancel the visits you requested.', superadmin: 'Super administrator', admin: 'Administrator', adminEyebrow: 'Admin responsibility', adminPanel: 'Admin dashboard', adminPanelBody: 'Oversee users, roles, listings and pending reviews.', saved: 'Your profile has been updated.', saveFailed: 'We could not save every change. Check your profile and try again.', personalInfo: 'Personal information', nameRequired: 'Enter your name.', nameTooShort: 'Enter at least 2 characters.', fullName: 'Full name', becomeOwner: 'Become an owner', becomeOwnerBody: 'Apply to list your homes on CasasEG.' },
 });
 
 const detailsCopy = defineCopy({
@@ -76,10 +76,9 @@ export default function ProfileScreen() {
   const [mediaError, setMediaError] = useState<string>();
   // `?tab=payments` llega desde las notificaciones de pago (notificationRoute).
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<ProfileTab>(() => (isProfileTab(requestedTab) ? requestedTab : 'profile'));
-  useEffect(() => {
-    if (isProfileTab(requestedTab)) setTab(requestedTab);
-  }, [requestedTab]);
+  const routeTab = isProfileTab(requestedTab) ? requestedTab : 'profile';
+  const [selection, setSelection] = useState<{ route: string | undefined; tab: ProfileTab }>(() => ({ route: requestedTab, tab: routeTab }));
+  const tab = selection.route === requestedTab ? selection.tab : routeTab;
   const pendingSignatureLabel = usePendingSignatureLabel();
 
   if (!user) return <Redirect href="/(auth)/login" />;
@@ -88,7 +87,7 @@ export default function ProfileScreen() {
   const changeTab = (next: ProfileTab) => {
     setEditing(false);
     setMediaError(undefined);
-    setTab(next);
+    setSelection({ route: requestedTab, tab: next });
   };
   const signOutButton = (
     <Pressable accessibilityRole="button" accessibilityLabel={t('signOut')} android_ripple={pressRipple} onPress={() => void signOut()} style={({ pressed }) => [styles.signOut, { backgroundColor: `${colors.error}0E`, borderColor: `${colors.error}26` }, pressed && !usesRipple && styles.pressed]}>
@@ -534,16 +533,16 @@ function ProfileDetailsForm({
 const styles = StyleSheet.create({
   profileForm: { padding: 20, gap: 16 },
   profileFormHeading: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  profileFormTitle: { minWidth: 0, flexShrink: 1, fontSize: 19, lineHeight: 24, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
-  editButton: { minHeight: 36, borderRadius: radius.pill, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  editButtonText: { fontSize: 11, fontFamily: fontFamily.bold },
+  profileFormTitle: { minWidth: 0, flexShrink: 1, ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
+  editButton: { minHeight: touchTarget, borderRadius: radius.pill, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  editButtonText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   infoList: { gap: 0 },
   infoRow: { minHeight: 54, justifyContent: 'center', gap: 4 },
-  infoLabel: { fontSize: 10, lineHeight: 14, fontFamily: fontFamily.bold, letterSpacing: 0.5, textTransform: 'uppercase' },
-  infoValue: { fontSize: 14, lineHeight: 20, fontFamily: fontFamily.semibold },
+  infoLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  infoValue: { ...textSize.md, fontFamily: fontFamily.semibold },
   infoDivider: { height: StyleSheet.hairlineWidth },
-  emailReadOnly: { borderRadius: radius.md, padding: 14, gap: 4 },
-  formNotice: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
+  emailReadOnly: { borderRadius: radius.md, padding: 16, gap: 4 },
+  formNotice: { ...textSize.sm, fontFamily: fontFamily.regular },
   unavailable: { gap: 12 },
   retryButton: { maxWidth: 200 },
   formFields: { gap: 14 },
@@ -551,33 +550,33 @@ const styles = StyleSheet.create({
   formField: { flex: 1, minWidth: 0 },
   formActions: { width: '100%', maxWidth: 320, gap: 10 },
   feedback: { minHeight: 46, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  feedbackText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: fontFamily.bold },
+  feedbackText: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
   saveButton: { width: '100%' },
-  roleWarning: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  roleWarning: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   trustCopy: { flex: 1, gap: 3 },
-  trustTitle: { fontSize: 14, fontFamily: fontFamily.bold },
-  trustDescription: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
+  trustTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  trustDescription: { fontFamily: fontFamily.regular, ...textSize.sm },
   ownerCta: { borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 14px 30px ${withAlpha(colors.brand, 0.20)}` },
   ownerCtaFullBleed: { borderRadius: 0 },
-  ownerGradient: { minHeight: 136, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  ownerGradient: { minHeight: 136, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 },
   ownerCopy: { flex: 1, gap: 8 },
   ownerEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ownerEyebrowText: { color: colors.onBrandMuted, fontSize: 10, fontFamily: fontFamily.bold, letterSpacing: 1 },
-  ownerTitle: { color: 'white', fontSize: 22, fontFamily: fontFamily.extrabold },
-  ownerDescription: { fontFamily: fontFamily.regular, color: colors.onBrandMuted, fontSize: 13, lineHeight: 19 },
+  ownerEyebrowText: { color: colors.onBrandMuted, ...textSize.xs, fontFamily: fontFamily.semibold },
+  ownerTitle: { color: 'white', ...textSize.xxl, fontFamily: fontFamily.extrabold },
+  ownerDescription: { fontFamily: fontFamily.regular, color: colors.onBrandMuted, ...textSize.sm },
   ownerArrow: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   section: { gap: 10 },
-  sectionTitle: { fontSize: 19, lineHeight: 24, fontFamily: fontFamily.bold },
+  sectionTitle: { ...textSize.xl, fontFamily: fontFamily.bold },
   actions: { overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous' },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
-  action: { minHeight: 68, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  action: { minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   focusRing: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.38)}` },
   actionIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   actionCopy: { flex: 1, minWidth: 0, gap: 3 },
-  actionText: { fontSize: 15, fontFamily: fontFamily.bold },
-  actionDescription: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 17 },
-  signOut: { minHeight: 56, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
-  signOutText: { fontSize: 15, fontFamily: fontFamily.bold },
+  actionText: { ...textSize.md, fontFamily: fontFamily.bold },
+  actionDescription: { fontFamily: fontFamily.regular, ...textSize.sm },
+  signOut: { minHeight: controlHeight.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
+  signOutText: { ...textSize.md, fontFamily: fontFamily.bold },
   pressed: { opacity: 0.76, transform: [{ scale: 0.992 }] },
   tabSpacer: { height: 92 },
 });
