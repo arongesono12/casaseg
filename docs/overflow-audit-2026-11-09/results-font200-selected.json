@@ -1,0 +1,13 @@
+[
+  {
+    "name": "property",
+    "role": "guest",
+    "route": "/property/malabo-modern-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": [],
+    "screenshot": "property-small-dark-fr-font200.png"
+  }
+]

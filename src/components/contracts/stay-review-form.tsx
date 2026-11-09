@@ -55,7 +55,7 @@ export function StayReviewForm({ contractId, reviewQueryKey }: { contractId: str
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: 16, gap: 10 },
   title: { ...textSize.md, fontFamily: fontFamily.bold },
-  stars: { flexDirection: 'row', gap: 10 },
+  stars: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   body: { ...typography.body },
   input: { fontFamily: fontFamily.regular, minHeight: 80, borderRadius: radius.xl, borderWidth: 1, padding: 12, fontSize: textSize.md.fontSize, textAlignVertical: 'top' },
 });

@@ -101,7 +101,7 @@ export function PhoneNumberField({ label, error, initialValue = '', onChange, on
       <Modal animationType="fade" onRequestClose={() => setVisible(false)} statusBarTranslucent transparent visible={visible}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalLayout}>
           <Pressable accessibilityLabel={labels.close} accessibilityRole="button" onPress={() => setVisible(false)} style={StyleSheet.absoluteFill} />
-          <View style={[styles.panel, { backgroundColor: palette.surface, maxHeight: Math.max(260, height - insets.top - insets.bottom - 48) }]}>
+          <View style={[styles.panel, { backgroundColor: palette.surface, maxHeight: Math.max(0, height - insets.top - insets.bottom - 48) }]}>
             <View style={styles.panelHeader}>
               <Text style={[styles.panelTitle, { color: palette.text }]}>{labels.country}</Text>
               <Pressable accessibilityLabel={labels.close} accessibilityRole="button" onPress={() => setVisible(false)} style={styles.closeButton}>
@@ -156,10 +156,10 @@ const styles = StyleSheet.create({
   modalLayout: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,23,42,0.42)' },
   panel: { width: '92%', maxWidth: 440, borderRadius: radius.lg, overflow: 'hidden', paddingBottom: 8 },
   panelHeader: { minHeight: 58, paddingLeft: 20, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  panelTitle: { fontFamily: fontFamily.bold, ...textSize.lg },
+  panelTitle: { minWidth: 0, flexShrink: 1, fontFamily: fontFamily.bold, ...textSize.lg },
   closeButton: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   searchRow: { minHeight: 48, marginHorizontal: 14, marginBottom: 8, paddingHorizontal: 12, borderWidth: 1, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  searchInput: { flex: 1, minHeight: controlHeight.md, fontFamily: fontFamily.regular, fontSize: textSize.md.fontSize },
+  searchInput: { flex: 1, minWidth: 0, minHeight: controlHeight.md, fontFamily: fontFamily.regular, fontSize: textSize.md.fontSize },
   list: { flexGrow: 0 },
   countryRow: { minHeight: touchTarget, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   countryName: { flex: 1, fontFamily: fontFamily.regular, ...textSize.sm },

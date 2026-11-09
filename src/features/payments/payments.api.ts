@@ -41,7 +41,7 @@ export const paymentProviderLabels: Record<PaymentProvider, string> = {
   fondoseg: 'FondosEG',
   muni_dinero: 'Muni Dinero',
   bank_transfer: 'Transferencia',
-  ecobank: 'Ecobank',
+  ecobank: 'Ecobank Pay',
   visa: 'Visa',
 };
 

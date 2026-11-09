@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { StarRow } from '@/components/property/detail/property-rating-sheet';
 import { ratingCopy } from '@/components/property/detail/rating-copy';
@@ -20,6 +20,8 @@ const MAX_COMMENTS = 10;
  * PropertyRatingSummary de la web. «Valorar» abre el formulario de estrellas.
  */
 export function PropertyRatings({ propertyId, onRate }: { propertyId: string; onRate: () => void }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 360 || fontScale >= 1.5;
   const { palette } = useAppTheme();
   const { locale } = useI18n();
   const copy = useCopy(ratingCopy);
@@ -34,8 +36,8 @@ export function PropertyRatings({ propertyId, onRate }: { propertyId: string; on
 
   return (
     <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={[typography.title, styles.flex, { color: palette.text }]}>{copy.sectionTitle}</Text>
+      <View style={[styles.titleRow, stacked && styles.titleRowStacked]}>
+        <Text accessibilityRole="header" style={[typography.title, styles.flex, stacked && styles.headingStacked, { color: palette.text }]}>{copy.sectionTitle}</Text>
         <PremiumButton label={copy.rateAction} icon={Star} onPress={onRate} variant="secondary" size="sm" />
       </View>
 
@@ -48,8 +50,8 @@ export function PropertyRatings({ propertyId, onRate }: { propertyId: string; on
       ) : null}
 
       {ratings.isSuccess ? (
-        <View style={styles.summary}>
-          <View style={styles.average}>
+        <View style={[styles.summary, stacked && styles.summaryStacked]}>
+          <View style={[styles.average, stacked && styles.averageStacked]}>
             <Text style={[styles.averageValue, { color: palette.text }]}>{average ?? copy.newListing}</Text>
             <StarRow value={summary.average} palette={palette} />
             <Text style={[typography.caption, styles.averageCaption, { color: palette.textSecondary }]}>{summary.total ? countLabel : copy.noRatings}</Text>
@@ -94,11 +96,15 @@ export function PropertyRatings({ propertyId, onRate }: { propertyId: string; on
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 14, borderWidth: 1, borderRadius: radius.xl },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  flex: { flex: 1 },
+  titleRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  headingStacked: { flex: 0, ...textSize.xl },
+  flex: { flex: 1, minWidth: 0 },
   gap: { gap: 8 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  summaryStacked: { flexDirection: 'column', alignItems: 'stretch' },
   // Ancho fijo: un texto largo aquí dejaba las barras sin espacio en un teléfono.
   average: { alignItems: 'center', gap: 4, width: 120 },
+  averageStacked: { width: '100%' },
   averageCaption: { textAlign: 'center' },
   averageValue: { ...textSize.display, fontFamily: fontFamily.bold },
   bars: { gap: 4 },

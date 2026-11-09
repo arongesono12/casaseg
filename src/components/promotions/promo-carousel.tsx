@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useIsFocused, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, AppState, FlatList, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { normalizeImageUrl } from '@/components/property/property-card';
 import { ArrowRight, Building2, Crown, HelpCircle, Map } from '@/components/ui/icons';
 import type { IconComponent } from '@/components/ui/premium';
-import { brandGradient, colors, fontFamily, radius, spacing, textSize } from '@/constants/theme';
+import { colors, fontFamily, radius, spacing, textSize } from '@/constants/theme';
 import { propertyKeys } from '@/features/properties/api/property.keys';
 import { fetchPromotedProperties } from '@/features/properties/api/property.queries';
 import { buildPromoSlides, type AppSlideId, type PromoAudience, type PromoSlide } from '@/features/promotions/promo-slides';
@@ -24,8 +25,18 @@ const CARD_GAP = spacing.md;
 const NEXT_CARD_PEEK = 32;
 const MAX_CARD_WIDTH = 340;
 const CARD_MIN_HEIGHT = 168;
+const AUTO_ADVANCE_MS = 5000;
 const PLACEHOLDER_CARDS = [0, 1];
 const SCRIM_COLORS = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.78)'] as const;
+const APP_IMAGE_SCRIM = ['rgba(13,46,73,0.38)', 'rgba(13,46,73,0.08)', 'rgba(13,46,73,0)'] as const;
+
+// El texto se dibuja en la app para conservar accesibilidad y traducciones.
+const appSlideImages = {
+  publish: require('../../../assets/images/promotions/publish-home.jpg'),
+  feature: require('../../../assets/images/promotions/feature-home.jpg'),
+  map: require('../../../assets/images/promotions/search-map.jpg'),
+  help: require('../../../assets/images/promotions/get-help.jpg'),
+} as const;
 
 const promoCopy = defineCopy({
   es: {
@@ -33,21 +44,21 @@ const promoCopy = defineCopy({
     publishTitle: 'Publica tu vivienda', publishBody: 'Llega a quienes buscan casa en Guinea Ecuatorial.', publishAction: 'Empezar',
     featureTitle: 'Destaca tu vivienda', featureBody: 'Consulta los destacados que incluye cada plan de propietario.', featureAction: 'Ver planes',
     mapTitle: 'Busca en el mapa', mapBody: 'Encuentra viviendas cerca de la zona que te interesa.', mapAction: 'Abrir mapa',
-    helpTitle: '¿Tienes dudas?', helpBody: 'Aprende a guardar, visitar y alquilar en el centro de ayuda.', helpAction: 'Ver ayuda',
+    helpTitle: '¿Tienes dudas?', helpBody: 'Resuelve tus dudas sobre visitas, guardados y alquileres.', helpAction: 'Ver ayuda',
   },
   fr: {
     title: 'Offres et nouveautés', featured: 'En vedette', fresh: 'Nouveauté',
     publishTitle: 'Publiez votre logement', publishBody: 'Touchez ceux qui cherchent un logement en Guinée équatoriale.', publishAction: 'Commencer',
-    featureTitle: 'Mettez votre logement en avant', featureBody: 'Consultez les mises en avant incluses dans chaque formule.', featureAction: 'Voir les formules',
+    featureTitle: 'Valorisez votre bien', featureBody: 'Consultez les mises en avant incluses dans chaque formule.', featureAction: 'Voir les formules',
     mapTitle: 'Cherchez sur la carte', mapBody: 'Trouvez des logements près de la zone qui vous intéresse.', mapAction: 'Ouvrir la carte',
-    helpTitle: 'Une question ?', helpBody: 'Apprenez à enregistrer, visiter et louer dans le centre d’aide.', helpAction: 'Voir l’aide',
+    helpTitle: 'Une question ?', helpBody: 'Des réponses sur les visites, favoris et locations.', helpAction: 'Voir l’aide',
   },
   en: {
     title: 'Offers and news', featured: 'Featured', fresh: 'New',
     publishTitle: 'List your home', publishBody: 'Reach people looking for a home in Equatorial Guinea.', publishAction: 'Get started',
     featureTitle: 'Feature your home', featureBody: 'See the featured listings included in each owner plan.', featureAction: 'See plans',
     mapTitle: 'Search on the map', mapBody: 'Find homes near the area you are interested in.', mapAction: 'Open map',
-    helpTitle: 'Have a question?', helpBody: 'Learn how to save, visit and rent in the help centre.', helpAction: 'Get help',
+    helpTitle: 'Have a question?', helpBody: 'Answers about visits, saved homes and renting.', helpAction: 'Get help',
   },
 });
 
@@ -79,6 +90,7 @@ function PropertySlide({ slide, width, copy, onPress }: { slide: Extract<PromoSl
       onPress={onPress}
       style={({ pressed }) => [styles.card, rippleClip, { width, backgroundColor: palette.subtle }, pressed && !usesRipple && styles.pressed]}
     >
+      <Image source={property.id === 'malabo-modern-1' ? appSlideImages.feature : appSlideImages.publish} contentFit="cover" style={StyleSheet.absoluteFill} />
       <Image source={{ uri: normalizeImageUrl(photo) }} cachePolicy="disk" contentFit="cover" transition={180} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={SCRIM_COLORS} locations={[0.25, 1]} style={StyleSheet.absoluteFill} />
       <View style={styles.cardContent}>
@@ -104,12 +116,13 @@ function AppSlide({ id, width, copy, onPress }: { id: AppSlideId; width: number;
       onPress={onPress}
       style={({ pressed }) => [styles.card, rippleClip, { width }, pressed && !usesRipple && styles.pressed]}
     >
-      <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={styles.cardContent}>
+      <Image source={appSlideImages[id]} contentFit="cover" contentPosition="left center" style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={APP_IMAGE_SCRIM} locations={[0, 0.66, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+      <View style={styles.editorialContent}>
         <Icon color={colors.onBrand} size={24} />
-        <View style={styles.appCopy}>
+        <View style={[styles.appCopy, { maxWidth: width * 0.64, alignSelf: 'flex-start' }]}>
           <Text numberOfLines={1} style={styles.cardTitle}>{text.title}</Text>
-          <Text numberOfLines={2} style={styles.appBody}>{text.body}</Text>
+          <Text numberOfLines={3} style={styles.appBody}>{text.body}</Text>
           <View style={styles.appAction}>
             <Text numberOfLines={1} style={styles.appActionText}>{text.action}</Text>
             <ArrowRight color={colors.onBrand} size={16} />
@@ -123,12 +136,20 @@ function AppSlide({ id, width, copy, onPress }: { id: AppSlideId; width: number;
 /** Ofertas y novedades de Explorar: viviendas de los clientes y avisos de la propia app. */
 export function PromoCarousel({ gutter, onOpenMap }: { gutter: number; onOpenMap: () => void }) {
   const router = useRouter();
+  const isFocused = useIsFocused();
+  const reduceMotion = useReducedMotion();
   const { palette } = useAppTheme();
   const { width } = useWindowDimensions();
   const { isAuthenticated, role } = useAuth();
   const copy = useCopy(promoCopy);
   const promoted = useQuery({ queryKey: propertyKeys.promoted(), queryFn: ({ signal }) => fetchPromotedProperties(signal) });
+  const listRef = useRef<FlatList<PromoSlide>>(null);
+  const activeIndexRef = useRef(0);
+  const autoDirectionRef = useRef(1);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [hasManuallyScrolled, setHasManuallyScrolled] = useState(false);
+  const [appIsActive, setAppIsActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
+  const [screenReaderEnabled, setScreenReaderEnabled] = useState(false);
 
   const audience: PromoAudience = !isAuthenticated ? 'guest' : isAdminRole(role) ? 'admin' : isOwnerRole(role) ? 'owner' : 'member';
   // Si la consulta falla, el carrusel sigue útil con los avisos de la app.
@@ -136,6 +157,48 @@ export function PromoCarousel({ gutter, onOpenMap }: { gutter: number; onOpenMap
   const cardWidth = Math.min(width - gutter * 2 - NEXT_CARD_PEEK, MAX_CARD_WIDTH);
   const interval = cardWidth + CARD_GAP;
   const canScroll = gutter * 2 + slides.length * interval - CARD_GAP > width;
+  const slideIds = slides.map((slide) => slide.id).join('|');
+
+  useEffect(() => {
+    const appStateSubscription = AppState.addEventListener('change', (state) => setAppIsActive(state === 'active'));
+    const screenReaderSubscription = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReaderEnabled);
+    void AccessibilityInfo.isScreenReaderEnabled().then(setScreenReaderEnabled).catch(() => {});
+    return () => {
+      appStateSubscription.remove();
+      screenReaderSubscription.remove();
+    };
+  }, []);
+
+  // La consulta o el perfil pueden cambiar la cantidad y el orden de las tarjetas.
+  useEffect(() => {
+    activeIndexRef.current = 0;
+    autoDirectionRef.current = 1;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    const frame = requestAnimationFrame(() => setActiveIndex(0));
+    return () => cancelAnimationFrame(frame);
+  }, [slideIds]);
+
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: activeIndexRef.current * interval, animated: false });
+  }, [interval]);
+
+  useEffect(() => {
+    // En web AccessibilityInfo puede reportar un lector sin que exista uno.
+    // La preferencia de movimiento reducido sí se respeta en todas las plataformas.
+    const pauseForScreenReader = Platform.OS !== 'web' && screenReaderEnabled;
+    if (promoted.isPending || !canScroll || slides.length < 2 || !isFocused || !appIsActive || reduceMotion || pauseForScreenReader || hasManuallyScrolled) return;
+    const timer = setInterval(() => {
+      let nextIndex = activeIndexRef.current + autoDirectionRef.current;
+      if (nextIndex >= slides.length || nextIndex < 0) {
+        autoDirectionRef.current *= -1;
+        nextIndex = activeIndexRef.current + autoDirectionRef.current;
+      }
+      activeIndexRef.current = nextIndex;
+      setActiveIndex(nextIndex);
+      listRef.current?.scrollToOffset({ offset: nextIndex * interval, animated: true });
+    }, AUTO_ADVANCE_MS);
+    return () => clearInterval(timer);
+  }, [appIsActive, canScroll, hasManuallyScrolled, interval, isFocused, promoted.isPending, reduceMotion, screenReaderEnabled, slides.length]);
 
   const openAppSlide = useCallback((id: AppSlideId) => {
     if (id === 'map') onOpenMap();
@@ -150,9 +213,11 @@ export function PromoCarousel({ gutter, onOpenMap }: { gutter: number; onOpenMap
       : <AppSlide id={item.id} width={cardWidth} copy={copy} onPress={() => openAppSlide(item.id)} />
   ), [cardWidth, copy, openAppSlide, router]);
 
-  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / interval));
-  }, [interval]);
+  const onScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const index = Math.max(0, Math.min(slides.length - 1, Math.round(event.nativeEvent.contentOffset.x / interval)));
+    activeIndexRef.current = index;
+    setActiveIndex(index);
+  }, [interval, slides.length]);
 
   return (
     <View style={[styles.section, { marginHorizontal: -gutter }]}>
@@ -163,6 +228,7 @@ export function PromoCarousel({ gutter, onOpenMap }: { gutter: number; onOpenMap
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={slides}
           horizontal
           keyExtractor={(slide) => slide.id}
@@ -171,8 +237,9 @@ export function PromoCarousel({ gutter, onOpenMap }: { gutter: number; onOpenMap
           snapToInterval={interval}
           decelerationRate="fast"
           disableIntervalMomentum
-          onScroll={onScroll}
-          scrollEventThrottle={64}
+          onScrollBeginDrag={() => setHasManuallyScrolled(true)}
+          onScrollEndDrag={onScrollEnd}
+          onMomentumScrollEnd={onScrollEnd}
           showsHorizontalScrollIndicator={false}
         />
       )}
@@ -193,6 +260,7 @@ const styles = StyleSheet.create({
   card: { minHeight: CARD_MIN_HEIGHT, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
   pressed: { opacity: 0.88 },
   cardContent: { flex: 1, padding: spacing.lg, justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.md },
+  editorialContent: { flex: 1, padding: spacing.lg, justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.xs },
   badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: spacing.xs },
   badgeText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   photoCopy: { alignSelf: 'stretch' },
@@ -200,7 +268,7 @@ const styles = StyleSheet.create({
   photoMeta: { ...textSize.xs, fontFamily: fontFamily.regular, color: colors.onBrand },
   photoPrice: { ...textSize.sm, fontFamily: fontFamily.semibold, color: colors.onBrand, marginTop: spacing.xs },
   appCopy: { alignSelf: 'stretch', gap: spacing.xs },
-  appBody: { ...textSize.sm, fontFamily: fontFamily.regular, color: colors.onBrandMuted },
+  appBody: { ...textSize.xs, fontFamily: fontFamily.regular, color: colors.onBrand },
   appAction: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
   appActionText: { ...textSize.sm, fontFamily: fontFamily.semibold, color: colors.onBrand },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },

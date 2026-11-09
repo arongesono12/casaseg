@@ -20,6 +20,7 @@ describe('property Edge Function validation', () => {
   test('normalizes valid create input', () => {
     const result = parseCreatePropertyInput({ ...validCreate, service_fee_amount: 5000, cleaning_fee_amount: 2500, tax_amount: 1000, security_deposit_amount: 30000 });
     expect(result.priceType).toBe('per_month');
+    expect(result.category).toBe('Apartamentos');
     expect(result.amenities.length).toBe(2);
     // Se guarda como { lat, lng }, la forma de public.properties que lee la web.
     expect(result.coordinates).toEqual({ lat: 3.7504, lng: 8.7371 });
@@ -28,6 +29,11 @@ describe('property Edge Function validation', () => {
 
   test('los clientes anteriores siguen creando con cargos cero', () => {
     expect(parseCreatePropertyInput(validCreate).fees).toEqual({ serviceFeeAmount: 0, cleaningFeeAmount: 0, taxAmount: 0, securityDepositAmount: 0, electricityFeeAmount: 0, waterFeeAmount: 0 });
+  });
+
+  test('guarda el tipo elegido por el propietario y rechaza tipos desconocidos', () => {
+    expect(parseCreatePropertyInput({ ...validCreate, category: 'Casas' }).category).toBe('Casas');
+    expect(() => parseCreatePropertyInput({ ...validCreate, category: 'Hotel' })).toThrow('tipo de vivienda');
   });
 
   test('rechaza cargos negativos y fraccionarios', () => {

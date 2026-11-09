@@ -22,6 +22,7 @@
  */
 
 import { readFileSync, appendFileSync } from 'node:fs';
+import { Buffer } from 'node:buffer';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -149,6 +150,40 @@ function validarTokenSupabase(token) {
     `  ${pista}\n` +
     `  Crea uno en https://supabase.com/dashboard/account/tokens`,
   );
+}
+
+/** El dominio dentro de pk_* identifica la misma Frontend API que usa Expo. */
+function dominioDeClavePublicable(clave) {
+  const match = /^pk_(test|live)_([A-Za-z0-9+/=]+)$/.exec(clave);
+  if (!match) throw new Error('EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY no tiene un formato válido.');
+  const dominio = Buffer.from(match[2], 'base64').toString('utf8').replace(/\$$/, '');
+  if (!/^[a-z0-9.-]+$/i.test(dominio)) throw new Error('El dominio de la clave publicable de Clerk no es válido.');
+  return { dominio: dominio.toLowerCase(), entorno: match[1] };
+}
+
+/** Impide importar usuarios a otra aplicación o instancia dev de Clerk. */
+async function verificarDestinoClerk({ secreto, clavePublicable }) {
+  const { dominio, entorno } = dominioDeClavePublicable(clavePublicable);
+  const entornoSecreto = secreto.startsWith('sk_live_') ? 'live' : 'test';
+  if (entorno !== entornoSecreto) {
+    throw new Error('La clave secreta y la publicable de Clerk pertenecen a entornos distintos.');
+  }
+
+  const respuesta = await fetchConReintentos(`${CLERK_API}/domains`, {
+    headers: { Authorization: `Bearer ${secreto}` },
+  });
+  if (!respuesta.ok) throw new Error(`No se pudo verificar el destino de Clerk: HTTP ${respuesta.status}.`);
+  const json = await respuesta.json();
+  const dominios = Array.isArray(json) ? json : (json.data ?? []);
+  const coincide = dominios.some((item) => {
+    const frontend = item.frontend_api_url ?? item.frontendApiUrl;
+    if (typeof frontend !== 'string') return false;
+    try { return new URL(frontend).hostname.toLowerCase() === dominio; } catch { return false; }
+  });
+  if (!coincide) {
+    throw new Error(`La clave secreta de Clerk no corresponde a la instancia ${dominio} que usa Expo. Revisa las claves antes de migrar.`);
+  }
+  console.log(`Destino Clerk verificado: ${dominio}`);
 }
 
 // -------------------------------------------------------------------- utils
@@ -344,7 +379,7 @@ async function crearEnClerk({ secreto, payload }) {
  * Comprueba credenciales sin tocar ningún dato: de dónde salió cada variable,
  * qué proyectos alcanza el token y si Clerk responde.
  */
-async function ejecutarDiagnostico({ tokenSupabase, projectRef, secretoClerk }) {
+async function ejecutarDiagnostico({ tokenSupabase, projectRef, secretoClerk, clavePublicable }) {
   console.log('=== DIAGNÓSTICO ===\n');
 
   for (const nombre of ['CLERK_SECRET_KEY', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_PROJECT_REF']) {
@@ -379,6 +414,7 @@ async function ejecutarDiagnostico({ tokenSupabase, projectRef, secretoClerk }) 
   }
 
   console.log('\nClerk:');
+  await verificarDestinoClerk({ secreto: secretoClerk, clavePublicable });
   const clerk = await fetchConReintentos(`${CLERK_API}/users?limit=1`, {
     headers: { Authorization: `Bearer ${secretoClerk}` },
   });
@@ -404,15 +440,18 @@ async function main() {
   cargarEnv();
 
   const secretoClerk = requerir('CLERK_SECRET_KEY', 'Ejecuta `clerk env pull --file .env`.');
+  const clavePublicable = requerir('EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY', 'Usa la clave de la misma instancia que utiliza Expo.');
   const tokenSupabase = requerir('SUPABASE_ACCESS_TOKEN', 'Créalo en https://supabase.com/dashboard/account/tokens');
   const projectRef = requerir('SUPABASE_PROJECT_REF', 'Lo encuentras en Settings > General de tu proyecto.');
 
   validarTokenSupabase(tokenSupabase);
 
   if (args.diagnostico) {
-    await ejecutarDiagnostico({ tokenSupabase, projectRef, secretoClerk });
+    await ejecutarDiagnostico({ tokenSupabase, projectRef, secretoClerk, clavePublicable });
     return;
   }
+
+  await verificarDestinoClerk({ secreto: secretoClerk, clavePublicable });
 
   const esProduccion = secretoClerk.startsWith('sk_live_');
   const instancia = esProduccion ? 'live' : 'dev';
@@ -457,7 +496,7 @@ async function main() {
 
     if (!conPassword) resumen.sinPassword += 1;
 
-    const etiqueta = conPassword ? 'contraseña conservada' : soloOauth ? `solo OAuth (${proveedores.join(', ')})` : 'sin contraseña utilizable';
+    const etiqueta = `${conPassword ? 'contraseña conservada' : soloOauth ? `solo OAuth (${proveedores.join(', ')})` : 'sin contraseña utilizable'}, rol: ${fila.rol ?? 'client'}`;
 
     let registro = { supabaseId: fila.id, email: fila.email, conPassword, proveedores };
 
@@ -509,4 +548,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   });
 }
 
-export { construirPayload, partirNombre, clasificar, parseArgs, BCRYPT, E164 };
+export { construirPayload, partirNombre, clasificar, parseArgs, dominioDeClavePublicable, BCRYPT, E164 };

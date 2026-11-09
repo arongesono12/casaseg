@@ -46,7 +46,7 @@ export async function refreshClerkToken() {
 }
 
 export const supabase = createClient(
-  url ?? 'https://not-configured.supabase.co',
-  publishableKey ?? 'publishable-key-not-configured',
+  url || 'https://not-configured.supabase.co',
+  publishableKey || 'publishable-key-not-configured',
   { accessToken: tokenDeClerk },
 );

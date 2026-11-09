@@ -79,7 +79,7 @@ export function FondosEgWalletCard({ profileId, audience = 'payer' }: { profileI
       {data?.linked ? (
         <>
           <View style={styles.row}>
-            <Text style={[styles.body, { color: palette.textSecondary }]}>{copy.balance}</Text>
+            <Text style={[styles.body, styles.rowLabel, { color: palette.textSecondary }]}>{copy.balance}</Text>
             <Text style={[styles.amount, { color: palette.text }]}>{formatXaf(data.available)}</Text>
           </View>
           {(() => {
@@ -107,10 +107,11 @@ export function FondosEgWalletCard({ profileId, audience = 'payer' }: { profileI
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { ...textSize.md, fontFamily: fontFamily.bold },
+  titleRow: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { minWidth: 0, flexShrink: 1, ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...typography.body },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  amount: { fontFamily: fontFamily.bold, ...textSize.lg },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  rowLabel: { minWidth: 0, flexShrink: 1 },
+  amount: { minWidth: 0, flexShrink: 1, fontFamily: fontFamily.bold, ...textSize.lg },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
 });

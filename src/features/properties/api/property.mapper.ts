@@ -46,7 +46,7 @@ export function mapProperty(row: PropertyRow, now: Date = new Date()): Property 
     waterFeeAmount: Number(row.water_fee_amount ?? row.waterFeeAmount ?? 0),
     rating: Number(row.review_count ?? row.reviewCount ?? 0) > 0 ? Number(row.rating ?? 0) : 0,
     reviewCount: Number(row.review_count ?? row.reviewCount ?? 0),
-    category: (row.category ?? 'Apartamentos') as Property['category'],
+    category: String(row.category ?? 'Apartamentos'),
     isNew: isRecentlyPublished(row.created_at, now),
     isOccupied: Boolean(row.is_occupied ?? row.isOccupied),
     isFeatured: row.is_featured === true,

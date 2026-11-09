@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Camera, CheckCircle2, Clock, ShieldCheck } from '@/components/ui/icons';
 import { CoverSocialLinks } from '@/components/profile/cover-social-links';
@@ -18,7 +18,7 @@ const headerCopy = defineCopy({
 
 const AVATAR_SIZE = 64;
 const AVATAR_RING = 3;
-const PROFILE_COVER_HEIGHT = 72;
+const PROFILE_COVER_HEIGHT = 96;
 
 type ProfileHeaderCardProps = {
   name: string;
@@ -52,6 +52,8 @@ function formatMemberSince(value: string | undefined, locale: string) {
 /** Identidad primero; los datos secundarios quedan en una fila compacta. */
 export function ProfileHeaderCard({ name, email, avatar, profile, profileLoading, roleLabel, roleTone, roleIcon, palette, wide, topInset, contentMaxWidth, editing, mediaSaving, avatarEditLabel, coverEditLabel, onChangeAvatar, onChangeCover }: ProfileHeaderCardProps) {
   const { locale } = useI18n();
+  const { width, fontScale } = useWindowDimensions();
+  const compactDetails = width < 390 || fontScale > 1.3;
   const copy = useCopy(headerCopy);
   const emailVerified = profile?.emailVerified ?? true;
   const memberSince = formatMemberSince(profile?.createdAt, locale);
@@ -63,7 +65,6 @@ export function ProfileHeaderCard({ name, email, avatar, profile, profileLoading
         {profile?.coverPicture
           ? <Image source={{ uri: profile.coverPicture }} contentFit="cover" cachePolicy="disk" transition={180} style={StyleSheet.absoluteFill} />
           : <LinearGradient colors={actionGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
-        {!editing ? <CoverSocialLinks links={profile?.socialLinks} /> : null}
         {editing ? (
           <Pressable accessibilityRole="button" accessibilityLabel={coverEditLabel} disabled={Boolean(mediaSaving)} onPress={onChangeCover} style={styles.coverEditTarget}>
             <View style={styles.coverEditBadge}>
@@ -95,28 +96,29 @@ export function ProfileHeaderCard({ name, email, avatar, profile, profileLoading
         </View>
 
         <View style={styles.identity}>
-          <Text selectable numberOfLines={2} style={[styles.name, { color: palette.text }]}>{name}</Text>
+          <Text selectable style={[styles.name, { color: palette.text }]}>{name}</Text>
           <View style={styles.emailLine}>
-            <Text selectable numberOfLines={1} style={[styles.email, { color: palette.textSecondary }]}>{email}</Text>
+            <Text selectable style={[styles.email, { color: palette.textSecondary }]}>{email}</Text>
             <View style={styles.inlineStatus}>
               {emailVerified ? <CheckCircle2 color={colors.success} size={14} /> : <Clock color={colors.warning} size={14} />}
               <Text style={[styles.inlineStatusText, { color: emailVerified ? colors.success : colors.warning }]}>{emailVerified ? copy.verified : copy.pending}</Text>
             </View>
           </View>
           {profile?.about ? <Text numberOfLines={wide ? 3 : 2} style={[styles.about, { color: palette.textSecondary }]}>{profile.about}</Text> : null}
+          {!editing ? <CoverSocialLinks links={profile?.socialLinks} inline /> : null}
         </View>
 
-        <View style={[styles.details, { borderColor: palette.border }]}>
+        <View style={[styles.details, compactDetails && styles.detailsCompact, { borderColor: palette.border }]}>
           <View style={styles.detail}>
             <Text style={[styles.detailLabel, { color: palette.muted }]}>{copy.phone}</Text>
             <View style={styles.detailValueLine}>
-              <Text selectable numberOfLines={1} style={[styles.detailValue, { color: profile?.phone ? palette.text : palette.textSecondary }]}>{phone}</Text>
+              <Text selectable style={[styles.detailValue, { color: profile?.phone ? palette.text : palette.textSecondary }]}>{phone}</Text>
             </View>
             {profile?.phone ? <Text style={[styles.phoneStatus, { color: profile.phoneVerified ? colors.success : colors.warning }]}>{profile.phoneVerified ? copy.verified : copy.pending}</Text> : null}
           </View>
-          <View style={[styles.detail, styles.memberDetail, { borderColor: palette.border }]}>
+          <View style={[styles.detail, styles.memberDetail, compactDetails && styles.memberDetailCompact, { borderColor: palette.border }]}>
             <Text style={[styles.detailLabel, { color: palette.muted }]}>{copy.memberSince}</Text>
-            <Text numberOfLines={1} style={[styles.detailValue, { color: memberSince ? palette.text : palette.textSecondary }]}>{memberSince ?? (profileLoading ? copy.loading : '—')}</Text>
+            <Text style={[styles.detailValue, { color: memberSince ? palette.text : palette.textSecondary }]}>{memberSince ?? (profileLoading ? copy.loading : '—')}</Text>
           </View>
         </View>
       </View>
@@ -125,11 +127,11 @@ export function ProfileHeaderCard({ name, email, avatar, profile, profileLoading
 }
 
 const styles = StyleSheet.create({
-  card: { overflow: 'hidden', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, borderCurve: 'continuous' },
+  card: { overflow: 'hidden', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, borderCurve: 'continuous', boxShadow: '0 5px 16px rgba(17,59,94,0.10)' },
   cover: { backgroundColor: colors.brand },
   coverEditTarget: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'flex-end', justifyContent: 'flex-end', padding: 12, backgroundColor: 'rgba(0,0,0,0.12)' },
-  coverEditBadge: { minHeight: 34, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.62)' },
-  coverEditText: { color: 'white', ...textSize.xs, fontFamily: fontFamily.semibold },
+  coverEditBadge: { maxWidth: '100%', minHeight: 34, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.62)' },
+  coverEditText: { flexShrink: 1, color: 'white', ...textSize.xs, fontFamily: fontFamily.semibold, textAlign: 'center' },
   body: { width: '100%', alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 19 },
   topLine: { marginTop: -(AVATAR_SIZE / 2 + AVATAR_RING), flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   avatarRing: { padding: AVATAR_RING, borderRadius: AVATAR_SIZE / 2 + AVATAR_RING },
@@ -140,16 +142,18 @@ const styles = StyleSheet.create({
   rolePill: { paddingBottom: 6, flexShrink: 1 },
   identity: { marginTop: 10, gap: 3 },
   name: { ...textSize.xxl, fontFamily: fontFamily.extrabold, letterSpacing: -0.4 },
-  emailLine: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  emailLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7 },
   email: { minWidth: 0, flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.medium },
-  inlineStatus: { flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0 },
-  inlineStatusText: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  inlineStatus: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 3 },
+  inlineStatusText: { flexShrink: 1, ...textSize.xs, fontFamily: fontFamily.semibold },
   about: { marginTop: 5, ...textSize.sm, fontFamily: fontFamily.regular },
   details: { marginTop: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row' },
+  detailsCompact: { flexDirection: 'column', gap: 12 },
   detail: { flex: 1, minWidth: 0, gap: 4 },
   memberDetail: { borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: 16, marginLeft: 16 },
+  memberDetailCompact: { borderLeftWidth: 0, borderTopWidth: StyleSheet.hairlineWidth, paddingLeft: 0, paddingTop: 12, marginLeft: 0 },
   detailLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
   detailValueLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  detailValue: { minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
+  detailValue: { minWidth: 0, flexShrink: 1, ...textSize.md, fontFamily: fontFamily.semibold },
   phoneStatus: { ...textSize.xs, fontFamily: fontFamily.semibold },
 });

@@ -22,13 +22,14 @@ export default function WebTabsLayout() {
         tabBarLabelStyle: { ...textSize.xs, fontFamily: fontFamily.semibold },
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          minHeight: 68,
-          paddingTop: 8,
-          paddingBottom: 8,
+          height: 'auto',
+          minHeight: 72,
+          paddingTop: 9,
+          paddingBottom: 9,
           backgroundColor: palette.surface,
           borderTopWidth: 1,
           borderColor: palette.border,
-          boxShadow: '0 -8px 24px rgba(15,23,42,0.08)',
+          boxShadow: '0 -7px 20px rgba(17,59,94,0.10)',
         },
         sceneStyle: { backgroundColor: palette.background },
       }}

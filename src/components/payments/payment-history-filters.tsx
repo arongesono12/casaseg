@@ -117,6 +117,6 @@ const styles = StyleSheet.create({
   chipText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   results: { ...typography.body, flexShrink: 1 },
-  clear: { minHeight: touchTarget, justifyContent: 'center' },
-  clearText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  clear: { maxWidth: '100%', minHeight: touchTarget, justifyContent: 'center' },
+  clearText: { flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
 });

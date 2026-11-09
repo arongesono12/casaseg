@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { FormFieldProps } from './form-field.types';
 import { colors, controlHeight, fontFamily, radius, textSize, touchTarget, withAlpha } from '@/constants/theme';
@@ -18,6 +18,9 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
           placeholderTextColor={palette.muted}
           ref={inputRef}
           {...inputProps}
+          // Android dibuja un fondo nativo con padding propio; al quitarlo,
+          // el cursor respeta el margen definido por nuestro campo.
+          underlineColorAndroid="transparent"
           onBlur={(event) => {
             setFocused(false);
             inputProps.onBlur?.(event);
@@ -28,6 +31,7 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
           }}
           style={[
             styles.input,
+            Platform.OS === 'android' && styles.androidInput,
             inputProps.multiline && styles.multiline,
             rightAccessory ? styles.inputWithAccessory : undefined,
             {
@@ -50,7 +54,8 @@ const styles = StyleSheet.create({
   group: { gap: 7 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
   inputContainer: { position: 'relative' },
-  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 20, fontSize: textSize.md.fontSize },
+  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 26, fontSize: textSize.md.fontSize },
+  androidInput: { paddingLeft: 32, paddingRight: 26, textAlignVertical: 'center' },
   multiline: { minHeight: 112, borderRadius: radius.xl, paddingTop: 12, textAlignVertical: 'top' },
   inputWithAccessory: { paddingRight: 58 },
   rightAccessory: { position: 'absolute', right: 3, top: 3, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },

@@ -118,6 +118,6 @@ const styles = StyleSheet.create({
   hint: { ...typography.body },
   input: { minHeight: 88, borderWidth: 1, borderRadius: radius.md, padding: 12, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  action: { flex: 1, minWidth: 150 },
+  action: { flexGrow: 1, flexBasis: 150, maxWidth: '100%', minWidth: 0 },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

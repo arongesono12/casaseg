@@ -24,7 +24,13 @@ import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatTime } from '@/utils/formatters';
 
-const encounterButtonCopy = { es: 'Encuentros', fr: 'Rencontres', en: 'Meetings' } as const;
+const encounterButtonCopy = { es: 'Solicitar visita', fr: 'Demander une visite', en: 'Request a visit' } as const;
+const manageVisitCopy = { es: 'Gestionar visita', fr: 'Gérer la visite', en: 'Manage visit' } as const;
+const startConversationCopy = {
+  es: 'Escribe al propietario para iniciar la conversación. Después podrás solicitar una visita.',
+  fr: 'Écrivez au propriétaire pour commencer la conversation. Vous pourrez ensuite demander une visite.',
+  en: 'Message the owner to start the conversation. You can request a visit afterwards.',
+} as const;
 const typingCopy = { es: 'Escribiendo…', fr: 'Écrit…', en: 'Typing…' } as const;
 
 /**
@@ -137,7 +143,7 @@ function MeetingEvent({ message, palette, locale, onOpen }: { message: ChatMessa
 }
 
 export default function ChatScreen() {
-  const { conversationId: route, title: titleParam } = useLocalSearchParams<{ conversationId: string; title?: string }>();
+  const { conversationId: route, title: titleParam, intent } = useLocalSearchParams<{ conversationId: string; title?: string; intent?: string }>();
   const { user } = useAuth();
   const profile = useCurrentProfile();
   const { palette } = useAppTheme();
@@ -153,6 +159,7 @@ export default function ChatScreen() {
   const propertyId = propertyIdFromChatRoute(route);
   const chatIdQuery = useQuery({ queryKey: conversationKeys.chatId(route), queryFn: () => resolveChatId(route), enabled: Boolean(user) });
   const chatId = chatIdQuery.data ?? null;
+  const hasConversation = Boolean(chatId && !propertyIdFromChatRoute(chatId));
   const { partnerTyping, onDraftChange, stopTyping } = useChatTyping(chatId, selfId);
   const messagesKey = conversationKeys.messages(chatId ?? route);
   useActiveConversationRealtime(chatId ?? undefined, selfId);
@@ -248,6 +255,7 @@ export default function ChatScreen() {
   };
 
   const subtitle = partnerTyping ? typingCopy[locale] : conversation?.propertyTitle ?? t('secureConversation');
+  const encounterLabel = conversation?.isOwner ? manageVisitCopy[locale] : encounterButtonCopy[locale];
   const canSend = Boolean(content.trim());
 
   if (!route || (!propertyId && conversations.isSuccess && !conversation)) return <AppErrorScreen kind="conversation" />;
@@ -283,16 +291,16 @@ export default function ChatScreen() {
               </Pressable>
             ) : null}
           </View>
-          {(conversation?.propertyId || propertyId) ? (
+          {hasConversation && (conversation?.propertyId || propertyId) ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={encounterButtonCopy[locale]}
+              accessibilityLabel={encounterLabel}
               android_ripple={pressRipple}
               onPress={() => router.push({ pathname: '/encounters/[conversationId]', params: { conversationId: route } })}
               style={[styles.encounterButton, { backgroundColor: palette.brandSoft }]}
             >
               <Calendar color={palette.brandIcon} size={18} />
-              <Text style={[styles.encounterLabel, { color: palette.brandText }]}>{encounterButtonCopy[locale]}</Text>
+              <Text style={[styles.encounterLabel, { color: palette.brandText }]}>{encounterLabel}</Text>
               <ChevronRight color={palette.brandIcon} size={18} />
             </Pressable>
           ) : null}
@@ -314,7 +322,7 @@ export default function ChatScreen() {
               // Lista invertida: el vacío también se dibuja invertido.
               <View style={[styles.emptyWrap, styles.flipped]}>
                 <View style={[styles.dayPill, { backgroundColor: chat.dayPill }]}>
-                  <Text style={[styles.emptyText, { color: palette.textSecondary }]}>{t('firstMessage')}</Text>
+                  <Text style={[styles.emptyText, { color: palette.textSecondary }]}>{propertyId && intent === 'visit' && !hasConversation ? startConversationCopy[locale] : t('firstMessage')}</Text>
                 </View>
               </View>
             )}

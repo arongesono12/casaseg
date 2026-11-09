@@ -60,22 +60,23 @@ export async function fetchEncounterContext(route: string, profileId: string): P
   requireBackend();
   const propertyRouteId = propertyIdFromChatRoute(route);
   let chat: ChatRow | null = null;
-  if (!propertyRouteId) {
-    const { data, error } = await supabase.from('chats').select('property_id,client_id,owner_id').eq('id', route).maybeSingle();
-    if (error) throw error;
-    chat = data as ChatRow | null;
-    if (!chat || (chat.client_id !== profileId && chat.owner_id !== profileId)) throw new EncounterUnavailableError();
-  }
+  const chatQuery = supabase.from('chats').select('property_id,client_id,owner_id');
+  const { data: chatData, error: chatError } = propertyRouteId
+    ? await chatQuery.eq('property_id', propertyRouteId).eq('client_id', profileId).maybeSingle()
+    : await chatQuery.eq('id', route).maybeSingle();
+  if (chatError) throw chatError;
+  chat = chatData as ChatRow | null;
+  // Ni un enlace profundo ni una ruta property-<id> pueden saltarse el chat.
+  if (!chat || (chat.client_id !== profileId && chat.owner_id !== profileId)) throw new EncounterUnavailableError();
 
   const { data, error } = await supabase.from('properties')
     .select('id,title,price,owner_id,location,coordinates')
-    .eq('id', propertyRouteId ?? chat!.property_id)
+    .eq('id', chat.property_id)
     .maybeSingle();
   if (error) throw error;
   const property = data as PropertyRow | null;
   if (!property) throw new EncounterUnavailableError();
-  if (chat && property.owner_id !== chat.owner_id) throw new EncounterUnavailableError();
-  if (!chat && property.owner_id === profileId) throw new EncounterUnavailableError();
+  if (property.owner_id !== chat.owner_id) throw new EncounterUnavailableError();
 
   return {
     propertyId: property.id,
@@ -83,9 +84,9 @@ export async function fetchEncounterContext(route: string, profileId: string): P
     propertyPrice: Number(property.price ?? 0),
     propertyLocation: property.location?.trim() ?? '',
     propertyCoordinates: parseCoordinates(property.coordinates),
-    clientId: chat?.client_id ?? profileId,
-    ownerId: chat?.owner_id ?? property.owner_id,
-    isOwner: (chat?.owner_id ?? property.owner_id) === profileId,
+    clientId: chat.client_id,
+    ownerId: chat.owner_id,
+    isOwner: chat.owner_id === profileId,
   };
 }
 

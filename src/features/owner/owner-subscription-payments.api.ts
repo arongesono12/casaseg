@@ -22,7 +22,7 @@ export const subscriptionProviderLabels: Record<string, string> = {
   fondoseg: 'FondosEG',
   stripe: 'Stripe',
   paypal: 'PayPal',
-  ecobank: 'Ecobank',
+  ecobank: 'Ecobank Pay',
   visa: 'Visa',
 };
 

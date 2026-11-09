@@ -37,7 +37,7 @@ export type Property = {
   waterFeeAmount?: number;
   rating: number;
   reviewCount: number;
-  category: 'Apartamentos' | 'Casas' | 'Estudios';
+  category: string;
   isNew?: boolean;
   isOccupied?: boolean;
   /** Destacada con el cupo del plan del propietario. */

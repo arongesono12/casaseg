@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { z } from 'zod';
 import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
 import { AppleAuthButton } from '@/components/apple-auth-button';
-import { AuthBrand } from '@/components/auth-brand';
 import { FormField } from '@/components/form-field';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { NativeActionButton } from '@/components/native-action-button';
@@ -121,7 +120,6 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.heading}>
-            <AuthBrand compact={compact} />
             <Text style={[styles.title, compact && styles.titleCompact, { color: palette.text }]}>{t('loginTitle')}</Text>
             <Text style={[styles.subtitle, { color: palette.textSecondary }]}>{t('loginSubtitle')}</Text>
           </View>
@@ -268,12 +266,12 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 4 },
   backButton: { alignItems: 'center', borderRadius: touchTarget / 2, height: touchTarget, justifyContent: 'center', width: touchTarget },
   backButtonPressed: { opacity: 0.6 },
-  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: screenGutter.regular, paddingVertical: 16, gap: 12 },
+  content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'flex-start', paddingHorizontal: screenGutter.regular, paddingVertical: 16, gap: 12 },
   contentCompact: { justifyContent: 'flex-start', paddingHorizontal: screenGutter.compact, paddingVertical: 12, gap: 9 },
-  heading: { alignItems: 'center', gap: 5, marginBottom: 5 },
-  title: { ...textSize.display, fontFamily: fontFamily.extrabold, textAlign: 'center' },
+  heading: { alignItems: 'flex-start', gap: 5, marginBottom: 5 },
+  title: { ...textSize.display, fontFamily: fontFamily.extrabold, textAlign: 'left' },
   titleCompact: { ...textSize.xxl },
-  subtitle: { ...typography.body, textAlign: 'center' },
+  subtitle: { ...typography.body, textAlign: 'left' },
   eyeButton: { width: touchTarget, height: touchTarget, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   optionsRow: { minHeight: touchTarget, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rememberControl: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 9 },

@@ -109,7 +109,7 @@ export function OwnerEcobankAccountCard({ ownerId }: { ownerId: string }) {
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  title: { ...textSize.md, fontFamily: fontFamily.bold },
+  title: { maxWidth: '100%', minWidth: 0, flexShrink: 1, ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...typography.body },
   input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
 });

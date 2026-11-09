@@ -67,10 +67,21 @@ const MENSAJES_CLERK_POR_IDIOMA: Record<Locale, Record<string, string>> = {
 };
 
 /** Lo que necesitamos de `ClerkError` sin acoplarnos a su tipo interno. */
-type ErrorDeClerk = Error & { code?: unknown; longMessage?: unknown };
+type ErrorDeClerk = Error & {
+  code?: unknown;
+  longMessage?: unknown;
+  errors?: { code?: unknown; longMessage?: unknown; message?: unknown }[];
+};
+
+function primerErrorDeApi(error: unknown) {
+  const errors = (error as ErrorDeClerk | null | undefined)?.errors;
+  return Array.isArray(errors) ? errors[0] : undefined;
+}
 
 export function codigoDeClerk(error: unknown): string | undefined {
-  const codigo = (error as ErrorDeClerk | null | undefined)?.code;
+  // ClerkAPIResponseError.code es siempre "api_response_error"; el motivo real
+  // de autenticación está dentro de errors[0].code.
+  const codigo = primerErrorDeApi(error)?.code ?? (error as ErrorDeClerk | null | undefined)?.code;
   return typeof codigo === 'string' ? codigo : undefined;
 }
 
@@ -84,7 +95,7 @@ export function comoError(error: unknown, respaldo: string): Error {
   if (conocido) return new Error(conocido);
 
   if (error instanceof Error) {
-    const largo = (error as ErrorDeClerk).longMessage;
+    const largo = primerErrorDeApi(error)?.longMessage ?? (error as ErrorDeClerk).longMessage;
     return new Error((typeof largo === 'string' && largo ? largo : null) ?? error.message ?? respaldo);
   }
 

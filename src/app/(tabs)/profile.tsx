@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Keyboard, Platform, Pressable, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContractsPanel, usePendingSignatureLabel } from '@/components/contracts/contracts-panel';
@@ -61,8 +61,8 @@ export default function ProfileScreen() {
   const copy = useCopy(profileCopy);
   const media = useCopy(mediaCopy);
   const contactAction = useCopy(contactActionCopy);
-  const { width } = useWindowDimensions();
-  const wide = width >= 760;
+  const { width, fontScale } = useWindowDimensions();
+  const wide = width >= 760 && fontScale <= 1.3;
   const profile = useCurrentProfile();
   const updatePhone = useUpdateProfilePhone();
   const updateExtras = useUpdateProfileExtras();
@@ -125,8 +125,10 @@ export default function ProfileScreen() {
   };
 
   return (
-    <RouteScreen
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.screen}>
+      <RouteScreen
       scrollRef={profileScrollRef}
+      keyboardDismissMode="on-drag"
       title={t('profile')}
       description={t('profileSubtitle')}
       showBack={false}
@@ -270,7 +272,8 @@ export default function ProfileScreen() {
         </>
       ) : null}
       {Platform.OS !== 'android' && <View style={styles.tabSpacer} />}
-    </RouteScreen>
+      </RouteScreen>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -531,15 +534,16 @@ function ProfileDetailsForm({
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   profileForm: { padding: 20, gap: 16 },
-  profileFormHeading: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  profileFormHeading: { minHeight: 38, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   profileFormTitle: { minWidth: 0, flexShrink: 1, ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
-  editButton: { minHeight: touchTarget, borderRadius: radius.pill, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  editButtonText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  editButton: { maxWidth: '100%', minHeight: touchTarget, borderRadius: radius.pill, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  editButtonText: { flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.semibold, textAlign: 'center' },
   infoList: { gap: 0 },
   infoRow: { minHeight: 54, justifyContent: 'center', gap: 4 },
   infoLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  infoValue: { ...textSize.md, fontFamily: fontFamily.semibold },
+  infoValue: { minWidth: 0, flexShrink: 1, ...textSize.md, fontFamily: fontFamily.semibold },
   infoDivider: { height: StyleSheet.hairlineWidth },
   emailReadOnly: { borderRadius: radius.md, padding: 16, gap: 4 },
   formNotice: { ...textSize.sm, fontFamily: fontFamily.regular },
@@ -559,24 +563,24 @@ const styles = StyleSheet.create({
   ownerCta: { borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 14px 30px ${withAlpha(colors.brand, 0.20)}` },
   ownerCtaFullBleed: { borderRadius: 0 },
   ownerGradient: { minHeight: 136, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  ownerCopy: { flex: 1, gap: 8 },
+  ownerCopy: { flex: 1, minWidth: 0, gap: 8 },
   ownerEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ownerEyebrowText: { color: colors.onBrandMuted, ...textSize.xs, fontFamily: fontFamily.semibold },
+  ownerEyebrowText: { minWidth: 0, flexShrink: 1, color: colors.onBrandMuted, ...textSize.xs, fontFamily: fontFamily.semibold },
   ownerTitle: { color: 'white', ...textSize.xxl, fontFamily: fontFamily.extrabold },
   ownerDescription: { fontFamily: fontFamily.regular, color: colors.onBrandMuted, ...textSize.sm },
-  ownerArrow: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  ownerArrow: { width: 46, height: 46, flexShrink: 0, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   section: { gap: 10 },
   sectionTitle: { ...textSize.xl, fontFamily: fontFamily.bold },
   actions: { overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous' },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
   action: { minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   focusRing: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.38)}` },
-  actionIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 36, height: 36, flexShrink: 0, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   actionCopy: { flex: 1, minWidth: 0, gap: 3 },
   actionText: { ...textSize.md, fontFamily: fontFamily.bold },
   actionDescription: { fontFamily: fontFamily.regular, ...textSize.sm },
-  signOut: { minHeight: controlHeight.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
-  signOutText: { ...textSize.md, fontFamily: fontFamily.bold },
+  signOut: { maxWidth: '100%', minHeight: controlHeight.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
+  signOutText: { minWidth: 0, flexShrink: 1, textAlign: 'center', ...textSize.md, fontFamily: fontFamily.bold },
   pressed: { opacity: 0.76, transform: [{ scale: 0.992 }] },
   tabSpacer: { height: 92 },
 });

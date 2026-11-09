@@ -188,7 +188,7 @@ function OptionGroup({ title, values, selected, onSelect }: { title: string; val
             onPress={() => onSelect(value)}
             style={[styles.option, { borderColor: selected === value ? palette.brand : palette.border, backgroundColor: selected === value ? palette.subtle : palette.surface }]}
           >
-            <Text style={{ color: palette.text, fontFamily: fontFamily.bold }}>{label}</Text>
+            <Text style={[styles.optionText, { color: palette.text }]}>{label}</Text>
           </Pressable>
         ))}
       </View>
@@ -203,7 +203,8 @@ const styles = StyleSheet.create({
   label: { ...textSize.lg, fontFamily: fontFamily.bold },
   body: { ...typography.body },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1 },
+  option: { maxWidth: '100%', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1 },
+  optionText: { flexShrink: 1, textAlign: 'center', fontFamily: fontFamily.bold },
   input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
   error: { ...textSize.sm, fontFamily: fontFamily.semibold },
 });

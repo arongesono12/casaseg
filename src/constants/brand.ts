@@ -1,15 +1,10 @@
-// Fuente única de los colores de CasasEG, derivada del logo (public/logo/logo.svg).
+// Fuente única de los colores de CasasEG. El logo conserva sus tonos originales;
+// la interfaz usa la paleta premium definida para iOS y Android.
 //
-// El logo usa cuatro azules en degradado. De ellos sale todo lo demás:
-// - `deep` es el color de acción: botones, enlaces, selección. Es el único azul
-//   del logo que admite texto blanco encima (6:1).
-// - `mid` y `sky` son los tonos de apoyo: finales de degradado, iconos
-//   secundarios y el modo oscuro. `sky` NO sirve para texto ni para iconos sobre
-//   blanco (2,6:1); solo como decoración.
-// - El gris del logo es el neutro del texto.
+// El logo usa cuatro azules en degradado. `logo` preserva esos activos;
+// `ui` fija las superficies y el azul de acción de la aplicación.
 //
-// tests/unit/brand-palette.test.ts comprueba el contraste de cada combinación y
-// que nadie vuelva a escribir a mano colores de la identidad anterior.
+// tests/unit/brand-palette.test.ts comprueba el contraste de cada combinación.
 
 export const brand = {
   logo: {
@@ -19,7 +14,13 @@ export const brand = {
     cyan: '#009FE3',
     graphite: '#3C3F3F',
   },
-  /** Escala de azules derivada de `deep`, de más claro a más oscuro. */
+  ui: {
+    primary: '#1769AA',
+    dark: '#102D4A',
+    background: '#F7F9FC',
+    surface: '#FFFFFF',
+  },
+  /** Escala de azules de la interfaz, de más claro a más oscuro. */
   blue: {
     50: '#F3F9FD',
     100: '#EBF6FC',
@@ -27,15 +28,15 @@ export const brand = {
     300: '#8FCBEE',
     400: '#5CB8EA',
     500: '#2382BC',
-    600: '#1D66A3',
+    600: '#1769AA',
     700: '#164D7A',
     800: '#113B5E',
-    900: '#0D2E49',
+    900: '#102D4A',
   },
   /** Neutros con el matiz del gris del logo. */
   neutral: {
     0: '#FFFFFF',
-    50: '#F7FAFC',
+    50: '#F7F9FC',
     100: '#EDF3F8',
     200: '#DCE5EC',
     300: '#C3CDD5',
@@ -62,15 +63,14 @@ export function withAlpha(hex: string, alpha: number): string {
 }
 
 export const colors = {
-  brand: brand.logo.deep,
-  brandDark: brand.blue[700],
-  /** Segundo azul de marca: finales de degradado e iconos de apoyo. */
-  primary: brand.logo.mid,
+  brand: brand.ui.primary,
+  brandDark: brand.ui.dark,
+  primary: brand.ui.primary,
   brandSoft: brand.blue[100],
   // El turquesa desapareció con el logo nuevo. `accent*` se mantiene como alias
   // para los elementos de confianza (verificado, disponible), ahora en azul.
   accent: brand.logo.mid,
-  accentDark: brand.logo.deep,
+  accentDark: brand.ui.primary,
   accentSoft: brand.blue[100],
   /** Texto e iconos sobre superficies de marca (botones, cabeceras). */
   onBrand: '#FFFFFF',
@@ -78,10 +78,10 @@ export const colors = {
   background: brand.neutral[50],
   surface: brand.neutral[0],
   subtle: brand.neutral[100],
-  text: brand.logo.graphite,
+  text: brand.neutral[900],
   textSecondary: brand.neutral[500],
   muted: brand.neutral[400],
-  border: 'rgba(60,63,63,0.14)',
+  border: 'rgba(23,105,170,0.15)',
   darkBackground: brand.dark.background,
   darkSurface: brand.dark.surface,
   darkElevated: brand.dark.elevated,
@@ -95,14 +95,14 @@ export const colors = {
   favorite: '#F43F5E',
 } as const;
 
-// Los degradados empiezan siempre en `deep`: se leen desde su inicio, y así
-// todo lo que es "marca" arranca con el mismo azul. El final se queda en
-// blue[500] y no en `mid` porque la etiqueta centrada necesita 4,5:1.
-export const actionGradient = [brand.logo.deep, brand.blue[500]] as const;
+// El degradado usa el azul primario y termina en un azul de alto contraste.
+export const actionGradient = [brand.ui.primary, brand.blue[700]] as const;
 export const brandGradient = actionGradient;
 export const exploreGradient = actionGradient;
+/** Fondo frío de la referencia: blanco arriba, azul tenue al terminar el scroll. */
+export const premiumScreenGradient = [brand.neutral[0], brand.neutral[50], brand.blue[100]] as const;
 /** Cabeceras grandes: del azul más profundo al de acción. */
-export const heroGradient = [brand.blue[900], brand.blue[800], brand.logo.deep] as const;
+export const heroGradient = [brand.ui.dark, brand.blue[800], brand.ui.primary] as const;
 /** Brillos decorativos sobre superficies de marca (no llevan texto). */
 export const brandGlow = 'rgba(54,169,225,0.22)';
 

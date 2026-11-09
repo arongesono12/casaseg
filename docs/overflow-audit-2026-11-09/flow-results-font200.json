@@ -1,0 +1,194 @@
+[
+  {
+    "name": "onboarding-1",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "onboarding-1-small-light-es-font200.png"
+  },
+  {
+    "name": "onboarding-2",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "onboarding-2-small-light-es-font200.png"
+  },
+  {
+    "name": "onboarding-3",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "onboarding-3-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-1",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-1-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-2",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-2-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-3",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-3-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-4",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-4-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-5",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-5-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-6",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-6-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-7",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-7-small-light-es-font200.png"
+  },
+  {
+    "name": "wizard-step-8",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-8-small-light-es-font200.png"
+  },
+  {
+    "name": "profile-edit",
+    "variant": "small-light-es",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "profile-edit-small-light-es-font200.png"
+  },
+  {
+    "name": "onboarding-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "onboarding-1-small-dark-fr-font200.png"
+  },
+  {
+    "name": "onboarding-2",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "onboarding-2-small-dark-fr-font200.png"
+  },
+  {
+    "name": "onboarding-3",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "onboarding-3-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-1-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-2",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-2-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-3",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-3-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-4",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-4-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-5",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-5-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-6",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-6-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-7",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-7-small-dark-fr-font200.png"
+  },
+  {
+    "name": "wizard-step-8",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "wizard-step-8-small-dark-fr-font200.png"
+  },
+  {
+    "name": "profile-edit",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "screenshot": "profile-edit-small-dark-fr-font200.png"
+  }
+]

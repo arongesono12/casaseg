@@ -4,7 +4,7 @@ import { brand, colors } from './brand';
 import { textSize } from './mobile-scale';
 
 // Colores, degradados y paletas viven en brand.ts (derivados del logo).
-export { actionGradient, brand, brandGlow, brandGradient, colors, darkPalette, exploreGradient, heroGradient, lightPalette, withAlpha } from './brand';
+export { actionGradient, brand, brandGlow, brandGradient, colors, darkPalette, exploreGradient, heroGradient, lightPalette, premiumScreenGradient, withAlpha } from './brand';
 export type { AppPalette } from './brand';
 
 export { cardShadow, controlHeight, radius, screenGutter, textSize, touchTarget } from './mobile-scale';
@@ -21,7 +21,8 @@ export const fontFamily = {
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
   bold: 'Inter_700Bold',
-  extrabold: 'Inter_800ExtraBold',
+  // Alias heredado: mantiene los componentes existentes dentro del rango 400–700.
+  extrabold: 'Inter_700Bold',
 } as const;
 
 // Escala tipográfica del rediseño B (docs/redesign-v2-plan.md §3, Fase 1): la

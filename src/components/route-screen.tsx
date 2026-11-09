@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft } from '@/components/ui/icons';
 import { CircleButton, LargeTitle } from '@/components/ui/premium';
 import type { ReactNode, RefObject } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
-import { screenGutter } from '@/constants/theme';
+import { brand, premiumScreenGradient, screenGutter } from '@/constants/theme';
 
 type RouteScreenProps = {
   title: string;
@@ -20,6 +21,7 @@ type RouteScreenProps = {
   headerContent?: ReactNode;
   maxWidth?: number;
   scrollRef?: RefObject<ScrollViewInstance | null>;
+  keyboardDismissMode?: ScrollViewProps['keyboardDismissMode'];
   /**
    * Cabecera propia a sangre (sustituye al título). Se dibuja de borde a borde
    * desde el borde superior y debe reservar ella misma el inset superior.
@@ -36,9 +38,9 @@ type RouteScreenProps = {
  * sobre el fondo del tema, sin banda de degradado. El contenido pasa por detrás
  * de la barra de estado y el velo la mantiene legible.
  */
-export function RouteScreen({ title, description, children, showBack = true, showHero = true, headerContent, maxWidth = 720, scrollRef, topContent, onContentOffset, bottomInsetHandled = false }: RouteScreenProps) {
+export function RouteScreen({ title, description, children, showBack = true, showHero = true, headerContent, maxWidth = 720, scrollRef, keyboardDismissMode, topContent, onContentOffset, bottomInsetHandled = false }: RouteScreenProps) {
   const router = useRouter();
-  const { palette } = useAppTheme();
+  const { palette, resolvedMode } = useAppTheme();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
   const compact = width < 380;
@@ -47,8 +49,14 @@ export function RouteScreen({ title, description, children, showBack = true, sho
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
+      <LinearGradient
+        colors={resolvedMode === 'dark' ? [brand.dark.background, brand.dark.surface] : premiumScreenGradient}
+        locations={resolvedMode === 'dark' ? [0, 1] : [0, 0.48, 1]}
+        style={StyleSheet.absoluteFill}
+      />
       <ScrollView
         ref={scrollRef}
+        keyboardDismissMode={keyboardDismissMode}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.container, { paddingBottom: CONTENT_PADDING + (bottomInsetHandled ? 0 : insets.bottom) }, !topContent && { paddingTop: insets.top + 12 }]}
       >

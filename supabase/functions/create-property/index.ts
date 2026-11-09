@@ -46,7 +46,7 @@ Deno.serve(serveJson(async (request) => {
       status: 'pending',
       rating: 0,
       review_count: 0,
-      category: 'Apartamentos',
+      category: input.category,
       price_type: input.priceType,
       rental_category: input.priceType === 'per_night' ? 'short_term' : 'long_term',
       tourist_license_status: 'not_required',

@@ -49,6 +49,7 @@ const discoverArtworkLight = require('../../../assets/images/onboarding/onboardi
 const discoverArtworkDark = require('../../../assets/images/onboarding/onboarding-discover-stitch-dark.png');
 const getStartedArtworkLight = require('../../../assets/images/onboarding/onboarding-get-started-stitch-blue.png');
 const getStartedArtworkDark = require('../../../assets/images/onboarding/onboarding-get-started-stitch-dark.png');
+const splashHome = require('../../../assets/images/promotions/publish-home.jpg');
 
 /**
  * Estructura y reglas de datos del diseño de Stitch (stitch/casaseg-splash-screen):
@@ -112,17 +113,17 @@ function MotionBlock({ active, children, delay = 0, distance = 18, style }: Moti
       { translateY: interpolate(progress.value, [0, 1], [distance, 0]) },
       { scale: interpolate(progress.value, [0, 1], [0.975, 1]) },
     ],
-  }), [distance]);
+  }));
 
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
 }
 
-function Brand({ centered = false, large = false, stacked = false }: { centered?: boolean; large?: boolean; stacked?: boolean }) {
+function Brand({ centered = false, large = false, stacked = false, onHero = false }: { centered?: boolean; large?: boolean; stacked?: boolean; onHero?: boolean }) {
   const { palette, resolvedMode } = useAppTheme();
   return (
     <View style={[styles.brand, centered && styles.brandCentered, stacked && styles.brandStacked]}>
-      <CasasegLogo width={large ? 56 : 26} height={large ? 46 : 21} />
-      <Text style={[large ? styles.brandNameLarge : styles.brandName, { color: resolvedMode === 'dark' ? palette.text : brand.blue[900] }]}>
+      <View style={onHero && styles.brandHeroMark}><CasasegLogo width={large ? 56 : 26} height={large ? 46 : 21} /></View>
+      <Text style={[large ? styles.brandNameLarge : styles.brandName, { color: onHero ? colors.onBrand : resolvedMode === 'dark' ? palette.text : brand.blue[900] }]}>
         CasasEG
       </Text>
     </View>
@@ -152,29 +153,23 @@ function SplashSpinner() {
 
 function SplashScreenView() {
   const { t } = useI18n();
-  const { palette, resolvedMode } = useAppTheme();
 
   return (
-    <View style={[styles.splash, { backgroundColor: palette.background }]}>
-      <LinearGradient
-        colors={resolvedMode === 'dark'
-          ? [brand.dark.background, brand.dark.surface]
-          : [brand.neutral[0], brand.blue[50], brand.blue[100]]}
-        locations={[0, 0.56, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      <StatusBar style={resolvedMode === 'dark' ? 'light' : 'dark'} />
+    <View style={[styles.splash, { backgroundColor: brand.blue[800] }]}>
+      <Image source={splashHome} contentFit="cover" contentPosition="center" style={styles.splashHome} />
+      <LinearGradient colors={[brand.blue[800], brand.logo.deep, withAlpha(brand.logo.deep, 0.82), withAlpha(brand.logo.deep, 0.08)]} locations={[0, 0.35, 0.63, 1]} style={StyleSheet.absoluteFill} />
+      <StatusBar style="light" />
       <MotionBlock active delay={80} distance={10} style={styles.splashCenter}>
         <View style={styles.splashBrand}>
-          <Brand large stacked />
-          <Text style={[styles.splashSlogan, { color: palette.textSecondary }]}>Conectando hogares en Guinea Ecuatorial</Text>
+          <Brand large stacked onHero />
+          <Text style={[styles.splashSlogan, { color: colors.onBrand }]}>Conectando hogares en Guinea Ecuatorial</Text>
         </View>
         <SplashSpinner />
       </MotionBlock>
       <View accessibilityLabel={t('onboardingLoadingLabel')} style={styles.splashDots}>
         <View style={[styles.splashDot, styles.splashDotActive]} />
-        <View style={[styles.splashDot, { backgroundColor: palette.border }]} />
-        <View style={[styles.splashDot, { backgroundColor: palette.border }]} />
+        <View style={[styles.splashDot, { backgroundColor: withAlpha(colors.onBrand, 0.48) }]} />
+        <View style={[styles.splashDot, { backgroundColor: withAlpha(colors.onBrand, 0.48) }]} />
       </View>
     </View>
   );
@@ -595,17 +590,19 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   brandCentered: { alignSelf: 'center' },
   brandStacked: { flexDirection: 'column', gap: 8 },
+  brandHeroMark: { width: 74, height: 74, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center' },
   brandName: { ...textSize.md, fontFamily: fontFamily.bold },
   brandNameLarge: { ...textSize.display, fontFamily: fontFamily.extrabold, letterSpacing: -0.4 },
 
-  splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  splashCenter: { alignItems: 'center', gap: 28 },
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  splashHome: { position: 'absolute', bottom: 0, width: '100%', height: '54%' },
+  splashCenter: { position: 'absolute', top: '22%', alignItems: 'center', gap: 28 },
   splashBrand: { alignItems: 'center', gap: 10 },
   splashSlogan: { fontFamily: fontFamily.medium, ...textSize.md, textAlign: 'center', paddingHorizontal: spacing.lg },
-  splashSpinner: { width: 28, height: 28, borderRadius: 14, borderWidth: 3, borderColor: withAlpha(colors.primary, 0.24), borderTopColor: brand.blue[500] },
-  splashDots: { position: 'absolute', bottom: '19%', flexDirection: 'row', gap: 6 },
+  splashSpinner: { width: 28, height: 28, borderRadius: 14, borderWidth: 3, borderColor: withAlpha(colors.onBrand, 0.32), borderTopColor: colors.onBrand },
+  splashDots: { position: 'absolute', bottom: '8%', flexDirection: 'row', gap: 6 },
   splashDot: { width: 6, height: 6, borderRadius: 3 },
-  splashDotActive: { backgroundColor: colors.primary, transform: [{ scale: 1.15 }] },
+  splashDotActive: { backgroundColor: colors.onBrand, transform: [{ scale: 1.15 }] },
 
   pageDot: { width: 7, height: 7, borderRadius: 4 },
   pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: spacing.sm },

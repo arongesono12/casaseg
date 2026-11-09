@@ -14,41 +14,53 @@ import type { Property } from '@/types';
 import { formatXaf } from '@/utils/formatters';
 
 const featuredCopy = defineCopy({
-  es: { badge: 'Destacada' },
-  fr: { badge: 'En vedette' },
-  en: { badge: 'Featured' },
+  es: { badge: 'Destacada', sale: 'En venta' },
+  fr: { badge: 'En vedette', sale: 'À vendre' },
+  en: { badge: 'Featured', sale: 'For sale' },
 });
 
-const blurhash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj';
 const MAX_DOTS = 5;
+const TITLE_LINES = 2;
+const homeFallback = require('../../../assets/images/promotions/publish-home.jpg');
+const interiorFallback = require('../../../assets/images/promotions/feature-home.jpg');
 
 export function normalizeImageUrl(value: string) {
   if (value.startsWith('//')) return `https:${value}`;
   return value.replace(/^http:/, 'https:');
 }
 
-type PropertyCardProps = { property: Property; compact?: boolean; shortViewport?: boolean; isFavorite?: boolean; onFavoriteChange?: (propertyId: string, favorite: boolean) => void };
+type PropertyCardProps = {
+  property: Property;
+  compact?: boolean;
+  /** Solo foto, título, precio con su modalidad y valoración: el resto está en el detalle. */
+  minimal?: boolean;
+  shortViewport?: boolean;
+  isFavorite?: boolean;
+  onFavoriteChange?: (propertyId: string, favorite: boolean) => void;
+};
 type PropertyImageItem = { id: string; uri: string };
 
-const PropertyCardImage = memo(function PropertyCardImage({ image, width, height, title }: { image: PropertyImageItem; width: number; height: number; title: string }) {
+const PropertyCardImage = memo(function PropertyCardImage({ image, width, height, title, fallbackSource }: { image: PropertyImageItem; width: number; height: number; title: string; fallbackSource: number }) {
   const { t } = useI18n();
   return (
-    <Image
-      source={{ uri: normalizeImageUrl(image.uri) }}
-      placeholder={{ blurhash }}
-      cachePolicy="disk"
-      contentFit="cover"
-      transition={180}
-      style={{ width, height }}
-      accessibilityLabel={t('propertyImageLabel', { title })}
-    />
+    <View style={{ width, height }}>
+      <Image source={fallbackSource} contentFit="cover" style={StyleSheet.absoluteFill} />
+      <Image
+        source={{ uri: normalizeImageUrl(image.uri) }}
+        cachePolicy="disk"
+        contentFit="cover"
+        transition={180}
+        style={StyleSheet.absoluteFill}
+        accessibilityLabel={t('propertyImageLabel', { title })}
+      />
+    </View>
   );
 });
 
 /** Tarjeta del rediseño B: la foto manda, el texto va debajo sin caja. */
-function PropertyCardComponent({ property, compact = false, shortViewport = false, isFavorite, onFavoriteChange }: PropertyCardProps) {
+function PropertyCardComponent({ property, compact = false, minimal = false, shortViewport = false, isFavorite, onFavoriteChange }: PropertyCardProps) {
   const router = useRouter();
-  const { palette } = useAppTheme();
+  const { palette, resolvedMode } = useAppTheme();
   const { locale, t } = useI18n();
   const featured = useCopy(featuredCopy);
   const [activeImage, setActiveImage] = useState(0);
@@ -60,7 +72,10 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
 
   const isSaved = isFavorite ?? false;
   const amount = formatXaf(property.price, undefined, locale);
-  const unit = formatXaf(property.price, property.priceType, locale).slice(amount.length);
+  const rentalUnit = formatXaf(property.price, property.priceType, locale).slice(amount.length);
+  // La venta no lleva sufijo en el formateador; en la tarjeta mínima la modalidad tiene que verse.
+  const unit = minimal && property.priceType === 'sale' ? ` · ${featured.sale}` : rentalUnit;
+  const ratingLabel = `${property.reviewCount > 0 ? property.rating.toFixed(1) : '—'}${property.reviewCount && !compact ? ` (${property.reviewCount})` : ''}`;
 
   const onMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!frame.width) return;
@@ -78,14 +93,14 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
   }, [isSaved, onFavoriteChange, property.id, router]);
 
   const renderImage = useCallback<ListRenderItem<PropertyImageItem>>(
-    ({ item }) => <PropertyCardImage image={item} width={frame.width} height={frame.height} title={property.title} />,
-    [frame.height, frame.width, property.title],
+    ({ item }) => <PropertyCardImage image={item} width={frame.width} height={frame.height} title={property.title} fallbackSource={property.id === 'malabo-modern-1' ? homeFallback : interiorFallback} />,
+    [frame.height, frame.width, property.id, property.title],
   );
 
   // El corazón va fuera del Pressable de la tarjeta, superpuesto: anidar un
   // botón dentro de otro es HTML inválido en web y confunde a los lectores de pantalla.
   return (
-    <View style={styles.cardShell}>
+    <View style={[styles.cardShell, { backgroundColor: palette.surface, borderColor: palette.border, boxShadow: resolvedMode === 'dark' ? '0 6px 16px rgba(0,0,0,0.32)' : '0 6px 16px rgba(17,59,94,0.11)' }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('viewProperty', { title: property.title })}
@@ -94,7 +109,10 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
       >
         <View
           style={[styles.imageFrame, compact && styles.imageFrameCompact, shortViewport && styles.imageFrameShort, { backgroundColor: palette.subtle }]}
-          onLayout={(event) => setFrame({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setFrame((previous) => previous.width === width && previous.height === height ? previous : { width, height });
+          }}
         >
           {images.length === 0 ? (
             <View style={styles.noPhoto} accessibilityLabel={t('noPhotos')}>
@@ -109,13 +127,16 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
               pagingEnabled
               bounces={false}
               keyExtractor={(item) => item.id}
+              initialNumToRender={1}
+              maxToRenderPerBatch={2}
+              windowSize={3}
               onMomentumScrollEnd={onMomentumScrollEnd}
               showsHorizontalScrollIndicator={false}
               renderItem={renderImage}
             />
           )}
 
-          {(property.isFeatured || property.legalStatus !== 'verified' || property.isOccupied) && (
+          {!minimal && (property.isFeatured || property.legalStatus !== 'verified' || property.isOccupied) && (
             <View pointerEvents="none" style={styles.pill}>
               {property.isFeatured && (
                 <View style={styles.featuredPill}>
@@ -139,14 +160,33 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
               {images.slice(0, MAX_DOTS).map((image, index) => <View key={image.id} style={[styles.dot, index === Math.min(activeImage, MAX_DOTS - 1) && styles.dotActive]} />)}
             </View>
           )}
+          {!minimal && (
+            <View pointerEvents="none" style={[styles.pricePill, { backgroundColor: palette.surface }]}>
+              <Text numberOfLines={1} style={[styles.pricePillText, { color: palette.text }]}>{formatXaf(property.price, property.priceType, locale)}</Text>
+            </View>
+          )}
         </View>
 
-        <View style={styles.summary}>
-          <View style={styles.titleRow}>
+        {minimal ? (
+          <View style={styles.summary}>
+            {/* Siempre ocupa dos líneas: así precio y valoración quedan alineados en cada fila de la cuadrícula. */}
+            <Text numberOfLines={2} style={[styles.title, styles.titleMinimal, compact && styles.titleCompact, { color: palette.text, minHeight: (compact ? textSize.sm : textSize.md).lineHeight * TITLE_LINES }]}>{property.title}</Text>
+            <Text numberOfLines={1} style={[styles.meta, styles.priceMinimal, compact && styles.priceCompact, { color: palette.text }]}>
+              <Text style={styles.priceAmount}>{amount}</Text>
+              <Text style={{ color: palette.textSecondary }}>{unit}</Text>
+            </Text>
+            <View style={styles.rating}>
+              <Star color={palette.text} fill={palette.text} size={compact ? 11 : 13} />
+              <Text style={[styles.meta, compact && styles.metaCompact, { color: palette.text }]}>{ratingLabel}</Text>
+            </View>
+          </View>
+        ) : <View style={styles.summary}>
+          <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
             <Text numberOfLines={2} style={[styles.title, compact && styles.titleCompact, { color: palette.text }]}>{property.title}</Text>
             <View style={styles.rating}>
-              <Star color={palette.text} fill={palette.text} size={13} />
-              <Text style={[styles.meta, compact && styles.metaCompact, { color: palette.text }]}>{property.reviewCount > 0 ? property.rating.toFixed(1) : '—'}{property.reviewCount ? ` (${property.reviewCount})` : ''}</Text>
+              <Star color={palette.text} fill={palette.text} size={compact ? 11 : 13} />
+              {/* En la cuadrícula de dos columnas el número de reseñas le quitaría sitio al título. */}
+              <Text style={[styles.meta, compact && styles.metaCompact, { color: palette.text }]}>{ratingLabel}</Text>
             </View>
           </View>
           <Text numberOfLines={1} style={[styles.meta, compact && styles.metaCompact, { color: palette.textSecondary }]}>
@@ -156,7 +196,7 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
           <Text numberOfLines={1} style={[styles.meta, styles.price, compact && styles.priceCompact, { color: palette.text }]}>
             <Text style={styles.priceAmount}>{amount}</Text>{unit}
           </Text>
-        </View>
+        </View>}
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -164,10 +204,9 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
         accessibilityState={{ selected: isSaved }}
         android_ripple={iconRipple(48)}
         onPress={toggleSaved}
-        style={({ pressed }) => [styles.favorite, { opacity: pressed && !usesRipple ? 0.7 : 1 }]}
+        style={({ pressed }) => [styles.favorite, { backgroundColor: palette.surface, opacity: pressed && !usesRipple ? 0.7 : 1 }]}
       >
-        {/* Corazón blanco con relleno translúcido: se lee sobre fotos claras y oscuras. */}
-        <Heart color="white" fill={isSaved ? colors.favorite : 'rgba(15,23,42,0.38)'} filled={isSaved} size={27} strokeWidth={2} />
+        <Heart color={isSaved ? colors.favorite : palette.brandIcon} fill={isSaved ? colors.favorite : 'transparent'} filled={isSaved} size={22} strokeWidth={2} />
       </Pressable>
     </View>
   );
@@ -176,9 +215,9 @@ function PropertyCardComponent({ property, compact = false, shortViewport = fals
 export const PropertyCard = memo(PropertyCardComponent);
 
 const styles = StyleSheet.create({
-  cardShell: { position: 'relative' },
+  cardShell: { position: 'relative', padding: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous' },
   card: { gap: 8 },
-  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
+  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.image, borderCurve: 'continuous', overflow: 'hidden' },
   imageFrameCompact: { aspectRatio: 1 },
   imageFrameShort: { aspectRatio: 1.6 },
   noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
@@ -188,14 +227,21 @@ const styles = StyleSheet.create({
   featuredText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: 'white' },
   occupiedPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.92)' },
   occupiedText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: '#92400E' },
-  favorite: { position: 'absolute', right: 4, top: 4, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  favorite: { position: 'absolute', right: 14, top: 14, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 9px rgba(13,46,73,0.13)' },
+  pricePill: { position: 'absolute', left: 10, bottom: 10, maxWidth: '85%', paddingHorizontal: 11, paddingVertical: 6, borderRadius: radius.pill },
+  pricePillText: { ...textSize.xs, fontFamily: fontFamily.bold },
   dots: { position: 'absolute', alignSelf: 'center', bottom: 12, flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { backgroundColor: 'white' },
-  summary: { gap: 2 },
+  summary: { gap: 2, paddingHorizontal: 5, paddingBottom: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, ...textSize.md, fontFamily: fontFamily.semibold },
-  titleCompact: { ...textSize.sm },
+  // En la cuadrícula de dos columnas la valoración baja bajo el título: a su lado
+  // dejaba tan poco ancho que las palabras se partían por la mitad.
+  titleRowCompact: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
+  title: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
+  titleCompact: { ...textSize.sm, flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch' },
+  titleMinimal: { flexGrow: 0, flexBasis: 'auto' },
+  priceMinimal: { marginTop: 2, ...textSize.md },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { fontFamily: fontFamily.regular, ...textSize.sm, fontVariant: ['tabular-nums'] },
   metaCompact: { ...textSize.xs },

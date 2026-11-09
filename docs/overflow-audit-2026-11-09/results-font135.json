@@ -1,0 +1,522 @@
+[
+  {
+    "name": "explore",
+    "role": "guest",
+    "route": "/explore",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "map",
+    "role": "guest",
+    "route": "/map",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "property",
+    "role": "guest",
+    "route": "/property/malabo-modern-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "property-valuation",
+    "role": "guest",
+    "route": "/property/valuation/malabo-modern-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "contact",
+    "role": "guest",
+    "route": "/contact",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "legal-help",
+    "role": "guest",
+    "route": "/legal/help",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "legal-privacy",
+    "role": "guest",
+    "route": "/legal/privacy",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "legal-terms",
+    "role": "guest",
+    "route": "/legal/terms",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "login",
+    "role": "guest",
+    "route": "/login",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "register",
+    "role": "guest",
+    "route": "/register",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "forgot-password",
+    "role": "guest",
+    "route": "/forgot-password",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "verify",
+    "role": "guest",
+    "route": "/verify",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "reset-password",
+    "role": "guest",
+    "route": "/reset-password",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "auth-callback",
+    "role": "guest",
+    "route": "/auth/callback",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "not-found",
+    "role": "guest",
+    "route": "/ruta-inexistente",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "saved",
+    "role": "client",
+    "route": "/saved",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "messages",
+    "role": "client",
+    "route": "/messages",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "profile",
+    "role": "client",
+    "route": "/profile",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "profile-activity",
+    "role": "client",
+    "route": "/profile?tab=activity",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "profile-contracts",
+    "role": "client",
+    "route": "/profile?tab=contracts",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "profile-payments",
+    "role": "client",
+    "route": "/profile?tab=payments",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "profile-settings",
+    "role": "client",
+    "route": "/profile?tab=settings",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "settings",
+    "role": "client",
+    "route": "/settings",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "notifications",
+    "role": "client",
+    "route": "/notifications",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "visits",
+    "role": "client",
+    "route": "/visits",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "visit-property",
+    "role": "client",
+    "route": "/visit/malabo-modern-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "become-owner",
+    "role": "client",
+    "route": "/become-owner",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "wallet-link",
+    "role": "client",
+    "route": "/wallet-link",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "payment-success",
+    "role": "client",
+    "route": "/payment/success",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "payment-failed",
+    "role": "client",
+    "route": "/payment/failed",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "chat",
+    "role": "client",
+    "route": "/chat/demo-conversation",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "encounters",
+    "role": "client",
+    "route": "/encounters/demo-conversation",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "public-user",
+    "role": "client",
+    "route": "/users/owner-elena",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "profile-owner",
+    "role": "owner",
+    "route": "/profile",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-home",
+    "role": "owner",
+    "route": "/owner",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-properties",
+    "role": "owner",
+    "route": "/owner/properties",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-property-create",
+    "role": "owner",
+    "route": "/owner/property/create",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-property-edit",
+    "role": "owner",
+    "route": "/owner/property/malabo-modern-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-property-ownership",
+    "role": "owner",
+    "route": "/owner/property/ownership/malabo-modern-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-contract-template",
+    "role": "owner",
+    "route": "/owner/contract-template/malabo-modern-1",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-requests",
+    "role": "owner",
+    "route": "/owner/requests",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-contracts",
+    "role": "owner",
+    "route": "/owner/contracts",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-payments",
+    "role": "owner",
+    "route": "/owner/payments",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-subscription",
+    "role": "owner",
+    "route": "/owner/subscription",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "owner-traveler-report",
+    "role": "owner",
+    "route": "/owner/traveler-report/demo-contract",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "profile-admin",
+    "role": "admin",
+    "route": "/profile",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "admin-home",
+    "role": "admin",
+    "route": "/admin",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "admin-bank-transfers",
+    "role": "admin",
+    "route": "/admin/bank-transfers",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "admin-owner-requests",
+    "role": "admin",
+    "route": "/admin/owner-requests",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "admin-ownership",
+    "role": "admin",
+    "route": "/admin/ownership",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "admin-properties",
+    "role": "admin",
+    "route": "/admin/properties",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  },
+  {
+    "name": "admin-users",
+    "role": "admin",
+    "route": "/admin/users",
+    "variant": "small-dark-fr",
+    "documentWidth": 320,
+    "viewport": 320,
+    "issues": [],
+    "pageErrors": []
+  }
+]

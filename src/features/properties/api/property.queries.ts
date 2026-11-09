@@ -15,6 +15,27 @@ export type PropertyPage = {
   nextPage?: number;
 };
 
+/** Categorías con al menos una vivienda activa, sin depender de la página visible. */
+export async function fetchPropertyCategories(signal?: AbortSignal): Promise<string[]> {
+  if (!isSupabaseConfigured) return [...new Set(fallbackProperties.map((property) => property.category))];
+
+  const categories: string[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    // Una fila por categoría evita que muchas viviendas de un mismo tipo
+    // oculten otras categorías en una página limitada de PostgREST.
+    let query = supabase.from('properties').select('category').eq('status', 'active').order('category', { ascending: true }).limit(1);
+    if (cursor !== null) query = query.gt('category', cursor);
+    const { data, error } = await query.abortSignal(signal ?? new AbortController().signal);
+    if (error) throw error;
+    const raw = data?.[0]?.category;
+    if (typeof raw !== 'string' || raw === cursor) return categories;
+    cursor = raw;
+    const category = raw.trim();
+    if (category && category !== 'Todos') categories.push(category);
+  }
+}
+
 export function usesPublicCatalog(filters: PropertyFilters) {
   return !filters.location && !filters.name && filters.category === 'Todos'
     && !filters.maxPrice && filters.availability === 'all' && filters.sort === 'recommended';

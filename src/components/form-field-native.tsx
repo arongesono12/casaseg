@@ -1,7 +1,7 @@
 import { Host, TextInput, useNativeState, type ObservableState } from '@expo/ui';
 import { useEffect, useState } from 'react';
 import type { StyleProp, TextInputBlurEvent, TextInputFocusEvent, ViewStyle } from 'react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { FallbackFormField } from './form-field-base';
 import type { FormFieldProps } from './form-field.types';
@@ -25,7 +25,9 @@ export function FormField({ error, inputRef, label, rightAccessory, ...inputProp
   const value = typeof inputProps.value === 'string' ? inputProps.value : undefined;
   const text = useNativeState(value ?? inputProps.defaultValue ?? '');
   // Preserve React Native ref and accessory contracts for authentication fields.
-  const useFallback = Boolean(inputRef || rightAccessory || inputProps.autoComplete || inputProps.textContentType || inputProps.secureTextEntry || inputProps.editable === false);
+  // Compose no expone un inset fiable para el cursor. En Android usamos el
+  // TextInput de RN, con el borde y padding controlados en un solo lugar.
+  const useFallback = Platform.OS === 'android' || Boolean(inputRef || rightAccessory || inputProps.autoComplete || inputProps.textContentType || inputProps.secureTextEntry || inputProps.editable === false);
 
   useEffect(() => {
     if (!useFallback && value !== undefined) syncNativeText(text, value);
@@ -62,7 +64,7 @@ export function FormField({ error, inputRef, label, rightAccessory, ...inputProp
           onFocus={() => emitFocus(true)}
           onChangeText={inputProps.onChangeText}
           onSubmitEditing={(submittedValue) => inputProps.onSubmitEditing?.({ nativeEvent: { text: submittedValue } } as never)}
-          style={{ width: '100%', height: inputProps.multiline ? 112 : controlHeight.lg, paddingHorizontal: 20, paddingVertical: 12, borderWidth: 1, borderRadius: inputProps.multiline ? radius.xl : radius.pill, borderColor: error ? colors.error : focused ? colors.brand : palette.border, backgroundColor: palette.surface }}
+          style={{ width: '100%', height: inputProps.multiline ? 112 : controlHeight.lg, paddingHorizontal: 26, paddingVertical: 12, borderWidth: 1, borderRadius: inputProps.multiline ? radius.xl : radius.pill, borderColor: error ? colors.error : focused ? colors.brand : palette.border, backgroundColor: palette.surface }}
           textStyle={{ fontFamily: fontFamily.regular, color: palette.text, fontSize: textSize.md.fontSize }}
         />
       </Host>

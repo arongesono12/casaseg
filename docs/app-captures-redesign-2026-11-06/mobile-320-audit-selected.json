@@ -1,0 +1,11 @@
+[
+  {
+    "name": "explore",
+    "role": "guest",
+    "route": "/explore",
+    "documentWidth": 320,
+    "viewportWidth": 320,
+    "errors": [],
+    "screenshot": "explore-320.png"
+  }
+]

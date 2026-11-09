@@ -129,8 +129,8 @@ export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, 
         focused && styles.buttonFocused,
       ]}
     >
-      {variant === 'brand' ? (
-        <LinearGradient colors={actionGradient} style={[styles.buttonContent, { minHeight: metrics.minHeight, paddingHorizontal: metrics.paddingHorizontal }]}>{content}</LinearGradient>
+      {variant === 'brand' || variant === 'primary' ? (
+        <LinearGradient colors={actionGradient} start={{ x: 0, y: 0 }} end={{ x: 0.85, y: 1 }} style={[styles.buttonContent, { minHeight: metrics.minHeight, paddingHorizontal: metrics.paddingHorizontal }]}>{content}</LinearGradient>
       ) : (
         <View style={[styles.buttonContent, { minHeight: metrics.minHeight, paddingHorizontal: metrics.paddingHorizontal }]}>{content}</View>
       )}
@@ -245,13 +245,13 @@ const styles = StyleSheet.create({
   heroBleed: { width: '100%', paddingHorizontal: screenGutter.regular },
   heroBleedContent: { width: '100%', alignSelf: 'center' },
   heroTitleCompact: { ...textSize.xxl },
-  heroBadge: { minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  heroBadgeText: { ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
-  buttonShell: { minHeight: controlHeight.lg, borderRadius: radius.pill, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 8px 18px ${withAlpha(colors.brand, 0.18)}` },
-  buttonContent: { minHeight: controlHeight.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  heroBadge: { maxWidth: '100%', minHeight: 30, flexShrink: 1, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heroBadgeText: { minWidth: 0, flexShrink: 1, ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  buttonShell: { maxWidth: '100%', minHeight: controlHeight.lg, flexShrink: 1, borderRadius: radius.pill, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 9px 20px ${withAlpha(colors.brand, 0.24)}` },
+  buttonContent: { minWidth: 0, minHeight: controlHeight.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   buttonPressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
   buttonFocused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.38)}` },
-  buttonLabel: { color: 'white', ...textSize.md, fontFamily: fontFamily.semibold },
+  buttonLabel: { color: 'white', ...textSize.md, fontFamily: fontFamily.semibold, flexShrink: 1, textAlign: 'center' },
   emptyCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: cardShadow },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   emptyTitle: { ...textSize.xl, fontFamily: fontFamily.bold, textAlign: 'center' },
@@ -261,19 +261,19 @@ const styles = StyleSheet.create({
   sectionCopy: { flex: 1, gap: 3 },
   sectionTitle: { ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
   sectionDetail: { fontFamily: fontFamily.regular, ...textSize.sm },
-  metric: { flex: 1, minWidth: 104, minHeight: 116, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, justifyContent: 'space-between', boxShadow: cardShadow },
+  metric: { flex: 1, minWidth: 104, minHeight: 116, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 12, justifyContent: 'space-between', boxShadow: cardShadow },
   metricIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   metricValue: { ...textSize.xxl, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
   metricLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  status: { alignSelf: 'flex-start', minHeight: 28, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  status: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 28, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  statusLabel: { ...textSize.xs, fontFamily: fontFamily.semibold, flexShrink: 1 },
   iconTile: { alignItems: 'center', justifyContent: 'center' },
   largeTitle: { gap: 6, paddingTop: 4 },
-  largeTitleTop: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  largeTitleTop: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
   circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.16)' },
-  legalPill: { height: 30, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, boxShadow: '0 2px 6px rgba(15,23,42,0.14)' },
+  legalPill: { maxWidth: '100%', minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, boxShadow: '0 2px 6px rgba(15,23,42,0.14)' },
   legalPillMuted: { backgroundColor: 'rgba(255,255,255,0.92)' },
-  legalPillText: { color: colors.text, ...textSize.sm, fontFamily: fontFamily.semibold },
+  legalPillText: { color: colors.text, ...textSize.sm, fontFamily: fontFamily.semibold, flexShrink: 1 },
   surface: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', boxShadow: cardShadow },
 });

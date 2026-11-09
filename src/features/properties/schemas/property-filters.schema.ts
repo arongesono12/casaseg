@@ -14,7 +14,7 @@ const message = (key: keyof (typeof filterMessages)['es']) => () => filterMessag
 export const propertyFiltersSchema = z.object({
   location: z.string().trim().max(80, { error: message('locationTooLong') }),
   name: z.string().trim().max(100, { error: message('nameTooLong') }),
-  category: z.enum(['Todos', 'Apartamentos', 'Casas', 'Estudios']),
+  category: z.string().trim().min(1).max(60),
   maxPrice: z.string().trim().refine((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) > 0), { error: message('invalidPrice') }),
   availability: z.enum(['all', 'available', 'occupied']),
   sort: z.enum(['recommended', 'rating', 'price-asc', 'price-desc', 'newest']),

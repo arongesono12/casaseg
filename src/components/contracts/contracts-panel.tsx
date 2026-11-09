@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   signedAt: { ...textSize.xs, fontFamily: fontFamily.semibold },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  action: { flex: 1, minWidth: 190 },
+  action: { flexGrow: 1, flexBasis: 190, maxWidth: '100%', minWidth: 0 },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

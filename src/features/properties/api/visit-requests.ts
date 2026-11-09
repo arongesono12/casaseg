@@ -1,8 +1,6 @@
 import {
   fromMeetingDateTime,
-  toMeetingDateTime,
   visitStatusFromAgreement,
-  type AgreementStatus,
   type VisitRequestStatus,
 } from '@/features/visits/visit-schedule';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
@@ -68,61 +66,6 @@ function requireBackend() {
   // Sin servidor no hay a quién enviar la solicitud: fingir el envío dejaba al
   // usuario creyendo que el propietario la había recibido.
   if (!isSupabaseConfigured) throw new Error('Las visitas necesitan conexión con el servidor de CasasEG.');
-}
-
-async function currentProfileId(): Promise<string> {
-  const { data, error } = await supabase.rpc('current_profile');
-  if (error) throw error;
-  const row = (Array.isArray(data) ? data[0] : data) as { id?: unknown } | undefined;
-  if (typeof row?.id !== 'string') throw new Error('Inicia sesión para solicitar una visita.');
-  return row.id;
-}
-
-/**
- * Propone una visita como hace upsertMeetingAgreement en la web: un acuerdo por
- * vivienda, cliente y propietario, propuesto por el cliente (client_confirmed).
- * Si ya hay una propuesta esperando respuesta no se sobrescribe; si ya está
- * confirmada no se reabre, porque puede tener un contrato asociado.
- */
-export async function createVisitRequest(propertyId: string, proposedAt: Date, note: string): Promise<{ duplicated: boolean }> {
-  requireBackend();
-  const clientId = await currentProfileId();
-
-  const { data: property, error: propertyError } = await supabase
-    .from('properties')
-    .select('id,owner_id,status,price')
-    .eq('id', propertyId)
-    .maybeSingle();
-  if (propertyError) throw propertyError;
-  if (!property || property.status !== 'active') throw new Error('Esta vivienda todavía no acepta visitas.');
-  if (property.owner_id === clientId) throw new Error('No puedes solicitar una visita a tu propia vivienda.');
-  if (proposedAt.getTime() <= Date.now()) throw new Error('Elige una fecha futura para la visita.');
-
-  const ownerId = String(property.owner_id);
-  const { data: existing, error: existingError } = await supabase
-    .from('agreements')
-    .select('id,status')
-    .eq('property_id', propertyId)
-    .eq('client_id', clientId)
-    .eq('owner_id', ownerId)
-    .maybeSingle();
-  if (existingError) throw existingError;
-  const existingStatus = existing?.status as AgreementStatus | undefined;
-  if (existingStatus === 'fully_confirmed') throw new Error('Ya tienes una visita confirmada para esta vivienda.');
-  // Una propuesta que espera respuesta no se reemplaza: casi siempre es un doble toque.
-  if (existingStatus === 'client_confirmed' || existingStatus === 'pending') return { duplicated: true };
-
-  // propose_meeting_agreement valida en servidor la vivienda, la fecha y las
-  // partes, y avisa al propietario; es el mismo RPC que usa la web.
-  const { meetingDate, meetingTime } = toMeetingDateTime(proposedAt);
-  const { error } = await supabase.rpc('propose_meeting_agreement', {
-    p_property_id: propertyId,
-    p_meeting_date: meetingDate,
-    p_meeting_time: meetingTime,
-    p_notes: note.trim() || null,
-  });
-  if (error) throw error;
-  return { duplicated: false };
 }
 
 /** Solicitudes recibidas por el propietario. */

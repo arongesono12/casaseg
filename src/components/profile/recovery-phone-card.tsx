@@ -89,8 +89,8 @@ export function RecoveryPhoneCard({ phone, recovery, palette }: { phone: string;
 const styles = StyleSheet.create({
   card: { padding: 20, gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, ...textSize.md, fontFamily: fontFamily.bold },
+  title: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...textSize.sm, fontFamily: fontFamily.regular },
-  inlineTarget: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
-  link: { fontFamily: fontFamily.bold },
+  inlineTarget: { maxWidth: '100%', minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
+  link: { flexShrink: 1, fontFamily: fontFamily.bold },
 });

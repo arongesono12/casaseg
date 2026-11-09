@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -6,9 +7,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { ArrowLeft, Building2, Calendar, ChevronRight, CreditCard, Crown, FileText } from '@/components/ui/icons';
-import { CircleButton, LargeTitle, PremiumButton, StatusPill } from '@/components/ui/premium';
+import { CircleButton, LargeTitle, MetricCard, PremiumButton, StatusPill } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
-import { cardShadow, controlHeight, fontFamily, radius, spacing, textSize, type AppPalette } from '@/constants/theme';
+import { brand, cardShadow, controlHeight, fontFamily, premiumScreenGradient, radius, spacing, textSize, type AppPalette } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchOwnerVisitRequests, visitRequestKeys, type VisitRequest } from '@/features/properties/api/visit-requests';
 import { fetchOwnerDashboardStats, fetchOwnerRecentActivity, fetchOwnerSubscriptionState } from '@/features/owner/owner-dashboard.api';
@@ -67,13 +68,13 @@ const isConfirmed = (request: VisitRequest) => request.status === 'accepted';
 /** Panel de propietario del rediseño B: saludo, solicitudes en carrusel, viviendas y accesos. */
 export default function OwnerHome() {
   const { user } = useAuth();
-  const { palette } = useAppTheme();
+  const { palette, resolvedMode } = useAppTheme();
   const { t, locale } = useI18n();
   const copy = useCopy(ownerHomeCopy);
   const statsText = useCopy(statsCopy);
   const activityText = useCopy(activityCopy);
   const insets = useSafeAreaInsets();
-  // visit_requests.owner_id guarda el uuid de public.users, no el id de Clerk.
+  // agreements.owner_id guarda el uuid de public.users, no el id de Clerk.
   const profileId = useProfileId();
   const stats = useQuery({ queryKey: ['owner-dashboard', profileId], queryFn: () => fetchOwnerDashboardStats(profileId!), enabled: Boolean(profileId) });
   const recentActivity = useQuery({ queryKey: ['owner-dashboard-activity', profileId], queryFn: () => fetchOwnerRecentActivity(profileId!), enabled: Boolean(profileId) });
@@ -107,10 +108,12 @@ export default function OwnerHome() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
+      <LinearGradient colors={resolvedMode === 'dark' ? [brand.dark.background, brand.dark.surface] : premiumScreenGradient} locations={resolvedMode === 'dark' ? [0, 1] : [0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 }]}>
         <View style={styles.page}>
           <LargeTitle
             title={firstName ? t('greeting', { name: firstName }) : t('ownerPanel')}
+            description={t('ownerPanelSubtitle')}
             leading={<CircleButton label={t('back')} onPress={() => router.back()}><ArrowLeft color={palette.text} size={21} /></CircleButton>}
             accessory={
               <View style={styles.mode}>
@@ -119,6 +122,12 @@ export default function OwnerHome() {
               </View>
             }
           />
+
+          <View style={styles.overviewMetrics}>
+            <MetricCard label={t('myProperties')} value={ownerProperties.data?.length ?? 0} icon={Building2} />
+            <MetricCard label={t('requests')} value={pending.length} icon={Calendar} tone={palette.brandIcon} />
+            <MetricCard label={t('contracts')} value={stats.data?.agreements ?? 0} icon={FileText} tone={palette.brandIcon} />
+          </View>
 
           <View accessibilityRole="tablist" style={styles.segments}>
             {([['pending', t('pendingCount', { count: String(pending.length) })], ['confirmed', t('confirmedVisits')]] as const).map(([key, label]) => {
@@ -223,8 +232,10 @@ function ManageRow({ link, palette, first }: { link: ManageLink; palette: AppPal
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={link.label} android_ripple={pressRipple} onPress={() => router.push(link.href)} style={({ pressed }) => [styles.link, !first && { borderTopColor: palette.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && { backgroundColor: palette.subtle }]}>
       <Icon color={palette.text} size={22} />
-      <Text style={[styles.linkText, { color: palette.text }]}>{link.label}</Text>
-      {link.badge ? <StatusPill label={link.badge} tone={palette.brandIcon} /> : null}
+      <View style={styles.linkCopy}>
+        <Text style={[styles.linkText, { color: palette.text }]}>{link.label}</Text>
+        {link.badge ? <StatusPill label={link.badge} tone={palette.brandIcon} /> : null}
+      </View>
       <ChevronRight color={palette.textSecondary} size={20} />
     </Pressable>
   );
@@ -245,11 +256,12 @@ const styles = StyleSheet.create({
   activityDate: { ...textSize.xs, fontFamily: fontFamily.medium, marginTop: 5 },
   trendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   trendTrack: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
-  mode: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  modeText: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  segments: { flexDirection: 'row', gap: 8 },
-  segment: { minHeight: controlHeight.sm, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center', overflow: 'hidden' },
-  segmentText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  mode: { maxWidth: '100%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: 'rgba(29,102,163,0.08)' },
+  modeText: { minWidth: 0, flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
+  overviewMetrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  segment: { maxWidth: '100%', minHeight: controlHeight.sm, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center' },
+  segmentText: { ...textSize.sm, fontFamily: fontFamily.semibold, flexShrink: 1, textAlign: 'center' },
   cards: { gap: 12 },
   requestCard: { width: 230, minHeight: 108, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, gap: 6, overflow: 'hidden', boxShadow: cardShadow },
   emptyCard: { justifyContent: 'center', boxShadow: 'none', borderStyle: 'dashed', borderWidth: 1 },
@@ -260,7 +272,8 @@ const styles = StyleSheet.create({
   homeTitle: { ...textSize.md, fontFamily: fontFamily.bold },
   links: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden' },
   link: { minHeight: controlHeight.lg, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  linkText: { fontFamily: fontFamily.regular, flex: 1, ...textSize.md },
+  linkCopy: { flex: 1, minWidth: 0, alignItems: 'flex-start', gap: 4 },
+  linkText: { fontFamily: fontFamily.regular, minWidth: 0, ...textSize.md },
   flex: { flex: 1, minWidth: 0, gap: 3 },
   pressed: { opacity: 0.76 },
 });

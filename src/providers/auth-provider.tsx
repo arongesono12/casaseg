@@ -270,7 +270,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         throw new AccesoPendienteError(
           'form_identifier_not_found',
           authMessage('noAccountForEmail'),
-          'registrarse',
+          'ninguna',
         );
       }
 
@@ -405,7 +405,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     user,
     role,
     isAuthenticated: Boolean(demoUser || isSignedIn),
-    isLoading: !authCargado,
+    isLoading: !authCargado && isSupabaseConfigured,
     isRoleLoading: Boolean(isSignedIn && isSupabaseConfigured && databaseRole.isPending),
     roleError,
     signIn, signUp, verifyOtp, resendSignupOtp, signInWithOAuth, startPasswordReset, sendPasswordResetCode,

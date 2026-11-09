@@ -17,7 +17,7 @@ export const textSize = {
 } as const;
 
 /** Altura de botones, campos y filas que se pueden tocar. */
-export const controlHeight = { sm: 44, md: 48, lg: 52 } as const;
+export const controlHeight = { sm: 44, md: 52, lg: 56 } as const;
 
 // Use one accessible interaction size across iOS and Android.
 export const touchTarget = controlHeight.md;
@@ -25,7 +25,8 @@ export const touchTarget = controlHeight.md;
 export const radius = {
   sm: 8,
   md: 12,
-  lg: 16,
+  image: 16,
+  lg: 18,
   xl: 20,
   hero: 24,
   pill: 999,
@@ -35,4 +36,4 @@ export const radius = {
 export const screenGutter = { regular: 20, compact: 16 } as const;
 
 /** Sombra corta de tarjeta: en móvil el borde ya la separa del fondo. */
-export const cardShadow = '0 2px 8px rgba(15,23,42,0.06)';
+export const cardShadow = '0 5px 16px rgba(17,59,94,0.10)';

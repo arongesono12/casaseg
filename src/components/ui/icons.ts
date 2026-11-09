@@ -90,8 +90,10 @@ import {
   type HugeiconsProps,
   type IconSvgElement,
 } from "@hugeicons/react-native";
-import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { createElement } from "react";
+
+import { BrandIcon as BrandIconGlyph } from './brand-icon';
+import type { BrandIconName } from './brand-icon.types';
 
 export type IconProps = Omit<HugeiconsProps, "icon" | "altIcon" | "showAlt"> & {
   /** Relleno del trazo cerrado (corazón, estrella…); 'none' y 'transparent' lo dejan en contorno. */
@@ -121,13 +123,12 @@ function createIcon(icon: IconSvgElement, displayName: string): AppIcon {
 const DEFAULT_ICON_SIZE = 24;
 
 // Los logos de redes sociales usan Font Awesome 6 (familia "brands"), igual que la web.
-function createBrandIcon(name: string, displayName: string): AppIcon {
+function createBrandIcon(name: BrandIconName, displayName: string): AppIcon {
   function BrandIcon({ size, color }: IconProps) {
-    return createElement(FontAwesome6, {
+    return createElement(BrandIconGlyph, {
       name,
-      brand: true,
       size: Number(size) || DEFAULT_ICON_SIZE,
-      color,
+      color: typeof color === 'string' ? color : undefined,
     });
   }
 

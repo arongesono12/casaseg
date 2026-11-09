@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AlertCircle, CheckCircle2, Clock, CreditCard, Download, ExternalLink, Inbox, Wallet, XCircle } from '@/components/ui/icons';
+import { AlertCircle, Building2, CheckCircle2, Clock, CreditCard, Download, ExternalLink, Inbox, Wallet, XCircle } from '@/components/ui/icons';
 import { IconTile, MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { BankTransferProofForm } from '@/components/payments/bank-transfer-proof-form';
@@ -231,20 +231,27 @@ export function PaymentsPanel() {
         <View style={styles.providers}>
           {paymentProviders.map((option) => {
             const selected = provider === option;
+            const ProviderIcon = option === 'fondoseg' ? Wallet : option === 'bank_transfer' || option === 'ecobank' ? Building2 : CreditCard;
+            const tone = option === 'fondoseg' ? colors.favorite : option === 'muni_dinero' ? colors.warning : colors.brand;
             return (
               <Pressable
                 key={option}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onPress={() => setProvider(option)}
-                style={[styles.provider, { borderColor: selected ? colors.brand : palette.border, backgroundColor: selected ? withAlpha(colors.brand, 0.12) : palette.surface }]}
+                style={[styles.provider, { borderColor: selected ? colors.brand : palette.border, backgroundColor: palette.surface }]}
               >
-                <Text style={[styles.providerText, { color: selected ? colors.brandDark : palette.textSecondary }]}>{paymentProviderLabels[option]}</Text>
+                <View style={[styles.providerIcon, { backgroundColor: withAlpha(tone, 0.12) }]}><ProviderIcon color={tone} size={19} /></View>
+                <Text style={[styles.providerText, { color: palette.text }]}>{paymentProviderLabels[option]}</Text>
+                <View style={[styles.radio, { borderColor: selected ? colors.brand : palette.muted }]}>{selected ? <View style={styles.radioSelected} /> : null}</View>
               </Pressable>
             );
           })}
         </View>
 
+        {provider === 'ecobank' ? (
+          <Text style={[styles.hint, { color: palette.textSecondary }]}>{locale === 'fr' ? 'Ecobank Pay traite le paiement lors de la confirmation. Saisissez le numéro associé à votre compte.' : locale === 'en' ? 'Ecobank Pay processes the charge when you confirm. Enter the phone number linked to your account.' : 'Ecobank Pay procesa el cobro al confirmar. Introduce el número asociado a tu cuenta.'}</Text>
+        ) : null}
         {providerRequiresPhone(provider) ? (
           <TextInput
             accessibilityLabel={copy.phoneLabel}
@@ -364,9 +371,12 @@ const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   payBlock: { gap: 10 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  providers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  provider: { minHeight: 44, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center' },
-  providerText: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  providers: { gap: 8 },
+  provider: { width: '100%', minHeight: 52, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
+  providerIcon: { width: 34, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  providerText: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },
+  radio: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  radioSelected: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brand },
   input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
   hint: { ...typography.body },
   consent: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -376,10 +386,10 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1, ...typography.body, fontFamily: fontFamily.semibold },
   list: { gap: 10 },
   orderWithProof: { gap: 8 },
-  order: { minHeight: 86, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
-  orderCopy: { flex: 1, minWidth: 0, gap: 4 },
+  order: { minHeight: 86, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, boxShadow: cardShadow },
+  orderCopy: { flexGrow: 1, flexBasis: 150, maxWidth: '100%', minWidth: 0, gap: 4 },
   orderActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  orderAction: { flexGrow: 1, flexBasis: 150 },
+  orderAction: { flexGrow: 1, flexBasis: 150, maxWidth: '100%', minWidth: 0 },
   amount: { ...textSize.lg, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
   provider_: { ...textSize.xs, fontFamily: fontFamily.semibold },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },

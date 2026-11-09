@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, type ScrollViewInstance, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Platform, Pressable, type ScrollViewInstance, Share, StyleSheet, Text, type TextStyle, View, useWindowDimensions } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import {
@@ -228,7 +228,7 @@ export function LegalPage({
                     {section.items.map((item) => (
                       <View key={item} style={styles.bulletRow}>
                         <View style={[styles.bullet, { backgroundColor: colors.brand }]} />
-                        <Text selectable style={[styles.bulletText, { color: palette.textSecondary }]}>{item}</Text>
+                        <Text selectable style={[styles.bulletText, Platform.OS === 'web' && styles.breakLongWordsWeb, { color: palette.textSecondary }]}>{item}</Text>
                       </View>
                     ))}
                   </View>
@@ -236,7 +236,7 @@ export function LegalPage({
                 {section.note ? (
                   <View style={[styles.note, { backgroundColor: `${colors.brand}0A`, borderColor: `${colors.brand}20` }]}>
                     <Info color={palette.brandIcon} size={18} />
-                    <Text selectable style={[styles.noteText, { color: palette.textSecondary }]}>{section.note}</Text>
+                    <Text selectable style={[styles.noteText, Platform.OS === 'web' && styles.breakLongWordsWeb, { color: palette.textSecondary }]}>{section.note}</Text>
                   </View>
                 ) : null}
               </View>
@@ -246,7 +246,7 @@ export function LegalPage({
           <View style={[styles.contactCard, { backgroundColor: `${colors.brand}0D`, borderColor: `${colors.brand}24` }]}>
             <View style={styles.contactCopy}>
               <Text style={[styles.contactTitle, { color: palette.text }]}>{contactTitle ?? copy.defaultContactTitle}</Text>
-              <Text style={[styles.contactText, { color: palette.textSecondary }]}>
+              <Text style={[styles.contactText, Platform.OS === 'web' && styles.breakLongWordsWeb, { color: palette.textSecondary }]}>
                 {contactDescription ?? copy.defaultContactBody}
               </Text>
             </View>
@@ -281,13 +281,13 @@ const styles = StyleSheet.create({
   contentsWide: { width: 280, flexShrink: 0 },
   contentsHeader: { padding: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
   contentsIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  contentsCopy: { flex: 1, gap: 2 },
+  contentsCopy: { flex: 1, minWidth: 0, gap: 2 },
   contentsTitle: { ...textSize.md, fontFamily: fontFamily.bold },
   contentsDetail: { fontFamily: fontFamily.regular, ...textSize.xs },
   contentsList: { gap: 1 },
   contentsLink: { minHeight: 44, borderRadius: radius.pill, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
   contentsNumber: { width: 23, ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
-  contentsLabel: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
+  contentsLabel: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },
   contentColumn: { flex: 1, minWidth: 0, gap: 20 },
   sections: { gap: 12 },
   section: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 20, gap: 14, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
@@ -300,13 +300,14 @@ const styles = StyleSheet.create({
   bulletList: { gap: 10 },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 10, flexShrink: 0 },
-  bulletText: { fontFamily: fontFamily.regular, flex: 1, ...textSize.md },
+  bulletText: { fontFamily: fontFamily.regular, flex: 1, minWidth: 0, ...textSize.md },
   note: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm, padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  noteText: { fontFamily: fontFamily.regular, flex: 1, ...textSize.sm },
+  noteText: { fontFamily: fontFamily.regular, flex: 1, minWidth: 0, ...textSize.sm },
   contactCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 20, gap: 16 },
-  contactCopy: { gap: 5 },
+  contactCopy: { minWidth: 0, gap: 5 },
   contactTitle: { ...textSize.xl, fontFamily: fontFamily.bold },
-  contactText: { fontFamily: fontFamily.regular, maxWidth: 640, ...textSize.sm },
+  contactText: { minWidth: 0, maxWidth: '100%', fontFamily: fontFamily.regular, ...textSize.sm },
+  breakLongWordsWeb: { wordBreak: 'break-word' } as TextStyle,
   contactActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   contactButton: { flexGrow: 1, minWidth: 220 },
   footer: { fontFamily: fontFamily.regular, textAlign: 'center', ...textSize.xs, paddingHorizontal: 12, paddingVertical: 8 },

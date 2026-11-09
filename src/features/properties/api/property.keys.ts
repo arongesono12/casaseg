@@ -3,6 +3,7 @@ import type { PropertyFilters } from '@/features/properties/schemas/property-fil
 export const propertyKeys = {
   all: ['properties'] as const,
   lists: () => [...propertyKeys.all, 'list'] as const,
+  categories: () => [...propertyKeys.all, 'categories'] as const,
   list: (filters: PropertyFilters) => [...propertyKeys.lists(), filters] as const,
   promoted: () => [...propertyKeys.all, 'promoted'] as const,
   map: (filters: PropertyFilters) => [...propertyKeys.all, 'map', filters] as const,

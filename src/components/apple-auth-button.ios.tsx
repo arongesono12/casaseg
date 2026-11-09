@@ -1,27 +1,15 @@
 import { requireOptionalNativeModule } from 'expo';
-import * as AppleAuthentication from 'expo-apple-authentication';
-import { View } from 'react-native';
-import type { AppleAuthButtonProps } from './apple-auth-button';
+import { AppleAuthButtonBase, type AppleAuthButtonProps } from './apple-auth-button-base';
 
-// En Expo Go o en un build sin el módulo nativo, montar el botón nativo lanza
-// "Unable to get the view config". Con el módulo ausente no se pinta nada.
+// El acceso con Apple en iOS usa el flujo nativo, que necesita este módulo. En un
+// build sin él, el botón no sirve, así que no se pinta.
 const isAppleAuthNativeAvailable = requireOptionalNativeModule('ExpoAppleAuthentication') != null;
 
-export function AppleAuthButton({ colorScheme, disabled, label, onPress }: AppleAuthButtonProps) {
+/**
+ * En iOS se usa el mismo botón que el de Google en lugar del nativo de Apple:
+ * el nativo siempre dice «Sign in with Apple», es negro y no admite bordes de píldora.
+ */
+export function AppleAuthButton(props: AppleAuthButtonProps) {
   if (!isAppleAuthNativeAvailable) return null;
-
-  return (
-    <View pointerEvents={disabled ? 'none' : 'auto'} style={{ opacity: disabled ? 0.55 : 1 }}>
-      <AppleAuthentication.AppleAuthenticationButton
-        accessibilityLabel={label}
-        buttonStyle={colorScheme === 'dark'
-          ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-          : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-        buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-        cornerRadius={10}
-        onPress={onPress}
-        style={{ height: 52, width: '100%' }}
-      />
-    </View>
-  );
+  return <AppleAuthButtonBase {...props} />;
 }

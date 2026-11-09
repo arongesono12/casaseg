@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
     ActivityIndicator,
@@ -123,7 +123,7 @@ export default function PropertyDetailScreen() {
     id: string;
     conversationId?: string;
   }>();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { palette, resolvedMode } = useAppTheme();
   const { t, locale } = useI18n();
@@ -142,6 +142,7 @@ export default function PropertyDetailScreen() {
     void trackPropertyView({ propertyId: id, ownerId: propertyOwnerId, viewerId: profileId });
   }, [id, profileId, propertyOwnerId]);
   const wide = width >= 900;
+  const stackTrust = width < 360 || fontScale >= 1.5;
   const [galleryVisible, setGalleryVisible] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [ratingOpen, setRatingOpen] = useState(false);
@@ -224,6 +225,11 @@ export default function PropertyDetailScreen() {
       ? t("loginToContact")
       : copy.contactHost;
 
+  const openPropertyChat = (intent?: 'visit') => router.push({
+    pathname: "/chat/[conversationId]",
+    params: { conversationId: conversationId ?? `property-${property.id}`, ...(intent ? { intent } : {}) },
+  });
+
   const requestVisit = () => {
     if (!isAuthenticated) {
       router.push("/(auth)/login");
@@ -235,10 +241,7 @@ export default function PropertyDetailScreen() {
     } else if (property.isOccupied) {
       if (!isFavorite) toggleFavorite();
     } else {
-      router.push({
-        pathname: "/visit/[propertyId]",
-        params: { propertyId: property.id },
-      } as unknown as Href);
+      openPropertyChat('visit');
     }
   };
 
@@ -249,11 +252,7 @@ export default function PropertyDetailScreen() {
         pathname: "/owner/property/[id]",
         params: { id: property.id },
       });
-    else
-      router.push({
-        pathname: "/chat/[conversationId]",
-        params: { conversationId: conversationId ?? `property-${property.id}` },
-      });
+    else openPropertyChat();
   };
 
   const toggleFavorite = () => {
@@ -448,8 +447,8 @@ export default function PropertyDetailScreen() {
                 {!wide && reservationCard}
 
                 {/* Bloque de confianza del rediseño B: verificación, valoración y reseñas. */}
-                <View style={[styles.trustSummary, { borderColor: palette.border }]}>
-                  <View style={[styles.trustCell, styles.trustCellWide]}>
+                <View style={[styles.trustSummary, stackTrust && styles.trustSummaryStacked, { borderColor: palette.border }]}>
+                  <View style={[styles.trustCell, styles.trustCellWide, stackTrust && styles.trustCellStacked]}>
                     {verified ? (
                       <CasasegLogo width={26} />
                     ) : (
@@ -461,13 +460,13 @@ export default function PropertyDetailScreen() {
                         : t(property.legalStatus === "pending" ? "legalPending" : "legalRestricted")}
                     </Text>
                   </View>
-                  <View style={[styles.trustDivider, { backgroundColor: palette.border }]} />
+                  <View style={[styles.trustDivider, stackTrust && styles.trustDividerStacked, { backgroundColor: palette.border }]} />
                   {/* Tocar la estrella abre el formulario de valoración, como en la web. */}
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={ratingText.openRating}
                     onPress={() => setRatingOpen(true)}
-                    style={({ pressed }) => [styles.trustCell, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.trustCell, stackTrust && styles.trustCellStacked, pressed && styles.pressed]}
                   >
                     <Text style={[styles.trustValue, { color: palette.text }]}>
                       {property.reviewCount > 0 ? property.rating.toFixed(1) : ratingText.newListing}
@@ -483,12 +482,12 @@ export default function PropertyDetailScreen() {
                       ))}
                     </View>
                   </Pressable>
-                  <View style={[styles.trustDivider, { backgroundColor: palette.border }]} />
+                  <View style={[styles.trustDivider, stackTrust && styles.trustDividerStacked, { backgroundColor: palette.border }]} />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={ratingText.openRating}
                     onPress={() => setRatingOpen(true)}
-                    style={({ pressed }) => [styles.trustCell, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.trustCell, stackTrust && styles.trustCellStacked, pressed && styles.pressed]}
                   >
                     <Text style={[styles.trustValue, { color: palette.text }]}>
                       {property.reviewCount}
@@ -816,9 +815,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  trustSummaryStacked: { flexDirection: "column", alignItems: "stretch" },
   trustCell: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 4 },
   trustCellWide: { flex: 1.4 },
+  trustCellStacked: { flex: 0, minHeight: 56, flexDirection: "row", justifyContent: "center", gap: 8, paddingVertical: 8 },
   trustDivider: { width: StyleSheet.hairlineWidth, height: 38 },
+  trustDividerStacked: { width: "100%", height: StyleSheet.hairlineWidth },
   trustLabel: { ...textSize.sm, fontFamily: fontFamily.semibold, textAlign: "center" },
   trustValue: { ...textSize.lg, fontFamily: fontFamily.bold, fontVariant: ["tabular-nums"] },
   trustLink: { fontFamily: fontFamily.regular, ...textSize.xs, textDecorationLine: "underline" },

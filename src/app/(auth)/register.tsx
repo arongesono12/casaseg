@@ -36,8 +36,9 @@ export default function RegisterScreen() {
   const consentLabel = `${consent.beforeTerms}${t('termsAndConditions')}${consent.beforePrivacy}${consent.privacy}.`;
   const [submitError, setSubmitError] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const { height, width } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
   const compact = height < 760 || width < 380;
+  const stackedRoles = width < 360 || fontScale >= 1.5;
   const { control, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: '', email: emailInicial ?? '', phone: '', password: '', role: 'client', acceptedTerms: false },
@@ -85,7 +86,7 @@ export default function RegisterScreen() {
               control={control}
               name="role"
               render={({ field }) => (
-                <View accessibilityRole="radiogroup" style={styles.roles}>
+                <View accessibilityRole="radiogroup" style={[styles.roles, stackedRoles && styles.rolesStacked]}>
                   <RoleCard
                     description={t('clientRoleDescription')}
                     label={t('client')}
@@ -283,10 +284,11 @@ const styles = StyleSheet.create({
   roleSection: { gap: 6 },
   sectionTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   roles: { flexDirection: 'row', gap: 9 },
+  rolesStacked: { flexDirection: 'column' },
   role: { flex: 1, minWidth: 0, minHeight: 72, borderWidth: 1.5, borderRadius: radius.xl, paddingHorizontal: 12, paddingVertical: 8 },
   roleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   roleCheck: { width: 18, height: 18, borderWidth: 1.5, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  roleTitle: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
+  roleTitle: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },
   roleDescription: { fontFamily: fontFamily.regular, marginTop: 3, ...textSize.xs },
   formFields: { gap: 10 },
   eyeButton: { width: touchTarget, height: touchTarget, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

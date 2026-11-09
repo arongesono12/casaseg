@@ -3,17 +3,26 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { brand, darkPalette, lightPalette, actionGradient, heroGradient, colors } from '../../src/constants/brand';
+import { controlHeight, radius, screenGutter } from '../../src/constants/mobile-scale';
 import { contrastRatio, mixHex } from '../../src/lib/color-contrast';
 
 // WCAG 2.1 AA: 4.5:1 para texto normal, 3:1 para iconos y elementos gráficos.
 const TEXT = 4.5;
 const GRAPHIC = 3;
 
-describe('paleta derivada del logo', () => {
-  test('los colores de marca salen del logo', () => {
+describe('sistema visual premium', () => {
+  test('la interfaz usa los valores aprobados y el logo conserva sus activos', () => {
     expect(brand.logo.deep).toBe('#1D66A3');
     expect(brand.logo.sky).toBe('#36A9E1');
-    expect(colors.brand).toBe(brand.logo.deep);
+    expect(colors.brand).toBe('#1769AA');
+    expect(colors.brandDark).toBe('#102D4A');
+    expect(colors.background).toBe('#F7F9FC');
+    expect(colors.surface).toBe('#FFFFFF');
+    expect(radius.lg).toBe(18);
+    expect(radius.xl).toBe(20);
+    expect(controlHeight.md).toBe(52);
+    expect(controlHeight.lg).toBe(56);
+    expect(screenGutter.regular).toBe(20);
   });
 
   test('texto legible sobre los fondos claros', () => {
@@ -85,7 +94,7 @@ function sourceFiles(dir: string): string[] {
 describe('control de colores', () => {
   test('ninguna pantalla usa colores retirados de la marca', () => {
     const offenders: string[] = [];
-    for (const file of sourceFiles(join(import.meta.dir, '../../src'))) {
+    for (const file of sourceFiles(join(process.cwd(), 'src'))) {
       const source = readFileSync(file, 'utf8');
       const upper = source.toUpperCase();
       const compact = source.replace(/\s+/g, '');

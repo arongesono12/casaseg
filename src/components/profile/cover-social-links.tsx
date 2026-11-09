@@ -19,14 +19,14 @@ const icons: Record<SocialNetworkKey, AppIcon> = {
   website: SocialWebsite,
 };
 
-/** Floats over either the signed-in user's cover or a visible public profile. */
-export function CoverSocialLinks({ links }: { links?: Record<string, unknown> | null }) {
+/** En el perfil propio fluye con el contenido; en el público se superpone a la portada. */
+export function CoverSocialLinks({ links, inline = false }: { links?: Record<string, unknown> | null; inline?: boolean }) {
   const text = useCopy(copy);
   const visibleLinks = getVisibleSocialLinks(links);
   if (!visibleLinks.length) return null;
 
   return (
-    <View style={styles.links}>
+    <View style={[styles.links, inline ? styles.linksInline : styles.linksOverlay]}>
       {visibleLinks.map(({ key, label, url }) => {
         const Icon = icons[key];
         return (
@@ -51,7 +51,9 @@ export function CoverSocialLinks({ links }: { links?: Record<string, unknown> | 
 }
 
 const styles = StyleSheet.create({
-  links: { position: 'absolute', right: 12, bottom: 10, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6, maxWidth: '80%' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  linksOverlay: { position: 'absolute', right: 12, bottom: 10, justifyContent: 'flex-end', maxWidth: '80%' },
+  linksInline: { maxWidth: '100%', justifyContent: 'flex-start', marginTop: 8 },
   link: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.52)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   pressed: { opacity: 0.72 },
 });
