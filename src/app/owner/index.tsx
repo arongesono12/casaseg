@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusBarScrim } from '@/components/status-bar-scrim';
@@ -107,9 +107,9 @@ export default function OwnerHome() {
   ];
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
+    <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
       <LinearGradient colors={resolvedMode === 'dark' ? [brand.dark.background, brand.dark.surface] : premiumScreenGradient} locations={resolvedMode === 'dark' ? [0, 1] : [0, 0.5, 1]} style={StyleSheet.absoluteFill} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 12, paddingBottom: insets.bottom + 40 }]}>
         <View style={styles.page}>
           <LargeTitle
             title={firstName ? t('greeting', { name: firstName }) : t('ownerPanel')}
@@ -222,7 +222,7 @@ export default function OwnerHome() {
           </View>
         </View>
       </ScrollView>
-      <StatusBarScrim />
+      {Platform.OS !== 'ios' ? <StatusBarScrim /> : null}
     </SafeAreaView>
   );
 }
@@ -244,7 +244,7 @@ function ManageRow({ link, palette, first }: { link: ManageLink; palette: AppPal
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { gap: spacing.lg },
-  page: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: spacing.xxl, gap: spacing.lg },
+  page: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: spacing.lg, gap: spacing.lg },
   group: { gap: 10 },
   statsGrid: { flexDirection: 'row', gap: 8 },
   statCard: { flex: 1, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 12, gap: 3 },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   segment: { maxWidth: '100%', minHeight: controlHeight.sm, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center' },
   segmentText: { ...textSize.sm, fontFamily: fontFamily.semibold, flexShrink: 1, textAlign: 'center' },
   cards: { gap: 12 },
-  requestCard: { width: 230, minHeight: 108, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, gap: 6, overflow: 'hidden', boxShadow: cardShadow },
+  requestCard: { width: 230, minHeight: 88, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, gap: 6, overflow: 'hidden', boxShadow: cardShadow },
   emptyCard: { justifyContent: 'center', boxShadow: 'none', borderStyle: 'dashed', borderWidth: 1 },
   requestKind: { ...textSize.sm, fontFamily: fontFamily.semibold },
   requestTitle: { ...textSize.lg, fontFamily: fontFamily.bold },

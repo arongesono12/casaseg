@@ -1,3 +1,4 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -54,7 +55,9 @@ export function FondosEgWalletCard({ profileId, audience = 'payer' }: { profileI
   const link = useMutation({
     mutationFn: linkWallet,
     onSuccess: (outcome) => {
-      setNotice(outcomeNotice(outcome, copy));
+      const next = outcomeNotice(outcome, copy);
+      if (next?.tone === colors.success) { showSuccessToast(next.text); setNotice(null); }
+      else setNotice(next);
       // Aunque se cierre el navegador, la función pudo completar el vínculo.
       void refreshBalance();
     },

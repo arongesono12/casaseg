@@ -146,12 +146,12 @@ export function PhoneNumberField({ label, error, initialValue = '', onChange, on
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 7 },
+  group: { gap: 5 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  inputRow: { minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
-  countryButton: { minHeight: 52, minWidth: 102, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRightWidth: 1 },
+  inputRow: { minHeight: controlHeight.md, borderWidth: 1, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
+  countryButton: { minHeight: controlHeight.md, minWidth: 88, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRightWidth: 1 },
   callingCode: { fontFamily: fontFamily.semibold, ...textSize.md },
-  numberInput: { flex: 1, minWidth: 0, minHeight: 52, paddingHorizontal: 16, fontFamily: fontFamily.regular, fontSize: textSize.md.fontSize },
+  numberInput: { flex: 1, minWidth: 0, minHeight: controlHeight.md, paddingHorizontal: 12, fontFamily: fontFamily.regular, fontSize: textSize.input.fontSize },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
   modalLayout: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,23,42,0.42)' },
   panel: { width: '92%', maxWidth: 440, borderRadius: radius.lg, overflow: 'hidden', paddingBottom: 8 },
@@ -159,11 +159,11 @@ const styles = StyleSheet.create({
   panelTitle: { minWidth: 0, flexShrink: 1, fontFamily: fontFamily.bold, ...textSize.lg },
   closeButton: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   searchRow: { minHeight: 48, marginHorizontal: 14, marginBottom: 8, paddingHorizontal: 12, borderWidth: 1, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  searchInput: { flex: 1, minWidth: 0, minHeight: controlHeight.md, fontFamily: fontFamily.regular, fontSize: textSize.md.fontSize },
+  searchInput: { flex: 1, minWidth: 0, minHeight: controlHeight.md, fontFamily: fontFamily.regular, fontSize: textSize.input.fontSize },
   list: { flexGrow: 0 },
   countryRow: { minHeight: touchTarget, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   countryName: { flex: 1, fontFamily: fontFamily.regular, ...textSize.sm },
   rowCode: { fontFamily: fontFamily.semibold, ...textSize.sm },
-  empty: { padding: 24, textAlign: 'center', fontFamily: fontFamily.regular, ...textSize.sm },
+  empty: { padding: 14, textAlign: 'center', fontFamily: fontFamily.regular, ...textSize.sm },
   pressed: { opacity: 0.72 },
 });

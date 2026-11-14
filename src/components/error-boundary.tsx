@@ -65,7 +65,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 20, gap: 20 },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 14, gap: 16 },
   details: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 16, gap: 6 },
   detailsTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   detailsBody: { ...textSize.sm, fontFamily: 'monospace' },

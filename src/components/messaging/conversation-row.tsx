@@ -5,15 +5,14 @@ import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { Archive, ArchiveRestore, Building2, Trash2, type AppIcon } from '@/components/ui/icons';
-import { StatusPill } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
-import { colors, fontFamily, radius, textSize, typography, type AppPalette } from '@/constants/theme';
+import { fontFamily, radius, textSize, withAlpha, type AppPalette } from '@/constants/theme';
 import type { Conversation } from '@/features/messaging/messaging.api';
-import { onBrandRipple, pressRipple, rippleClip, usesRipple } from '@/lib/press-feedback';
+import { pressRipple, rippleClip, usesRipple } from '@/lib/press-feedback';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
-import { formatDate, formatTime } from '@/utils/formatters';
+import { formatTime } from '@/utils/formatters';
 
-const ACTION_WIDTH = 80;
+const ACTION_WIDTH = 48;
 const REVEAL_THRESHOLD = 48;
 const SWIPE_FRICTION = 1.5;
 
@@ -26,12 +25,12 @@ const rowCopy = defineCopy({
 function formatConversationTime(value: string, locale: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toDateString() === new Date().toDateString() ? formatTime(date, locale) : formatDate(date, locale);
+  return date.toDateString() === new Date().toDateString() ? formatTime(date, locale) : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() ? { year: '2-digit' as const } : {}) }).format(date);
 }
 
-type SwipeActionProps = { icon: AppIcon; label: string; accessibilityLabel: string; color: string; progress: SharedValue<number>; isReachable: boolean; onPress: () => void };
+type SwipeActionProps = { icon: AppIcon; accessibilityLabel: string; color: string; progress: SharedValue<number>; isReachable: boolean; onPress: () => void };
 
-function SwipeAction({ icon: Icon, label, accessibilityLabel, color, progress, isReachable, onPress }: SwipeActionProps) {
+function SwipeAction({ icon: Icon, accessibilityLabel, color, progress, isReachable, onPress }: SwipeActionProps) {
   // El icono acompaña al dedo: aparece a medida que se descubre la acción.
   const revealStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 1], [0.3, 1], Extrapolation.CLAMP),
@@ -42,13 +41,12 @@ function SwipeAction({ icon: Icon, label, accessibilityLabel, color, progress, i
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       tabIndex={isReachable ? 0 : -1}
-      android_ripple={onBrandRipple}
+      android_ripple={pressRipple}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, rippleClip, { backgroundColor: color }, pressed && !usesRipple && styles.actionPressed]}
+      style={({ pressed }) => [styles.action, rippleClip, { backgroundColor: withAlpha(color, 0.12) }, pressed && !usesRipple && styles.actionPressed]}
     >
       <Animated.View style={[styles.actionContent, revealStyle]}>
-        <Icon color={colors.onBrand} size={24} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.actionLabel}>{label}</Text>
+        <Icon color={color} size={18} />
       </Animated.View>
     </Pressable>
   );
@@ -107,11 +105,19 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
       }}
       renderRightActions={(progress) => (
         <View aria-hidden={!actionsOpen} style={styles.actions}>
-          <SwipeAction icon={isArchived ? ArchiveRestore : Archive} label={archiveLabel} accessibilityLabel={archiveLabel} color={colors.brand} progress={progress} isReachable={actionsOpen} onPress={toggleArchive} />
-          <SwipeAction icon={Trash2} label={copy.delete} accessibilityLabel={t('deleteChat')} color={colors.errorDark} progress={progress} isReachable={actionsOpen} onPress={requestDelete} />
+          <SwipeAction icon={isArchived ? ArchiveRestore : Archive} accessibilityLabel={archiveLabel} color={palette.brandIcon} progress={progress} isReachable={actionsOpen} onPress={toggleArchive} />
+          <SwipeAction icon={Trash2} accessibilityLabel={t('deleteChat')} color={palette.errorText} progress={progress} isReachable={actionsOpen} onPress={requestDelete} />
         </View>
       )}
     >
+      <View style={[styles.row, { backgroundColor: palette.background }]}>
+        <View style={[styles.rowContent, { borderColor: palette.border }]}>
+          <UserAvatar
+            name={conversation.title}
+            uri={conversation.avatar}
+            size={36}
+            onPress={partnerId ? () => router.push({ pathname: '/users/[id]', params: { id: partnerId } }) : undefined}
+          />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('openConversationWith', { title: conversation.title })}
@@ -125,19 +131,15 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
         delayLongPress={350}
         onLongPress={() => { if (!rowEngaged.current) requestDelete(); }}
         onPress={() => { if (!rowEngaged.current) openConversation(); }}
-        style={({ pressed }) => [styles.row, rippleClip, { backgroundColor: pressed && !usesRipple ? palette.subtle : palette.background }]}
+        style={({ pressed }) => [styles.copy, rippleClip, { backgroundColor: pressed && !usesRipple ? palette.subtle : palette.background }]}
       >
-        <View style={[styles.rowContent, { borderColor: palette.border }]}>
-          <UserAvatar
-            name={conversation.title}
-            uri={conversation.avatar}
-            size={48}
-            onPress={partnerId ? () => router.push({ pathname: '/users/[id]', params: { id: partnerId } }) : undefined}
-          />
-          <View style={styles.copy}>
             <View style={styles.nameRow}>
-              <Text numberOfLines={1} style={[styles.name, { color: palette.text }]}>{conversation.title}</Text>
+              <Text numberOfLines={1} style={[styles.name, { color: palette.text }, unread && styles.nameUnread]}>{conversation.title}</Text>
               {time ? <Text style={[styles.time, { color: unread ? palette.brandText : palette.muted }]}>{time}</Text> : null}
+            </View>
+            <View style={styles.previewRow}>
+              <Text numberOfLines={1} style={[styles.preview, { color: unread ? palette.text : palette.textSecondary }, unread && styles.previewUnread]}>{conversation.lastMessage || t('firstMessage')}</Text>
+              {unread ? <Text accessibilityLabel={String(conversation.unreadCount)} style={[styles.unreadCount, { backgroundColor: palette.brandIcon, color: palette.surface }]}>{conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}</Text> : null}
             </View>
             {conversation.propertyTitle ? (
               <View style={styles.propertyRow}>
@@ -145,32 +147,29 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
                 <Text numberOfLines={1} style={[styles.property, { color: palette.textSecondary }]}>{conversation.propertyTitle}</Text>
               </View>
             ) : null}
-            <View style={styles.previewRow}>
-              <Text numberOfLines={1} style={[styles.preview, { color: unread ? palette.text : palette.textSecondary }, unread && styles.previewUnread]}>{conversation.lastMessage || t('firstMessage')}</Text>
-              {unread ? <StatusPill label={String(conversation.unreadCount)} tone={colors.brand} /> : null}
-            </View>
-          </View>
+          </Pressable>
         </View>
-      </Pressable>
+      </View>
     </ReanimatedSwipeable>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: 20 },
-  rowContent: { minHeight: 78, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  copy: { flex: 1, minWidth: 0, gap: 5 },
+  row: { paddingHorizontal: 16 },
+  rowContent: { minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  copy: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, ...textSize.md, fontFamily: fontFamily.bold },
-  time: { ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  name: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
+  nameUnread: { fontFamily: fontFamily.bold },
+  unreadCount: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: 10, textAlign: 'center', ...textSize.xs, lineHeight: 20, fontFamily: fontFamily.semibold },
+  time: { maxWidth: '40%', ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
   propertyRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   property: { flex: 1, ...textSize.xs, fontFamily: fontFamily.semibold },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   preview: { fontFamily: fontFamily.regular, flex: 1, ...textSize.sm },
-  previewUnread: { fontFamily: fontFamily.bold },
-  actions: { flexDirection: 'row', alignItems: 'stretch', gap: 6, paddingVertical: 8, paddingLeft: 6, paddingRight: 12 },
-  action: { width: ACTION_WIDTH, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  previewUnread: { fontFamily: fontFamily.semibold },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingLeft: 6, paddingRight: 12 },
+  action: { width: ACTION_WIDTH, height: 44, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   actionPressed: { opacity: 0.8 },
   actionContent: { alignItems: 'center', gap: 6, paddingHorizontal: 4 },
-  actionLabel: { ...typography.caption, color: colors.onBrand, textAlign: 'center' },
 });

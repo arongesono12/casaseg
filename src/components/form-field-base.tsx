@@ -51,14 +51,14 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 7 },
+  group: { gap: 5 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
   inputContainer: { position: 'relative' },
-  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 26, fontSize: textSize.md.fontSize },
-  androidInput: { paddingLeft: 32, paddingRight: 26, textAlignVertical: 'center' },
-  multiline: { minHeight: 112, borderRadius: radius.xl, paddingTop: 12, textAlignVertical: 'top' },
-  inputWithAccessory: { paddingRight: 58 },
-  rightAccessory: { position: 'absolute', right: 3, top: 3, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.md, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.input.fontSize },
+  androidInput: { paddingLeft: 12, paddingRight: 12, textAlignVertical: 'center' },
+  multiline: { minHeight: 88, borderRadius: radius.md, paddingTop: 12, textAlignVertical: 'top' },
+  inputWithAccessory: { paddingRight: 48 },
+  rightAccessory: { position: 'absolute', right: 0, top: 0, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
   focused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.30)}` },
 });

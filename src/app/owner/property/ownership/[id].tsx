@@ -1,3 +1,4 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -74,6 +75,7 @@ function OwnershipForm({ property }: { property: Property }) {
       documents: kinds.map((kind) => ({ kind, file: files[kind]!, issuedOn: kind === 'registry_certificate' ? parseDisplayDate(issuedOn) : undefined })),
     }),
     onSuccess: async () => {
+      showSuccessToast(copy.sent);
       setFiles({});
       setIssuedOn('');
       await Promise.all([client.invalidateQueries({ queryKey: ['property-ownership'] }), client.invalidateQueries({ queryKey: propertyKeys.all })]);
@@ -110,7 +112,6 @@ function OwnershipForm({ property }: { property: Property }) {
         {latest?.status === 'rejected' ? <RejectionDetails verification={latest} /> : null}
       </View>
 
-      {submit.isSuccess ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.success }]}>{copy.sent}</Text> : null}
 
       {summary.canSubmit && !submit.isSuccess ? (
         <View style={styles.group}>
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
   document: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: 12, gap: 10 },
   documentHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   documentCopy: { flex: 1, minWidth: 0, gap: 3 },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, fontSize: textSize.input.fontSize, fontFamily: fontFamily.regular },
   errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   errorText: { flex: 1 },
 });

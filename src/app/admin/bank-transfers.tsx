@@ -6,7 +6,7 @@ import { ReviewDecisionPanel } from '@/components/admin/review-decision-panel';
 import { RouteScreen } from '@/components/route-screen';
 import { ExternalLink, Inbox, Wallet } from '@/components/ui/icons';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
-import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
+import { cardShadow, fontFamily, radius, textSize } from '@/constants/theme';
 import type { AdminBankTransferProof, ReviewDecision } from '@/features/admin/admin-reviews';
 import { adminReviewKeys, fetchPendingBankTransferProofs, openBankTransferReceipt, reviewBankTransferProof } from '@/features/admin/admin-reviews.api';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';

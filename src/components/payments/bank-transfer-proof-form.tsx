@@ -1,3 +1,4 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocumentPickerResult } from 'expo-document-picker';
 import { useState } from 'react';
@@ -37,7 +38,7 @@ export function BankTransferProofForm({ order, tenantId }: { order: PaymentOrder
       if (!receipt) throw new Error(copy.pick);
       return submitBankTransferProof({ order, tenantId, file: receipt, senderName, bankReference, transferredAt: new Date() });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
+    onSuccess: () => { showSuccessToast(copy.sent); return queryClient.invalidateQueries({ queryKey: paymentKeys.all }); },
   });
 
   const pick = async () => {
@@ -58,7 +59,7 @@ export function BankTransferProofForm({ order, tenantId }: { order: PaymentOrder
     <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
   );
 
-  if (submit.isSuccess) return <Text style={[styles.body, { color: palette.textSecondary }]}>{copy.sent}</Text>;
+  if (submit.isSuccess) return null;
 
   const account = settings.data;
   return (
@@ -88,5 +89,5 @@ const styles = StyleSheet.create({
   title: { ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...typography.body },
   account: { gap: 4 },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, fontSize: textSize.input.fontSize },
 });

@@ -24,7 +24,7 @@ const CARD_GAP = spacing.md;
 /** Parte visible de la tarjeta siguiente: indica que se puede deslizar. */
 const NEXT_CARD_PEEK = 32;
 const MAX_CARD_WIDTH = 340;
-const CARD_MIN_HEIGHT = 168;
+const CARD_MIN_HEIGHT = 144;
 const AUTO_ADVANCE_MS = 5000;
 const PLACEHOLDER_CARDS = [0, 1];
 const SCRIM_COLORS = ['rgba(0,0,0,0)', 'rgba(0,0,0,0.78)'] as const;

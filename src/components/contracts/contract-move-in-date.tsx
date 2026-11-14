@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
   value: { ...textSize.xs, fontFamily: fontFamily.semibold },
   hint: { ...textSize.xs, fontFamily: fontFamily.regular },
-  input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
+  input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.input.fontSize, fontFamily: fontFamily.regular },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', gap: 8 },
   choice: { flex: 1, minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   choiceText: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.input.fontSize, fontFamily: fontFamily.regular },
   notes: { minHeight: 80, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: { flex: 1, minWidth: 150 },

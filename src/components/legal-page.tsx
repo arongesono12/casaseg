@@ -153,7 +153,7 @@ export function LegalPage({
   return (
     <RouteScreen scrollRef={scrollRef} title={title} description={description} maxWidth={1040} onContentOffset={(y) => { layoutOffsets.current.screen = y; }}>
       <View style={[styles.summary, { backgroundColor: `${colors.brand}0D`, borderColor: `${colors.brand}24` }]}>
-        <IconTile icon={ShieldCheck} size={52} />
+        <IconTile icon={ShieldCheck} size={32} />
         <View style={styles.summaryCopy}>
           <Text style={[styles.summaryTitle, { color: palette.text }]}>{copy.summaryTitle}</Text>
           <Text selectable style={[styles.summaryText, { color: palette.textSecondary }]}>
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   compactAction: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   compactActionLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
   documentLayout: { gap: 16 },
-  documentLayoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
+  documentLayoutWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
   contents: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 12, gap: 8, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
   contentsWide: { width: 280, flexShrink: 0 },
   contentsHeader: { padding: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -288,9 +288,9 @@ const styles = StyleSheet.create({
   contentsLink: { minHeight: 44, borderRadius: radius.pill, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
   contentsNumber: { width: 23, ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
   contentsLabel: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },
-  contentColumn: { flex: 1, minWidth: 0, gap: 20 },
+  contentColumn: { flex: 1, minWidth: 0, gap: 16 },
   sections: { gap: 12 },
-  section: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 20, gap: 14, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
+  section: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 14, gap: 14, boxShadow: '0 1px 2px rgba(0,0,0,0.05)' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   number: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   sectionHeadingCopy: { flex: 1, gap: 2 },
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   bulletText: { fontFamily: fontFamily.regular, flex: 1, minWidth: 0, ...textSize.md },
   note: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm, padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
   noteText: { fontFamily: fontFamily.regular, flex: 1, minWidth: 0, ...textSize.sm },
-  contactCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 20, gap: 16 },
+  contactCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, borderCurve: 'continuous', padding: 14, gap: 16 },
   contactCopy: { minWidth: 0, gap: 5 },
   contactTitle: { ...textSize.xl, fontFamily: fontFamily.bold },
   contactText: { minWidth: 0, maxWidth: '100%', fontFamily: fontFamily.regular, ...textSize.sm },

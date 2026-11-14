@@ -1,9 +1,10 @@
 import { Host, Switch } from '@expo/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { PremiumButton } from '@/components/ui/premium';
+import { Sun, Moon, Monitor } from '@/components/ui/icons';
+import { PremiumButton, type IconComponent } from '@/components/ui/premium';
 import { controlHeight, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
 import { ACCOUNT_DELETION_CONFIRMATION, isDeletionConfirmed, requestAccountDeletion } from '@/features/account/account-deletion.api';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -65,7 +66,7 @@ export function SettingsPanel() {
 
   return (
     <View style={styles.panel}>
-      <OptionGroup title={t('theme')} values={[['light', t('light')], ['dark', t('dark')], ['system', t('system')]]} selected={mode} onSelect={changeTheme} />
+      <OptionGroup icons={{ light: Sun, dark: Moon, system: Monitor }} title={t('theme')} values={[['light', t('light')], ['dark', t('dark')], ['system', t('system')]]} selected={mode} onSelect={changeTheme} />
       <OptionGroup title={t('language')} values={[['es', 'Español'], ['fr', 'Français'], ['en', 'English']]} selected={locale} onSelect={changeLocale} />
       {user && profileId ? (
         <PreferencesSection
@@ -174,37 +175,41 @@ function AccountDeletion({ onScheduled }: { onScheduled: () => Promise<void> }) 
   );
 }
 
-function OptionGroup({ title, values, selected, onSelect }: { title: string; values: string[][]; selected: string; onSelect: (value: string) => void }) {
+function OptionGroup({ title, values, selected, onSelect, icons }: { icons?: Record<string, IconComponent>; title: string; values: string[][]; selected: string; onSelect: (value: string) => void }) {
   const { palette } = useAppTheme();
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={styles.group}>
       <Text style={[styles.label, { color: palette.text }]}>{title}</Text>
       <View style={styles.options}>
-        {values.map(([value, label]) => (
+        {values.map(([value, label]) => {
+          const Icon = icons?.[value];
+          return (
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: selected === value }}
             key={value}
             onPress={() => onSelect(value)}
-            style={[styles.option, { borderColor: selected === value ? palette.brand : palette.border, backgroundColor: selected === value ? palette.subtle : palette.surface }]}
+            style={[styles.option, { minWidth: Math.min(240, 80 * fontScale), borderColor: selected === value ? palette.brand : palette.border, backgroundColor: selected === value ? palette.subtle : palette.surface }]}
           >
+            {Icon ? <Icon size={17} color={selected === value ? palette.brandIcon : palette.textSecondary} /> : null}
             <Text style={[styles.optionText, { color: palette.text }]}>{label}</Text>
           </Pressable>
-        ))}
+        ); })}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 24 },
+  panel: { gap: 16 },
   group: { gap: 10 },
   preferenceRow: { minHeight: controlHeight.lg, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  label: { ...textSize.lg, fontFamily: fontFamily.bold },
+  label: { ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...typography.body },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { maxWidth: '100%', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1 },
-  optionText: { flexShrink: 1, textAlign: 'center', fontFamily: fontFamily.bold },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  option: { flexGrow: 1, flexBasis: 80, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, borderRadius: radius.md, borderWidth: 1 },
+  optionText: { flexShrink: 1, textAlign: 'center', fontFamily: fontFamily.semibold, ...textSize.sm },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, fontSize: textSize.input.fontSize },
   error: { ...textSize.sm, fontFamily: fontFamily.semibold },
 });

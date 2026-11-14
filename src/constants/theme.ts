@@ -7,7 +7,7 @@ import { textSize } from './mobile-scale';
 export { actionGradient, brand, brandGlow, brandGradient, colors, darkPalette, exploreGradient, heroGradient, lightPalette, premiumScreenGradient, withAlpha } from './brand';
 export type { AppPalette } from './brand';
 
-export { cardShadow, controlHeight, radius, screenGutter, textSize, touchTarget } from './mobile-scale';
+export { cardShadow, controlHeight, radius, screenGutter, textSize, touchTarget, uiDensity } from './mobile-scale';
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
 

@@ -83,7 +83,7 @@ export function ReviewDecisionPanel({ approveLabel, confirmMessage, approveDisab
 
 const styles = StyleSheet.create({
   panel: { gap: 10 },
-  input: { minHeight: 80, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular, textAlignVertical: 'top' },
+  input: { minHeight: 80, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.input.fontSize, fontFamily: fontFamily.regular, textAlignVertical: 'top' },
   confirm: { gap: 10 },
   confirmText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

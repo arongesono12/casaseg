@@ -237,7 +237,7 @@ export default function Subscription() {
 }
 
 const styles = StyleSheet.create({
-  plan: { borderRadius: radius.hero, borderCurve: 'continuous', padding: 20, gap: 16, overflow: 'hidden', boxShadow: `0 18px 38px ${withAlpha(colors.brand, 0.22)}` },
+  plan: { borderRadius: radius.hero, borderCurve: 'continuous', padding: 14, gap: 16, overflow: 'hidden', boxShadow: `0 18px 38px ${withAlpha(colors.brand, 0.22)}` },
   planTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   crown: { width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' },
   planCopy: { gap: 6 },

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ModalSafeArea } from '@/components/modal-safe-area';
 
 import { Bell, CheckCircle2, Trash2, X } from '@/components/ui/icons';
 import { colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
@@ -20,26 +20,23 @@ const copy = defineCopy({
   en: { empty: 'No notifications yet.', error: 'We could not load your notifications.', retry: 'Try again', close: 'Close notifications', remove: 'Delete notification', deleteError: 'Could not delete the notification. Try again.' },
 });
 
-type NotificationDropdownProps = {
+type NotificationSheetProps = {
   userId: string;
   visible: boolean;
   onClose: () => void;
-  anchorRight: number;
 };
 
-export function NotificationDropdown({ userId, visible, onClose, anchorRight }: NotificationDropdownProps) {
+export function NotificationSheet({ userId, visible, onClose }: NotificationSheetProps) {
   const router = useRouter();
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const { palette } = useAppTheme();
   const { role } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const labels = useCopy(copy);
   const { markAllRead } = useNotifications();
   const client = useQueryClient();
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const queryKey = ['notifications', userId] as const;
-  const notifications = useQuery({ queryKey: [...queryKey, role], queryFn: () => fetchNotifications(userId, role), enabled: visible });
+  const queryKey = ['notifications', userId, role] as const;
+  const notifications = useQuery({ queryKey, queryFn: () => fetchNotifications(userId, role), enabled: visible });
   const markAll = useMutation({
     mutationFn: () => markNotificationsRead(userId, role),
     onSuccess: () => {
@@ -62,7 +59,6 @@ export function NotificationDropdown({ userId, visible, onClose, anchorRight }: 
   });
   const items = notifications.data ?? [];
   const hasUnread = items.some((item) => !item.read);
-  const top = insets.top + 68;
 
   const openNotification = (notification: AppNotification) => {
     if (!notification.read) markOne.mutate(notification.id);
@@ -73,10 +69,8 @@ export function NotificationDropdown({ userId, visible, onClose, anchorRight }: 
   };
 
   return (
-    <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
-      <View style={styles.overlay}>
-        <Pressable accessibilityLabel={labels.close} accessibilityRole="button" onPress={onClose} style={StyleSheet.absoluteFill} />
-        <View accessibilityViewIsModal style={[styles.panel, { backgroundColor: palette.surface, borderColor: palette.border, right: anchorRight, top, width: Math.min(360, width - 32), maxHeight: Math.max(160, height - top - insets.bottom - 12) }]}>
+    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} visible={visible}>
+      <ModalSafeArea backgroundColor={palette.surface}>
           <View style={[styles.heading, { borderBottomColor: palette.border }]}>
             <View style={styles.titleRow}>
               <Bell color={palette.brandIcon} size={20} />
@@ -108,7 +102,7 @@ export function NotificationDropdown({ userId, visible, onClose, anchorRight }: 
                         <Text numberOfLines={2} style={[styles.itemTitle, { color: palette.text }]}>{notification.title}</Text>
                         <Text numberOfLines={3} style={[styles.body, { color: palette.textSecondary }]}>{notification.body}</Text>
                         {notification.actorName ? <Text style={[styles.date, { color: palette.textSecondary }]}>Realizado por {notification.actorName} · {notification.actorRole ?? 'sistema'}</Text> : null}
-                        <Text style={[styles.date, { color: palette.textSecondary }]}>{formatDate(notification.createdAt)}</Text>
+                        <Text style={[styles.date, { color: palette.textSecondary }]}>{formatDate(notification.createdAt, locale)}</Text>
                       </View>
                     </Pressable>
                     <Pressable
@@ -123,28 +117,25 @@ export function NotificationDropdown({ userId, visible, onClose, anchorRight }: 
                     </Pressable>
                   </View>)}
                 </ScrollView>}
-        </View>
-      </View>
+      </ModalSafeArea>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1 },
-  panel: { position: 'absolute', borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, overflow: 'hidden', boxShadow: '0 12px 32px rgba(15,23,42,0.2)', elevation: 12 },
   heading: { minHeight: 58, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  title: { fontFamily: fontFamily.bold, ...textSize.md },
+  titleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  title: { flexShrink: 1, fontFamily: fontFamily.bold, ...textSize.md },
   closeButton: { width: controlHeight.sm, height: controlHeight.sm, alignItems: 'center', justifyContent: 'center' },
   markAll: { minHeight: controlHeight.sm, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 7, borderBottomWidth: StyleSheet.hairlineWidth },
   markAllText: { fontFamily: fontFamily.semibold, ...textSize.sm },
-  state: { minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 },
+  state: { flex: 1, minHeight: 128, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 14 },
   stateText: { fontFamily: fontFamily.regular, ...textSize.sm, textAlign: 'center' },
   retry: { fontFamily: fontFamily.semibold, ...textSize.sm },
-  scroll: { flexShrink: 1 },
+  scroll: { flex: 1 },
   list: { padding: 8, gap: 4 },
-  item: { minHeight: 80, borderRadius: radius.md, flexDirection: 'row', alignItems: 'flex-start' },
-  itemMain: { flex: 1, minHeight: 80, padding: 12, flexDirection: 'row', gap: 8 },
+  item: { minHeight: 64, borderRadius: radius.md, flexDirection: 'row', alignItems: 'flex-start' },
+  itemMain: { flex: 1, minHeight: 64, padding: 12, flexDirection: 'row', gap: 8 },
   deleteButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   deleteError: { paddingHorizontal: 16, paddingVertical: 8, fontFamily: fontFamily.regular, ...textSize.sm },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },

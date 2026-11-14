@@ -5,7 +5,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { StayReviewForm } from '@/components/contracts/stay-review-form';
 import { CheckCircle2, ExternalLink, FileText, Inbox, Lock } from '@/components/ui/icons';
-import { IconTile, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
+import { PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -101,9 +101,8 @@ export function ContractsPanel() {
           return (
             <View key={contract.id} style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
               <View style={styles.cardHeader}>
-                <IconTile icon={FileText} tone={status.tone} size={48} />
                 <View style={styles.copy}>
-                  <Text style={[styles.title, { color: palette.text }]}>{contract.propertyTitle}</Text>
+                  <View style={styles.titleRow}><FileText color={status.tone} size={18} /><Text style={[styles.title, { color: palette.text }]}>{contract.propertyTitle}</Text></View>
                   <View style={styles.badges}><StatusPill label={t('version', { count: String(contract.templateVersion) })} tone={colors.brand} /><StatusPill label={status.label} tone={status.tone} icon={status.icon} /></View>
                 </View>
               </View>
@@ -127,15 +126,16 @@ export function ContractsPanel() {
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 24 },
+  panel: { gap: 16 },
   list: { gap: 12 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, gap: 15, boxShadow: cardShadow },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, gap: 12, boxShadow: cardShadow },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 8 },
-  title: { ...textSize.md, fontFamily: fontFamily.bold },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.bold },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   signedAt: { ...textSize.xs, fontFamily: fontFamily.semibold },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  action: { flexGrow: 1, flexBasis: 190, maxWidth: '100%', minWidth: 0 },
+  action: { flexGrow: 1, flexBasis: 140, maxWidth: '100%', minWidth: 0 },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

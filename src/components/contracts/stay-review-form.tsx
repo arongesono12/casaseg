@@ -1,3 +1,4 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -30,10 +31,10 @@ export function StayReviewForm({ contractId, reviewQueryKey }: { contractId: str
   const [comment, setComment] = useState('');
   const submit = useMutation({
     mutationFn: () => createVerifiedPropertyReview({ contractId, rating, comment }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: reviewQueryKey }),
+    onSuccess: () => { showSuccessToast(copy.thanks); return queryClient.invalidateQueries({ queryKey: reviewQueryKey }); },
   });
 
-  if (submit.isSuccess) return <Text style={[styles.body, { color: palette.textSecondary }]}>{copy.thanks}</Text>;
+  if (submit.isSuccess) return null;
 
   return (
     <View style={[styles.card, { backgroundColor: palette.subtle }]}>
@@ -57,5 +58,5 @@ const styles = StyleSheet.create({
   title: { ...textSize.md, fontFamily: fontFamily.bold },
   stars: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   body: { ...typography.body },
-  input: { fontFamily: fontFamily.regular, minHeight: 80, borderRadius: radius.xl, borderWidth: 1, padding: 12, fontSize: textSize.md.fontSize, textAlignVertical: 'top' },
+  input: { fontFamily: fontFamily.regular, minHeight: 80, borderRadius: radius.xl, borderWidth: 1, padding: 12, fontSize: textSize.input.fontSize, textAlignVertical: 'top' },
 });

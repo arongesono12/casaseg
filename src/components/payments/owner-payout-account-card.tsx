@@ -119,5 +119,5 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 },
   title: { maxWidth: '100%', minWidth: 0, flexShrink: 1, ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...typography.body },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, fontSize: textSize.input.fontSize },
 });

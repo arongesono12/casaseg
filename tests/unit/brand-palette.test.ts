@@ -20,9 +20,9 @@ describe('sistema visual premium', () => {
     expect(colors.surface).toBe('#FFFFFF');
     expect(radius.lg).toBe(18);
     expect(radius.xl).toBe(20);
-    expect(controlHeight.md).toBe(52);
-    expect(controlHeight.lg).toBe(56);
-    expect(screenGutter.regular).toBe(20);
+    expect(controlHeight.md).toBe(44);
+    expect(controlHeight.lg).toBe(48);
+    expect(screenGutter.regular).toBe(16);
   });
 
   test('texto legible sobre los fondos claros', () => {

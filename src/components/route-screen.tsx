@@ -3,13 +3,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft } from '@/components/ui/icons';
 import { CircleButton, LargeTitle } from '@/components/ui/premium';
 import type { ReactNode, RefObject } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
+import { Platform, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
-import { brand, premiumScreenGradient, screenGutter } from '@/constants/theme';
+import { brand, premiumScreenGradient, screenGutter, uiDensity } from '@/constants/theme';
 
 type RouteScreenProps = {
   title: string;
@@ -35,8 +35,8 @@ type RouteScreenProps = {
 
 /**
  * Pantalla con scroll del rediseño B: botón circular de volver y título grande
- * sobre el fondo del tema, sin banda de degradado. El contenido pasa por detrás
- * de la barra de estado y el velo la mantiene legible.
+ * sobre el fondo del tema. En iOS el área segura queda fuera del scroll:
+ * el contenido no invade la barra de estado, que conserva su transparencia.
  */
 export function RouteScreen({ title, description, children, showBack = true, showHero = true, headerContent, maxWidth = 720, scrollRef, keyboardDismissMode, topContent, onContentOffset, bottomInsetHandled = false }: RouteScreenProps) {
   const router = useRouter();
@@ -48,7 +48,7 @@ export function RouteScreen({ title, description, children, showBack = true, sho
   const back = showBack ? <CircleButton label={t('back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/explore')}><ArrowLeft color={palette.text} size={21} /></CircleButton> : undefined;
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
+    <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
       <LinearGradient
         colors={resolvedMode === 'dark' ? [brand.dark.background, brand.dark.surface] : premiumScreenGradient}
         locations={resolvedMode === 'dark' ? [0, 1] : [0, 0.48, 1]}
@@ -58,7 +58,8 @@ export function RouteScreen({ title, description, children, showBack = true, sho
         ref={scrollRef}
         keyboardDismissMode={keyboardDismissMode}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.container, { paddingBottom: CONTENT_PADDING + (bottomInsetHandled ? 0 : insets.bottom) }, !topContent && { paddingTop: insets.top + 12 }]}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={[styles.container, { paddingBottom: CONTENT_PADDING + (bottomInsetHandled ? 0 : insets.bottom) }, !topContent && { paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 12 }]}
       >
         {topContent}
         <View style={[styles.content, { maxWidth }, compact && styles.contentCompact]}>
@@ -68,18 +69,18 @@ export function RouteScreen({ title, description, children, showBack = true, sho
           <View onLayout={onContentOffset ? (event) => onContentOffset(event.nativeEvent.layout.y) : undefined} style={styles.children}>{children}</View>
         </View>
       </ScrollView>
-      <StatusBarScrim />
+      {Platform.OS !== 'ios' ? <StatusBarScrim /> : null}
     </SafeAreaView>
   );
 }
 
-const CONTENT_PADDING = 24;
+const CONTENT_PADDING = 16;
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   container: { flexGrow: 1 },
-  content: { flexGrow: 1, width: '100%', alignSelf: 'center', paddingHorizontal: screenGutter.regular, paddingTop: 4, gap: 20 },
+  content: { flexGrow: 1, width: '100%', alignSelf: 'center', paddingHorizontal: screenGutter.regular, paddingTop: 4, gap: uiDensity.sectionGap },
   contentCompact: { paddingHorizontal: screenGutter.compact, gap: 16 },
-  children: { gap: 20 },
+  children: { gap: uiDensity.sectionGap },
   backOnly: { alignItems: 'flex-start' },
 });

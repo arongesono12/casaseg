@@ -7,10 +7,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ExploreMenu } from '@/components/explore-menu';
 import { FilterSheet, type FilterSheetHandle } from '@/components/filter-sheet';
-import { NotificationDropdown } from '@/components/notification-dropdown';
+import { NotificationSheet } from '@/components/notification-sheet';
 import { PromoCarousel } from '@/components/promotions/promo-carousel';
 import { PropertyCard } from '@/components/property/property-card';
-import { UserAvatar } from '@/components/user-avatar';
 import { Bell, FilterHorizontal, Home, Map, Menu, Search, Sparkles } from '@/components/ui/icons';
 import { PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { actionGradient, colors, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
@@ -19,26 +18,22 @@ import { propertyCategoryLabel } from '@/features/properties/property-categories
 import { fetchFavorites, usesPublicCatalog } from '@/features/properties/api/property.queries';
 import { useFavoriteMutation } from '@/features/properties/hooks/use-favorite-mutation';
 import { useProfileId } from '@/features/auth/use-profile-id';
-import { useCurrentProfile } from '@/features/auth/use-current-profile';
 import { fetchUserSettings } from '@/features/auth/user-settings';
 import { useFavoritesUserId } from '@/features/properties/hooks/use-favorites-user-id';
 import { useInfiniteProperties, usePropertyCategories } from '@/features/properties/hooks/use-properties';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, onBrandRipple, pressRipple, usesRipple } from '@/lib/press-feedback';
-import { responsiveGridColumns } from '@/lib/responsive-grid';
+import { PROPERTY_GRID, propertyGridLayout } from '@/lib/property-grid';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { useExplorerStore } from '@/stores/explorer-store';
 import type { Property } from '@/types';
 
-const MAX_CONTENT_WIDTH = 1180;
-const HEADER_GUTTER = 20;
-const LIST_PADDING = 20;
-const GRID_GAP = 16;
-// Ancho mínimo de tarjeta compacta; en tablet decide cuántas columnas caben (hasta 4).
-const MIN_CARD_WIDTH = 150;
-const MIN_GRID_COLUMNS = 2;
+const MAX_CONTENT_WIDTH = PROPERTY_GRID.maxWidth;
+const HEADER_GUTTER = 16;
+const LIST_PADDING = PROPERTY_GRID.gutter;
+const GRID_GAP = PROPERTY_GRID.gap;
 const headerCopy = defineCopy({
   es: { brand: 'CasasEG', search: 'Ciudad o zona', all: 'Todas', price: 'Precio', type: 'Tipo', more: 'Más', results: 'Viviendas disponibles', heading: 'Viviendas para ti' },
   fr: { brand: 'CasasEG', search: 'Ville ou quartier', all: 'Toutes', price: 'Prix', type: 'Type', more: 'Plus', results: 'Logements disponibles', heading: 'Logements pour vous' },
@@ -82,7 +77,6 @@ export default function ExploreScreen() {
   const sheetRef = useRef<FilterSheetHandle>(null);
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const currentProfile = useCurrentProfile();
   const profileId = useProfileId();
   const userSettings = useQuery({ queryKey: ['user-settings', profileId], queryFn: () => fetchUserSettings(profileId!), enabled: Boolean(profileId) });
   const { palette } = useAppTheme();
@@ -92,12 +86,10 @@ export default function ExploreScreen() {
   const narrowViewport = width < 420;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const displayName = currentProfile.data?.name ?? user?.name ?? '';
   // Dos viviendas por fila en teléfono; en tablet y web se adapta hasta cuatro columnas.
-  const columns = width < 600 ? 2 : Math.max(MIN_GRID_COLUMNS, responsiveGridColumns(width, MAX_CONTENT_WIDTH, LIST_PADDING, GRID_GAP, fontScale, 4, MIN_CARD_WIDTH));
+  const { columns, itemWidth } = propertyGridLayout(width, fontScale);
   const useCompactCards = columns > 1;
   // Ancho fijo por celda: con flex:1 una última fila de un solo elemento se estiraría a todo el ancho.
-  const itemWidth = Math.floor((Math.min(width, MAX_CONTENT_WIDTH) - LIST_PADDING * 2 - GRID_GAP * (columns - 1)) / columns);
   const filters = useExplorerStore((state) => state.filters);
   const showPromos = usesPublicCatalog(filters);
   const applyFilters = useExplorerStore((state) => state.applyFilters);
@@ -162,14 +154,14 @@ export default function ExploreScreen() {
         <View style={styles.headerContent}>
           <View style={styles.headerRow}>
             <View style={styles.identity}>
-              {user ? <UserAvatar name={displayName} uri={currentProfile.data?.avatar ?? user.avatar} size={44} accessibilityLabel={t('menu')} onPress={() => setIsMenuOpen(true)} /> : <Pressable
+              <Pressable
               accessibilityLabel={t('menu')}
               accessibilityRole="button"
               accessibilityState={{ expanded: isMenuOpen }}
               android_ripple={iconRipple(48)}
               onPress={() => setIsMenuOpen(true)}
               style={({ pressed }) => [styles.iconButton, { borderColor: palette.border }, pressed && !usesRipple && styles.pressed]}
-            ><Menu color={palette.brandIcon} size={21} /></Pressable>}
+            ><Menu color={palette.brandIcon} size={21} /></Pressable>
               <View style={styles.brandCopy}>
                 <Text numberOfLines={1} style={[styles.brandName, { color: palette.text }]}>{headerLabels.brand}</Text>
                 <Text numberOfLines={1} style={[styles.resultsLabel, { color: palette.textSecondary }]}>{headerLabels.results}</Text>
@@ -254,7 +246,7 @@ export default function ExploreScreen() {
 
       <FilterSheet ref={sheetRef} />
       <ExploreMenu onClose={() => setIsMenuOpen(false)} visible={isMenuOpen} />
-      {user ? <NotificationDropdown userId={user.id} visible={isNotificationsOpen} onClose={() => setIsNotificationsOpen(false)} anchorRight={Math.max(LIST_PADDING, (width - MAX_CONTENT_WIDTH) / 2 + LIST_PADDING)} /> : null}
+      {user ? <NotificationSheet userId={user.id} visible={isNotificationsOpen} onClose={() => setIsNotificationsOpen(false)} /> : null}
     </SafeAreaView>
   );
 }
@@ -262,32 +254,32 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
-  headerContent: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: HEADER_GUTTER, paddingTop: 12, paddingBottom: 14, gap: 10 },
-  headerRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerContent: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: HEADER_GUTTER, paddingTop: 12, paddingBottom: 10, gap: 8 },
+  headerRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandCopy: { flex: 1, minWidth: 0, gap: 1 },
   brandName: { fontFamily: fontFamily.bold, ...textSize.lg },
   resultsLabel: { fontFamily: fontFamily.regular, ...textSize.xs },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  iconButton: { width: 48, height: 48, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  searchField: { minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, ...textSize.md, fontFamily: fontFamily.regular },
+  iconButton: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  searchField: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, ...textSize.input, fontFamily: fontFamily.regular },
   searchFilter: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   quickFilters: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
   category: { minHeight: 44, minWidth: 68, maxWidth: 180, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15, borderWidth: 1, borderRadius: radius.pill, overflow: 'hidden' },
   categoryText: { maxWidth: '100%', flexShrink: 1, ...textSize.xs, fontFamily: fontFamily.medium },
   categoryTextSelected: { fontFamily: fontFamily.bold },
-  listContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: LIST_PADDING, paddingTop: 18 },
+  listContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: LIST_PADDING, paddingTop: 12 },
   featuredHeading: { minHeight: 36, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   featuredTitle: { ...textSize.lg, fontFamily: fontFamily.bold, flex: 1 },
   listFooter: { paddingTop: 24, gap: 12 },
   gridRow: { gap: GRID_GAP },
   gridItem: { minWidth: 0 },
-  separator: { height: 20 },
-  pageLoader: { minHeight: 74, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  separator: { height: 14 },
+  pageLoader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   pageLoaderText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   mapButton: { position: 'absolute', alignSelf: 'center', borderRadius: radius.pill, overflow: 'hidden', boxShadow: '0 6px 16px rgba(15,23,42,0.28)' },
-  mapGradient: { height: 48, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mapGradient: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
   mapText: { color: colors.onBrand, ...textSize.md, fontFamily: fontFamily.bold },
   pressed: { opacity: 0.78 },
 });

@@ -1,6 +1,7 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
@@ -49,16 +50,12 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
   const providers = useQuery({ queryKey: ['cleaning-providers'], queryFn: listCleaningProviders });
   const property = useQuery({ queryKey: ['property', propertyId], queryFn: () => fetchProperty(propertyId), enabled: Boolean(propertyId) });
   const offer = useQuery({ queryKey: ['property-cleaning-offer', propertyId], queryFn: () => fetchPropertyCleaningOffer(propertyId) });
-  const [cleaningProviderId, setCleaningProviderId] = useState<string | null>(null);
-  const [cleaningScope, setCleaningScope] = useState('');
-  const [cleaningTiming, setCleaningTiming] = useState('');
-  useEffect(() => {
-    if (offer.isSuccess) {
-      setCleaningProviderId(offer.data?.providerId ?? null);
-      setCleaningScope(offer.data?.scope ?? '');
-      setCleaningTiming(offer.data?.timing ?? '');
-    }
-  }, [offer.isSuccess, offer.data]);
+  const [cleaningDraft, setCleaningDraft] = useState<{ providerId: string | null; scope: string; timing: string } | null>(null);
+  const savedCleaning = { providerId: offer.data?.providerId ?? null, scope: offer.data?.scope ?? '', timing: offer.data?.timing ?? '' };
+  const { providerId: cleaningProviderId, scope: cleaningScope, timing: cleaningTiming } = cleaningDraft ?? savedCleaning;
+  const setCleaningProviderId = (providerId: string | null) => setCleaningDraft((current) => ({ ...savedCleaning, ...current, providerId }));
+  const setCleaningScope = (scope: string) => setCleaningDraft((current) => ({ ...savedCleaning, ...current, scope }));
+  const setCleaningTiming = (timing: string) => setCleaningDraft((current) => ({ ...savedCleaning, ...current, timing }));
   const save = useMutation({
     mutationFn: async () => {
       if (!profileId) throw new Error(copy.loading);
@@ -69,7 +66,7 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
       await savePropertyCleaningOffer({ propertyId, providerId: cleaningProviderId, scope: cleaningScope, timing: cleaningTiming });
       return saved;
     },
-    onSuccess: (saved) => { queryClient.setQueryData(['lease-template', propertyId], saved); void queryClient.invalidateQueries({ queryKey: ['property-cleaning-offer', propertyId] }); },
+    onSuccess: (saved) => { showSuccessToast(interpolate(copy.saved, { version: saved.version })); queryClient.setQueryData(['lease-template', propertyId], saved); void queryClient.invalidateQueries({ queryKey: ['property-cleaning-offer', propertyId] }); },
   });
   const current = save.data ?? initial;
 
@@ -134,7 +131,6 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
         </>
       ) : null}
       <PremiumButton label={copy.save} loading={save.isPending} onPress={() => save.mutate()} />
-      {save.isSuccess ? <Text style={[styles.label, { color: palette.textSecondary }]}>{interpolate(copy.saved, { version: save.data.version })}</Text> : null}
       {save.error ? <Text accessibilityRole="alert" style={[styles.label, { color: palette.errorText }]}>{save.error.message}</Text> : null}
       <PremiumButton variant="secondary" label={copy.done} onPress={() => router.back()} />
     </View>
@@ -145,7 +141,7 @@ const styles = StyleSheet.create({
   form: { gap: 12 },
   field: { gap: 6 },
   label: { fontFamily: fontFamily.semibold, ...textSize.sm },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, fontSize: textSize.input.fontSize },
   multiline: { minHeight: 88, borderRadius: radius.xl, paddingTop: 12, textAlignVertical: 'top' },
   toggle: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5 },

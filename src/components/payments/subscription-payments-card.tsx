@@ -69,7 +69,7 @@ export function SubscriptionPaymentsCard({ profileId }: SubscriptionPaymentsCard
         return (
           <View key={payment.id} style={[styles.payment, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <View style={styles.row}>
-              <IconTile icon={CheckCircle2} tone={colors.success} size={44} />
+              <IconTile icon={CheckCircle2} tone={colors.success} size={32} />
               <View style={styles.copy}>
                 <Text style={[styles.plan, { color: palette.text }]}>{labels.planName.replace('{plan}', subscriptionPlanLabel(labels, payment.planType))} · {billing}</Text>
                 <Text style={[styles.meta, { color: palette.textSecondary }]}>{[kind, subscriptionProviderLabel(payment.paymentMethod), formatDay(payment.paidAt)].filter(Boolean).join(' · ')}</Text>

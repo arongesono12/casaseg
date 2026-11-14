@@ -36,6 +36,6 @@ const styles = StyleSheet.create({
   container: { gap: 8 },
   hint: { fontFamily: fontFamily.regular, ...textSize.sm },
   row: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, minWidth: 0, minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 12 },
+  input: { flex: 1, minWidth: 0, minHeight: controlHeight.lg, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12 },
   status: { color: colors.brandDark, ...textSize.sm, fontFamily: fontFamily.semibold },
 });

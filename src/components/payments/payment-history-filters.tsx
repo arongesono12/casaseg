@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   panel: { gap: 12 },
   group: { gap: 6 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, fontSize: textSize.input.fontSize },
   chips: { gap: 8 },
   chip: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, justifyContent: 'center' },
   chipText: { ...textSize.sm, fontFamily: fontFamily.semibold },

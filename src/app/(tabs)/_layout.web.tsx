@@ -23,9 +23,9 @@ export default function WebTabsLayout() {
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
           height: 'auto',
-          minHeight: 72,
-          paddingTop: 9,
-          paddingBottom: 9,
+          minHeight: 60,
+          paddingTop: 6,
+          paddingBottom: 6,
           backgroundColor: palette.surface,
           borderTopWidth: 1,
           borderColor: palette.border,

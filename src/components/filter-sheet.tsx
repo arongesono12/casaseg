@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ModalSafeArea } from '@/components/modal-safe-area';
+import { X } from '@/components/ui/icons';
 import { actionGradient, colors, controlHeight, fontFamily, radius, screenGutter, spacing, textSize, touchTarget } from '@/constants/theme';
 import { defaultPropertyFilters, propertyFiltersSchema, type PropertyFilters } from '@/features/properties/schemas/property-filters.schema';
 import { usePropertyCategories, usePropertyCount } from '@/features/properties/hooks/use-properties';
@@ -26,12 +27,13 @@ const availability: [PropertyFilters['availability'], TranslationKey][] = [['all
 const sorting: [PropertyFilters['sort'], TranslationKey][] = [['recommended', 'recommended'], ['rating', 'sortRating'], ['price-asc', 'sortPriceAsc'], ['price-desc', 'sortPriceDesc'], ['newest', 'sortNewest']];
 
 export const FilterSheet = forwardRef<FilterSheetHandle>(function FilterSheet(_, ref) {
-  const modalRef = useRef<BottomSheetModal>(null);
-  const scrollRef = useRef<React.ElementRef<typeof BottomSheetScrollView>>(null);
+  const [visible, setVisible] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionOffsets = useRef<Partial<Record<FilterSection, number>>>({});
   const activeSection = useRef<FilterSection>('location');
   const pendingJump = useRef(false);
   const sheetOpen = useRef(false);
+  const dismiss = useCallback(() => { Keyboard.dismiss(); setVisible(false); sheetOpen.current = false; pendingJump.current = false; }, []);
   const { palette } = useAppTheme();
   const { t } = useI18n();
   const labels = useCopy(sectionCopy);
@@ -39,7 +41,6 @@ export const FilterSheet = forwardRef<FilterSheetHandle>(function FilterSheet(_,
   const categoriesQuery = usePropertyCategories();
   const categories = visibleCategoryFilters(categoriesQuery.data, appliedFilters.category).map((category): [string, string] => [category, propertyCategoryLabel(category, t)]);
   const applyFilters = useExplorerStore((state) => state.applyFilters);
-  const snapPoints = useMemo(() => ['85%'], []);
   const { control, handleSubmit, reset, formState: { errors } } = useForm<PropertyFilters>({ resolver: zodResolver(propertyFiltersSchema), defaultValues: appliedFilters });
   const draft = useWatch({ control });
   const { location, name, category, maxPrice, availability: availabilityValue, sort } = draft;
@@ -66,30 +67,28 @@ export const FilterSheet = forwardRef<FilterSheetHandle>(function FilterSheet(_,
     sectionOffsets.current[section] = offset;
     if (section === activeSection.current) requestAnimationFrame(scrollToSection);
   }, [scrollToSection]);
-  const handleSheetChange = useCallback((index: number) => {
-    sheetOpen.current = index >= 0;
-    if (index >= 0) requestAnimationFrame(scrollToSection);
-    else pendingJump.current = false;
-  }, [scrollToSection]);
-
   useImperativeHandle(ref, () => ({
     present: (section = 'location') => {
       activeSection.current = section;
       pendingJump.current = true;
       reset(appliedFilters);
-      modalRef.current?.present();
+      Keyboard.dismiss();
+      setVisible(true);
     },
-    dismiss: () => modalRef.current?.dismiss(),
-  }), [appliedFilters, reset]);
+    dismiss,
+  }), [appliedFilters, reset, dismiss]);
 
-  const renderBackdrop = useCallback((props: React.ComponentProps<typeof BottomSheetBackdrop>) => <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} />, []);
-  const onValid = useCallback((values: PropertyFilters) => { haptics.tap(); applyFilters(values); modalRef.current?.dismiss(); }, [applyFilters]);
+  const onValid = useCallback((values: PropertyFilters) => { haptics.tap(); applyFilters(values); dismiss(); }, [applyFilters, dismiss]);
 
   return (
-    <BottomSheetModal ref={modalRef} snapPoints={snapPoints} enableDynamicSizing={false} backdropComponent={renderBackdrop} keyboardBehavior="interactive" android_keyboardInputMode="adjustResize" onChange={handleSheetChange} backgroundStyle={{ backgroundColor: palette.surface }} handleIndicatorStyle={{ backgroundColor: palette.muted, width: 44 }}>
-      <BottomSheetView style={styles.sheet}>
-        <BottomSheetScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <View style={styles.headingRow}><View style={styles.headingCopy}><Text style={[styles.title, { color: palette.text }]}>{t('filtersTitle')}</Text><Text style={[styles.subtitle, { color: palette.textSecondary }]}>{t('filtersSubtitle')}</Text></View><Pressable accessibilityRole="button" onPress={() => reset(defaultPropertyFilters)} style={styles.reset}><Text style={[styles.resetText, { color: palette.brandText }]}>{t('reset')}</Text></Pressable></View>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={dismiss} onShow={() => { sheetOpen.current = true; requestAnimationFrame(scrollToSection); }}>
+      <ModalSafeArea backgroundColor={palette.surface}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheet}>
+        <View style={[styles.headingRow, { paddingHorizontal: screenGutter.regular, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.border }]}>
+          <View style={styles.headingCopy}><Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t('filtersTitle')}</Text><Text style={[styles.subtitle, { color: palette.textSecondary }]}>{t('filtersSubtitle')}</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('cancel')} onPress={dismiss} style={styles.close}><X color={palette.text} size={21} /></Pressable>
+        </View>
+        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content}>
           <View onLayout={(event) => captureSection('location', event.nativeEvent.layout.y)}><Field control={control} name="location" label={t('location')} placeholder="Malabo, Bata, Sipopo…" error={errors.location?.message} /></View>
           <View onLayout={(event) => captureSection('price', event.nativeEvent.layout.y)}><Field control={control} name="maxPrice" label={t('maxPrice')} placeholder="1200000" keyboardType="numeric" error={errors.maxPrice?.message} /></View>
           <View onLayout={(event) => captureSection('category', event.nativeEvent.layout.y)}><ChoiceField control={control} name="category" label={t('category')} options={categories} /></View>
@@ -99,15 +98,16 @@ export const FilterSheet = forwardRef<FilterSheetHandle>(function FilterSheet(_,
             <Field control={control} name="name" label={t('propertyName')} placeholder={t('propertyName')} error={errors.name?.message} />
             <ChoiceField control={control} name="sort" label={t('sort')} options={sorting.map(([value, key]): [string, string] => [value, t(key)])} />
           </View>
-        </BottomSheetScrollView>
-        <View style={[styles.footer, { borderColor: palette.border, backgroundColor: palette.surface }]}><Pressable accessibilityRole="button" android_ripple={onBrandRipple} onPress={() => void handleSubmit(onValid)()} style={styles.applyShell}><LinearGradient colors={actionGradient} style={styles.applyButton}><Text style={styles.applyText}>{t('showResults', { count: countIsCurrent && countQuery.data !== undefined ? String(countQuery.data) : '…' })}</Text></LinearGradient></Pressable></View>
-      </BottomSheetView>
-    </BottomSheetModal>
+        </ScrollView>
+        <View style={[styles.footer, { borderColor: palette.border, backgroundColor: palette.surface }]}><Pressable accessibilityRole="button" onPress={() => reset(defaultPropertyFilters)} style={styles.reset}><Text style={[styles.resetText, { color: palette.brandText }]}>{t('reset')}</Text></Pressable><Pressable accessibilityRole="button" android_ripple={onBrandRipple} onPress={() => void handleSubmit(onValid)()} style={styles.applyShell}><LinearGradient colors={actionGradient} style={styles.applyButton}><Text style={styles.applyText}>{t('showResults', { count: countIsCurrent && countQuery.data !== undefined ? String(countQuery.data) : '…' })}</Text></LinearGradient></Pressable></View>
+      </KeyboardAvoidingView>
+      </ModalSafeArea>
+    </Modal>
   );
 });
 
 type FieldProps = { control: ReturnType<typeof useForm<PropertyFilters>>['control']; name: 'location' | 'name' | 'maxPrice'; label: string; placeholder: string; keyboardType?: 'default' | 'numeric'; error?: string };
-function Field({ control, name, label, placeholder, keyboardType = 'default', error }: FieldProps) { const { palette } = useAppTheme(); return <View style={styles.fieldGroup}><Text style={[styles.label, { color: palette.text }]}>{label}</Text><Controller control={control} name={name} render={({ field: { value, onChange, onBlur } }) => <BottomSheetTextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={palette.muted} value={value} onBlur={onBlur} onChangeText={onChange} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.subtle, borderColor: error ? colors.error : palette.border, color: palette.text }]} />} />{error && <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{error}</Text>}</View>; }
+function Field({ control, name, label, placeholder, keyboardType = 'default', error }: FieldProps) { const { palette } = useAppTheme(); return <View style={styles.fieldGroup}><Text style={[styles.label, { color: palette.text }]}>{label}</Text><Controller control={control} name={name} render={({ field: { value, onChange, onBlur } }) => <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor={palette.muted} value={value} onBlur={onBlur} onChangeText={onChange} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.subtle, borderColor: error ? colors.error : palette.border, color: palette.text }]} />} />{error && <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{error}</Text>}</View>; }
 
 type ChoiceName = 'category' | 'availability' | 'sort';
 function ChoiceField({ control, name, label, options }: { control: ReturnType<typeof useForm<PropertyFilters>>['control']; name: ChoiceName; label: string; options: [string, string][] }) {
@@ -115,4 +115,4 @@ function ChoiceField({ control, name, label, options }: { control: ReturnType<ty
   return <View style={styles.fieldGroup}><Text style={[styles.label, { color: palette.text }]}>{label}</Text><Controller control={control} name={name} render={({ field: { value, onChange } }) => <View style={styles.choices}>{options.map(([option, optionLabel]) => { const selected = value === option; return <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected }} android_ripple={pressRipple} onPress={() => { if (!selected) haptics.selection(); onChange(option); }} style={[styles.choice, { borderColor: selected ? palette.brandIcon : palette.border, backgroundColor: selected ? palette.brandSoft : palette.surface }]}><Text numberOfLines={1} style={[styles.choiceText, { color: selected ? palette.brandText : palette.textSecondary }]}>{optionLabel}</Text></Pressable>; })}</View>} /></View>;
 }
 
-const styles = StyleSheet.create({ sheet: { flex: 1 }, content: { paddingHorizontal: screenGutter.regular, paddingBottom: spacing.xl, gap: spacing.lg }, headingRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md }, headingCopy: { flex: 1, gap: spacing.xs }, title: { ...textSize.xxl, fontFamily: fontFamily.bold }, subtitle: { fontFamily: fontFamily.regular, ...textSize.sm }, reset: { minHeight: touchTarget, borderRadius: radius.pill, justifyContent: 'center' }, resetText: { ...textSize.sm, fontFamily: fontFamily.semibold }, moreSection: { gap: spacing.lg, paddingTop: spacing.sm }, moreTitle: { ...textSize.lg, fontFamily: fontFamily.bold }, fieldGroup: { gap: spacing.sm }, label: { ...textSize.sm, fontFamily: fontFamily.semibold }, input: { fontFamily: fontFamily.regular, minHeight: controlHeight.md, borderRadius: radius.image, borderWidth: 1, paddingHorizontal: spacing.lg, fontSize: textSize.md.fontSize }, error: { fontFamily: fontFamily.regular, color: colors.error, ...textSize.sm }, choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, choice: { minHeight: touchTarget, maxWidth: '100%', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.lg, justifyContent: 'center', overflow: 'hidden' }, applyShell: { borderRadius: radius.pill, overflow: 'hidden' }, choiceText: { flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.semibold }, footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: screenGutter.regular, paddingTop: spacing.md, paddingBottom: spacing.lg }, applyButton: { minHeight: controlHeight.lg, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }, applyText: { color: 'white', ...textSize.md, fontFamily: fontFamily.bold } });
+const styles = StyleSheet.create({ sheet: { flex: 1 }, close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, content: { paddingHorizontal: screenGutter.regular, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: spacing.lg }, headingRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md }, headingCopy: { flex: 1, minWidth: 0, gap: spacing.xs }, title: { ...textSize.xxl, fontFamily: fontFamily.bold }, subtitle: { fontFamily: fontFamily.regular, ...textSize.sm }, reset: { minHeight: touchTarget, borderRadius: radius.pill, justifyContent: 'center' }, resetText: { ...textSize.sm, fontFamily: fontFamily.semibold }, moreSection: { gap: spacing.lg, paddingTop: spacing.sm }, moreTitle: { ...textSize.lg, fontFamily: fontFamily.bold }, fieldGroup: { gap: spacing.sm }, label: { ...textSize.sm, fontFamily: fontFamily.semibold }, input: { fontFamily: fontFamily.regular, minHeight: controlHeight.md, borderRadius: radius.image, borderWidth: 1, paddingHorizontal: spacing.lg, fontSize: textSize.input.fontSize }, error: { fontFamily: fontFamily.regular, color: colors.error, ...textSize.sm }, choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, choice: { minHeight: touchTarget, maxWidth: '100%', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.lg, justifyContent: 'center', overflow: 'hidden' }, applyShell: { flex: 1, borderRadius: radius.pill, overflow: 'hidden' }, choiceText: { flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.semibold }, footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: screenGutter.regular, paddingTop: spacing.md, paddingBottom: spacing.lg }, applyButton: { minHeight: controlHeight.lg, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }, applyText: { color: 'white', ...textSize.md, fontFamily: fontFamily.bold } });

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Calendar, CheckCircle2, Clock, MapPinned, XCircle } from '@/components/ui/icons';
-import { IconTile, PremiumButton, StatusPill } from '@/components/ui/premium';
+import { PremiumButton, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import type { VisitRequest } from '@/features/properties/api/visit-requests';
 import type { VisitRequestStatus } from '@/features/visits/visit-schedule';
@@ -49,9 +49,8 @@ export function VisitRequestCard({ request, actions = [], busy = false, onOpenPr
         onPress={onOpenProperty}
         style={styles.header}
       >
-        <IconTile icon={MapPinned} tone={status.tone} size={48} />
         <View style={styles.copy}>
-          <Text numberOfLines={2} style={[styles.title, { color: palette.text }]}>{request.propertyTitle}</Text>
+          <View style={styles.titleRow}><MapPinned color={status.tone} size={18} /><Text numberOfLines={2} style={[styles.title, { color: palette.text }]}>{request.propertyTitle}</Text></View>
           <View style={styles.dateRow}>
             <Calendar color={palette.textSecondary} size={16} />
             <Text selectable style={[styles.date, { color: palette.textSecondary }]}>{date}</Text>
@@ -88,16 +87,17 @@ export function VisitRequestCard({ request, actions = [], busy = false, onOpenPr
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, gap: 12, boxShadow: cardShadow },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, gap: 10, boxShadow: cardShadow },
+  header: { minHeight: 44 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   copy: { flex: 1, minWidth: 0, gap: 6 },
-  title: { ...textSize.md, fontFamily: fontFamily.bold },
+  title: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.bold },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   date: { ...textSize.sm, fontFamily: fontFamily.semibold, textTransform: 'capitalize' },
   pill: { flexDirection: 'row' },
   note: { borderRadius: radius.md, borderCurve: 'continuous', padding: 12, gap: 3 },
   noteLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
   noteText: { fontFamily: fontFamily.regular, ...textSize.sm },
-  actions: { flexDirection: 'row', gap: 10 },
-  action: { flex: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  action: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
 });

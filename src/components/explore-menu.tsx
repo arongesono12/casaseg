@@ -1,290 +1,119 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { usePathname, useRouter, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  Check,
-  ChevronRight,
-  LogIn,
-  LogOut,
-  Monitor,
-  Moon,
-  Settings,
-  Sun,
-  Translate,
-  UserRound,
-  X,
-  type IconProps,
-} from '@/components/ui/icons';
-import { actionGradient, colors, fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
-import { haptics } from '@/lib/haptics';
-import { iconRipple, pressRipple, usesRipple } from '@/lib/press-feedback';
+import { Building2, Calendar, CreditCard, FileText, HelpCircle, LogOut, Mail, Settings, X } from '@/components/ui/icons';
+import type { IconComponent } from '@/components/ui/premium';
+import { UserAvatar } from '@/components/user-avatar';
+import { fontFamily, radius, textSize } from '@/constants/theme';
+import { pressRipple } from '@/lib/press-feedback';
+import { canAccessOwnerPanel } from '@/lib/access-control';
 import { useAuth } from '@/providers/auth-context';
-import { useI18n, type Locale } from '@/providers/i18n-context';
-import { useAppTheme, type ThemeMode } from '@/providers/theme-context';
+import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
+import { useAppTheme } from '@/providers/theme-context';
 
-type ExploreMenuProps = {
-  onClose: () => void;
-  visible: boolean;
-};
+const menuCopy = defineCopy({
+  es: { visits: 'Mis visitas', help: 'Ayuda', contact: 'Contacto', failed: 'No pudimos cerrar la sesión. Inténtalo de nuevo.' },
+  fr: { visits: 'Mes visites', help: 'Aide', contact: 'Contact', failed: 'Impossible de vous déconnecter. Réessayez.' },
+  en: { visits: 'My visits', help: 'Help', contact: 'Contact', failed: 'Could not sign out. Please try again.' },
+});
 
-type OptionValue = Locale | ThemeMode;
-type OptionIcon = React.ComponentType<IconProps>;
-
-const languageOptions: { value: Locale; label: string; flag: string }[] = [
-  { value: 'es', label: 'Español', flag: '🇬🇶' },
-  { value: 'fr', label: 'Français', flag: '🇫🇷' },
-  { value: 'en', label: 'English', flag: '🇬🇧' },
-];
-
-function Choice({
-  icon: Icon,
-  label,
-  onPress,
-  selected,
-  value,
-}: {
-  icon?: OptionIcon;
-  label: string;
-  onPress: (value: OptionValue) => void;
-  selected: boolean;
-  value: OptionValue;
-}) {
-  const { palette } = useAppTheme();
-
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      android_ripple={pressRipple}
-      onPress={() => { if (!selected) haptics.selection(); onPress(value); }}
-      style={({ pressed }) => [
-        styles.choice,
-        {
-          backgroundColor: selected ? colors.brandSoft : palette.surface,
-          borderColor: selected ? `${colors.brand}66` : palette.border,
-        },
-        pressed && !usesRipple && styles.pressed,
-      ]}
-    >
-      {Icon ? <Icon color={selected ? colors.brandDark : palette.textSecondary} size={17} /> : null}
-      <Text style={[styles.choiceLabel, { color: selected ? colors.brandDark : palette.textSecondary }]}>{label}</Text>
-      {selected ? <Check color={palette.brandIcon} size={16} /> : null}
-    </Pressable>
-  );
-}
-
-export function ExploreMenu({ onClose, visible }: ExploreMenuProps) {
+type MenuItem = { label: string; path: Href; icon: IconComponent };
+export function ExploreMenu({ onClose, visible }: { onClose: () => void; visible: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { width } = useWindowDimensions();
-  const { user, isAuthenticated, signOut } = useAuth();
-  const { locale, setLocale, t } = useI18n();
-  const { mode, palette, setMode } = useAppTheme();
-  const panelWidth = Math.min(width - 24, 380);
-  const themeOptions: { value: ThemeMode; label: string; icon: OptionIcon }[] = [
-    { value: 'light', label: t('light'), icon: Sun },
-    { value: 'dark', label: t('dark'), icon: Moon },
-    { value: 'system', label: t('system'), icon: Monitor },
+  const { user, role, isAuthenticated, signOut } = useAuth();
+  const { t } = useI18n();
+  const labels = useCopy(menuCopy);
+  const { palette } = useAppTheme();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const panelWidth = Math.min(width * 0.86, 360);
+  const [slide] = useState(() => new Animated.Value(-panelWidth));
+  useEffect(() => {
+    if (!visible) return;
+    slide.setValue(-panelWidth);
+    const animation = Animated.timing(slide, { toValue: 0, duration: 220, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [visible, panelWidth, slide]);
+  const pan = PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) => gesture.dx < -15 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 2,
+    onPanResponderMove: (_, gesture) => slide.setValue(Math.min(0, gesture.dx)),
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dx < -60 || gesture.vx < -0.7) onClose();
+      else Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start(),
+  });
+  const navigate = (path: Href) => { onClose(); router.navigate(path); };
+  const primary: MenuItem[] = isAuthenticated ? [
+    ...(canAccessOwnerPanel(role) ? [{ label: t('ownerPanel'), path: '/owner' as Href, icon: Building2 }] : []),
+    { label: labels.visits, path: '/visits', icon: Calendar },
+    { label: t('contracts'), path: '/owner/contracts', icon: FileText },
+    { label: t('payments'), path: '/owner/payments', icon: CreditCard },
+  ] : [];
+  const secondary: MenuItem[] = [
+    { label: labels.help, path: '/legal/help', icon: HelpCircle },
+    { label: labels.contact, path: '/contact', icon: Mail },
   ];
-
-  const navigate = (path: '/(auth)/login' | '/(tabs)/profile' | '/settings') => {
-    onClose();
-    router.push(path);
+  const row = ({ label, path, icon: Icon }: MenuItem) => {
+    const selected = pathname === String(path).replace('/(tabs)', '');
+    return <Pressable key={String(path)} accessibilityRole="button" accessibilityState={{ selected }} android_ripple={pressRipple} onPress={() => navigate(path)} style={({ pressed }) => [styles.row, { backgroundColor: selected ? palette.brandSoft : pressed ? palette.subtle : 'transparent' }]}>
+      <Icon color={selected ? palette.brandIcon : palette.textSecondary} size={19} />
+      <Text style={[styles.rowLabel, { color: selected ? palette.brandText : palette.text }]}>{label}</Text>
+    </Pressable>;
   };
-
-  const handleSignOut = async () => {
-    await signOut();
-    onClose();
-  };
-
-  return (
-    <Modal
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
-      transparent
-      visible={visible}
-    >
-      <View style={styles.overlay}>
-        <Pressable
-          accessibilityLabel={t('cancel')}
-          accessibilityRole="button"
-          onPress={onClose}
-          style={styles.backdrop}
-        />
-        <SafeAreaView
-          accessibilityViewIsModal
-          edges={['top', 'bottom']}
-          style={[styles.panel, { backgroundColor: palette.background, width: panelWidth }]}
-        >
-          <View style={styles.menuHeader}>
-            <View>
-              <Text style={[styles.menuEyebrow, { color: palette.brandText }]}>CasasEG</Text>
-              <Text accessibilityRole="header" style={[styles.menuTitle, { color: palette.text }]}>{t('menu')}</Text>
-            </View>
-            <Pressable
-              accessibilityLabel={t('cancel')}
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={onClose}
-              android_ripple={iconRipple(touchTarget)}
-              style={({ pressed }) => [styles.closeButton, { backgroundColor: palette.subtle }, pressed && !usesRipple && styles.pressed]}
-            >
-              <X color={palette.text} size={22} />
-            </Pressable>
+  return <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <View style={styles.overlay}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('cancel')} onPress={onClose} style={styles.backdrop} />
+      <Animated.View {...pan.panHandlers} style={[styles.drawer, { width: panelWidth, backgroundColor: palette.background, transform: [{ translateX: slide }] }]}>
+        <SafeAreaView edges={['top', 'bottom', 'left']} style={styles.safe} accessibilityViewIsModal>
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t('menu')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('cancel')} onPress={onClose} style={styles.close}><X color={palette.text} size={21} /></Pressable>
           </View>
-
-          <ScrollView contentContainerStyle={styles.menuContent} showsVerticalScrollIndicator={false}>
-            <Pressable
-              accessibilityRole="button"
-              android_ripple={pressRipple}
-              onPress={() => navigate(isAuthenticated ? '/(tabs)/profile' : '/(auth)/login')}
-              style={({ pressed }) => [
-                styles.accountCard,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-                pressed && !usesRipple && styles.pressed,
-              ]}
-            >
-              <LinearGradient colors={actionGradient} style={styles.avatar}>
-                {isAuthenticated ? <UserRound color="white" fill="white" size={25} /> : <LogIn color="white" size={24} />}
-              </LinearGradient>
+          <ScrollView contentContainerStyle={styles.content}>
+            {user ? <View style={[styles.account, { borderBottomColor: palette.border }]}>
+              <UserAvatar name={user.name} uri={user.avatar} size={40} />
               <View style={styles.accountCopy}>
-                <Text numberOfLines={1} style={[styles.accountTitle, { color: palette.text }]}>
-                  {isAuthenticated ? user?.name || t('profile') : t('signIn')}
-                </Text>
-                <Text numberOfLines={1} style={[styles.accountSubtitle, { color: palette.textSecondary }]}>
-                  {isAuthenticated ? user?.email : t('loginSubtitle')}
-                </Text>
+                <Text numberOfLines={1} style={[styles.rowLabel, { color: palette.text }]}>{user.name}</Text>
+                <Text numberOfLines={1} style={[styles.detail, { color: palette.textSecondary }]}>{user.email}</Text>
               </View>
-              <ChevronRight color={palette.muted} size={20} />
-            </Pressable>
-
-            <View accessibilityRole="radiogroup" style={styles.section}>
-              <View style={styles.sectionTitle}>
-                <Translate color={palette.textSecondary} size={19} />
-                <Text style={[styles.sectionLabel, { color: palette.text }]}>{t('language')}</Text>
-              </View>
-              <View style={styles.choices}>
-                {languageOptions.map((option) => (
-                  <Choice
-                    key={option.value}
-                    label={option.label}
-                    onPress={(value) => setLocale(value as Locale)}
-                    selected={locale === option.value}
-                    value={option.value}
-                  />
-                ))}
-              </View>
-            </View>
-
-            <View accessibilityRole="radiogroup" style={styles.section}>
-              <View style={styles.sectionTitle}>
-                <Sun color={palette.textSecondary} size={19} />
-                <Text style={[styles.sectionLabel, { color: palette.text }]}>{t('theme')}</Text>
-              </View>
-              <View style={styles.choices}>
-                {themeOptions.map((option) => (
-                  <Choice
-                    key={option.value}
-                    icon={option.icon}
-                    label={option.label}
-                    onPress={(value) => setMode(value as ThemeMode)}
-                    selected={mode === option.value}
-                    value={option.value}
-                  />
-                ))}
-              </View>
-            </View>
-
-            <View style={[styles.divider, { backgroundColor: palette.border }]} />
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigate('/settings')}
-              android_ripple={pressRipple}
-              style={({ pressed }) => [styles.menuRow, pressed && !usesRipple && styles.pressed]}
-            >
-              <View style={[styles.rowIcon, { backgroundColor: palette.subtle }]}>
-                <Settings color={palette.textSecondary} size={20} />
-              </View>
-              <Text style={[styles.rowLabel, { color: palette.text }]}>{t('settings')}</Text>
-              <ChevronRight color={palette.muted} size={20} />
-            </Pressable>
-
-            {isAuthenticated ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void handleSignOut()}
-                android_ripple={pressRipple}
-              style={({ pressed }) => [styles.menuRow, pressed && !usesRipple && styles.pressed]}
-              >
-                <View style={[styles.rowIcon, { backgroundColor: `${colors.error}12` }]}>
-                  <LogOut color={colors.error} size={20} />
-                </View>
-                <Text style={[styles.rowLabel, { color: palette.errorText }]}>{t('signOut')}</Text>
-              </Pressable>
-            ) : null}
+            </View> : null}
+            {primary.length ? <View>{primary.map(row)}</View> : null}
+            {primary.length ? <View style={[styles.separator, { backgroundColor: palette.border }]} /> : null}
+            {row({ label: t('settings'), path: '/settings', icon: Settings })}
+            <View style={[styles.separator, { backgroundColor: palette.border }]} />
+            <View>{secondary.map(row)}</View>
           </ScrollView>
+          {isAuthenticated ? <View style={[styles.footer, { borderTopColor: palette.border }]}>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => { setBusy(true); setFailed(false); void signOut().then(onClose).catch(() => setFailed(true)).finally(() => setBusy(false)); }} style={styles.row}>
+              <LogOut color={palette.errorText} size={19} /><Text style={[styles.rowLabel, { color: palette.errorText }]}>{t('signOut')}</Text>
+            </Pressable>
+            {failed ? <Text accessibilityRole="alert" style={[styles.detail, { color: palette.errorText }]}>{labels.failed}</Text> : null}
+          </View> : null}
         </SafeAreaView>
-      </View>
-    </Modal>
-  );
+      </Animated.View>
+    </View>
+  </Modal>;
 }
-
 const styles = StyleSheet.create({
-  accountCard: {
-    alignItems: 'center',
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 12,
-    minHeight: 76,
-    overflow: 'hidden',
-    padding: 12,
-  },
-  accountCopy: { flex: 1, gap: 3, minWidth: 0 },
-  accountSubtitle: { fontFamily: fontFamily.regular, ...textSize.xs },
-  accountTitle: { ...textSize.md, fontFamily: fontFamily.bold },
-  avatar: { alignItems: 'center', borderRadius: 22, height: 44, justifyContent: 'center', width: 44 },
-  backdrop: {
-    backgroundColor: 'rgba(2,6,23,0.48)',
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  choice: {
-    alignItems: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 6,
-    minHeight: 44,
-    overflow: 'hidden',
-    paddingHorizontal: 12,
-  },
-  choiceLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  closeButton: { alignItems: 'center', borderRadius: touchTarget / 2, height: touchTarget, justifyContent: 'center', width: touchTarget },
-  divider: { height: StyleSheet.hairlineWidth },
-  menuContent: { gap: 24, paddingBottom: 24 },
-  menuEyebrow: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  menuHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 20 },
-  menuRow: { alignItems: 'center', borderRadius: radius.pill, flexDirection: 'row', gap: 12, minHeight: 54, overflow: 'hidden' },
-  menuTitle: { ...textSize.xxl, fontFamily: fontFamily.extrabold },
-  overlay: { alignItems: 'flex-end', flex: 1 },
-  panel: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    boxShadow: '-8px 0 24px rgba(2,6,23,0.18)',
-  },
-  pressed: { opacity: 0.76 },
-  rowIcon: { alignItems: 'center', borderRadius: 20, height: 40, justifyContent: 'center', width: 40 },
-  rowLabel: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
-  section: { gap: 11 },
-  sectionLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  sectionTitle: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  overlay: { flex: 1, alignItems: 'flex-start' },
+  backdrop: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
+  drawer: { height: '100%', boxShadow: '6px 0 24px rgba(0,0,0,0.15)' },
+  safe: { flex: 1 },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 12, paddingVertical: 8 },
+  title: { ...textSize.lg, fontFamily: fontFamily.bold },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 12, gap: 12, paddingBottom: 16 },
+  separator: { height: StyleSheet.hairlineWidth, marginHorizontal: 12 },
+  account: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingTop: 4, paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+  accountCopy: { flex: 1, minWidth: 0, gap: 3 },
+  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.md },
+  rowLabel: { flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
+  detail: { ...textSize.xs, fontFamily: fontFamily.regular },
+  footer: { padding: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });

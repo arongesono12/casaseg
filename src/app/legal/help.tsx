@@ -50,7 +50,7 @@ export default function Help() {
   return (
     <RouteScreen title={copy.title} description={copy.subtitle}>
       <View style={[styles.supportCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <IconTile icon={MessageCircle} size={52} />
+        <IconTile icon={MessageCircle} size={32} />
         <View style={styles.supportCopy}><Text style={[styles.supportTitle, { color: palette.text }]}>{copy.personalHelp}</Text><Text style={[styles.supportText, { color: palette.textSecondary }]}>{copy.personalHelpBody}</Text></View>
         <PremiumButton label={copy.writeSupport} icon={Mail} onPress={() => contactSupport(copy.supportSubject)} style={styles.supportButton} />
       </View>
@@ -82,7 +82,7 @@ export default function Help() {
 }
 
 const styles = StyleSheet.create({
-  supportCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 20, alignItems: 'center', gap: 10, boxShadow: cardShadow },
+  supportCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 14, alignItems: 'center', gap: 10, boxShadow: cardShadow },
   supportCopy: { alignItems: 'center', gap: 5 },
   supportTitle: { ...textSize.xl, fontFamily: fontFamily.bold, textAlign: 'center' },
   supportText: { fontFamily: fontFamily.regular, maxWidth: 420, ...textSize.sm, textAlign: 'center' },

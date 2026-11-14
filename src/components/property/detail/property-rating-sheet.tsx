@@ -135,7 +135,7 @@ function RatingBody({ property, copy, palette, onClose }: { property: RatingProp
   if (done) {
     return (
       <View style={[styles.body, styles.center]} accessibilityLiveRegion="polite">
-        <CheckCircle2 size={48} color={colors.success} />
+        <CheckCircle2 size={32} color={colors.success} />
         <Text style={[typography.subheading, { color: palette.text, textAlign: 'center' }]}>{copy.thanksTitle}</Text>
         <Text style={[typography.bodySmall, { color: palette.textSecondary, textAlign: 'center' }]}>{copy.thanksBody}</Text>
         <StarRow value={selected} size={22} palette={palette} />
@@ -235,7 +235,7 @@ export function StarRow({ value, size = 14, palette }: { value: number; size?: n
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
-  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 20, gap: 16, maxHeight: '92%' },
+  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 14, gap: 16, maxHeight: '92%' },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   flex: { flex: 1 },
   close: { width: controlHeight.sm, height: controlHeight.sm, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

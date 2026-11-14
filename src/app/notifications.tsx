@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { memo, useCallback, useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
+import { Platform, FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeroStatusBar, useHeroScroll } from '@/components/hero-status-bar';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
@@ -64,7 +64,7 @@ export default function NotificationsScreen() {
           title={t('notifications')}
           description={copy.subtitle}
           icon={Bell}
-          bleed={{ topInset: insets.top, onBack: () => router.back(), backLabel: t('back') }}
+          bleed={{ topInset: Platform.OS === 'ios' ? 0 : insets.top, onBack: () => router.back(), backLabel: t('back') }}
           accessory={(
             <Pressable accessibilityRole="button" accessibilityLabel={t('markRead')} hitSlop={8} onPress={() => read.mutate()} style={{ maxWidth: '100%' }}>
               <HeroBadge label={t('markRead')} icon={CheckCircle2} />
@@ -77,11 +77,11 @@ export default function NotificationsScreen() {
   );
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
+    <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
       <LinearGradient colors={resolvedMode === 'dark' ? [brand.dark.background, brand.dark.surface] : premiumScreenGradient} locations={resolvedMode === 'dark' ? [0, 1] : [0, 0.5, 1]} style={StyleSheet.absoluteFill} />
       <HeroStatusBar pastHero={pastHero} />
       <FlatList data={notifications.data ?? []} keyExtractor={(item) => item.id} ListHeaderComponent={listHeader} contentContainerStyle={[styles.list, { paddingBottom: 16 + insets.bottom }]} renderItem={renderNotification} ItemSeparatorComponent={NotificationSeparator} onScroll={onScroll} scrollEventThrottle={16} />
-      {pastHero && <StatusBarScrim />}
+      {Platform.OS !== 'ios' && pastHero && <StatusBarScrim />}
     </SafeAreaView>
   );
 }
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   pushThumbOn: { alignSelf: 'flex-end' },
   list: { paddingHorizontal: 16 },
   separator: { height: 8 },
-  item: { minHeight: 88, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 11, boxShadow: cardShadow },
+  item: { minHeight: 64, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 11, boxShadow: cardShadow },
   iconTile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.brand, marginTop: 5 },
   copy: { flex: 1, minWidth: 0, gap: 4 },

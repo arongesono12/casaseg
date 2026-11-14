@@ -69,7 +69,7 @@ export default function PaymentSuccess() {
 }
 
 const styles = StyleSheet.create({
-  result: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 20, alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: cardShadow },
+  result: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 14, alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: cardShadow },
   resultIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   resultTitle: { ...textSize.xl, fontFamily: fontFamily.bold, textAlign: 'center' },
   resultText: { ...typography.body, maxWidth: 400, textAlign: 'center' },

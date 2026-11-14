@@ -67,7 +67,7 @@ import { formatXaf } from "@/utils/formatters";
 // Escala de espaciado de la pantalla: un solo margen lateral y un solo ritmo
 // vertical entre bloques evitan que cada sección invente el suyo.
 const gutter = 16;
-const blockGap = 24;
+const blockGap = 16;
 const sheetOverlap = 28;
 
 const blurhash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
@@ -715,8 +715,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   page: { width: "100%", maxWidth: 780, alignSelf: "center" },
-  pageWide: { maxWidth: 1180, paddingHorizontal: 24 },
-  content: { gap: 24 },
+  pageWide: { maxWidth: 1180, paddingHorizontal: 16 },
+  content: { gap: 16 },
   contentWide: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
   trustValue: { ...textSize.lg, fontFamily: fontFamily.bold, fontVariant: ["tabular-nums"] },
   trustLink: { fontFamily: fontFamily.regular, ...textSize.xs, textDecorationLine: "underline" },
   stars: { flexDirection: "row", gap: 1 },
-  hostRow: { minHeight: 80, flexDirection: "row", alignItems: "center", gap: 14, borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 20 },
+  hostRow: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 14, borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 12 },
   hostContact: { flex: 1, minHeight: touchTarget, flexDirection: "row", alignItems: "center", gap: 8 },
   hostName: { ...textSize.md, fontFamily: fontFamily.semibold },
   hostCaption: { fontFamily: fontFamily.regular, ...textSize.sm },
@@ -849,7 +849,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    minHeight: 78,
+    minHeight: 64,
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: gutter,
     paddingTop: 10,
@@ -862,7 +862,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: 14,
     gap: 18,
   },
   stateText: {

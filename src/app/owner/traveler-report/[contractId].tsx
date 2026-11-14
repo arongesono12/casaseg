@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 11 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   headingText: { ...textSize.md, fontFamily: fontFamily.bold },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, fontSize: textSize.input.fontSize, fontFamily: fontFamily.regular },
   body: { fontFamily: fontFamily.regular, ...textSize.sm },
   consent: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkbox: { width: 22, height: 22, borderWidth: 1, borderRadius: 6 },

@@ -147,11 +147,11 @@ function ClientActivity() {
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 24 },
+  panel: { gap: 16 },
   section: { gap: 12 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden' },
-  row: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  row: { minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   thumb: { width: 56, height: 44, flexShrink: 0, borderRadius: radius.sm },
   rowCopy: { flexGrow: 1, flexBasis: 120, maxWidth: '100%', minWidth: 0, gap: 3 },
   rowTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },

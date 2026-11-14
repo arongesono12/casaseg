@@ -16,6 +16,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 
+import { ToastHost } from '@/components/toast-host';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { NetworkStatusBanner } from '@/components/network-status-banner';
 import { canAccessAdminPanel } from '@/lib/access-control';
@@ -90,6 +91,7 @@ function RootNavigator() {
         <Stack.Screen name="map" />
         <Stack.Screen name="legal/terms" />
         <Stack.Screen name="legal/privacy" />
+        <Stack.Screen name="settings" />
         <Stack.Screen name="legal/help" />
         <Stack.Screen name="legal/refund-policy" />
         <Stack.Screen name="auth/callback" />
@@ -105,7 +107,6 @@ function RootNavigator() {
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name="become-owner" />
           <Stack.Screen name="notifications" />
-          <Stack.Screen name="settings" />
           <Stack.Screen name="chat/[conversationId]" />
           <Stack.Screen name="encounters/[conversationId]" />
           <Stack.Screen name="visit/[propertyId]" />
@@ -125,6 +126,7 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       <NetworkStatusBanner />
+      <ToastHost />
     </>
   );
 }

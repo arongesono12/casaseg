@@ -103,7 +103,7 @@ export default function AdminUsers() {
           const active = user.status === 'active';
           return (
             <View key={user.id} style={[styles.row, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-              <UserAvatar name={user.name} uri={user.avatar} size={50} onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })} />
+              <UserAvatar name={user.name} uri={user.avatar} size={40} onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })} />
               <View style={styles.copy}>
                 <Text numberOfLines={1} style={[styles.name, { color: palette.text }]}>{user.name}</Text>
                 <Text selectable numberOfLines={1} style={[styles.email, { color: palette.textSecondary }]}>{user.email}</Text>
@@ -180,12 +180,12 @@ export default function AdminUsers() {
 
 const styles = StyleSheet.create({
   search: { minHeight: controlHeight.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: cardShadow },
-  searchInput: { fontFamily: fontFamily.regular, flex: 1, minHeight: 52, fontSize: textSize.md.fontSize },
+  searchInput: { fontFamily: fontFamily.regular, flex: 1, minHeight: 52, fontSize: textSize.input.fontSize },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   filterText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   list: { gap: 10 },
-  row: { minHeight: 94, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
+  row: { minHeight: 72, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
   copy: { flex: 1, minWidth: 0, gap: 5 },
   name: { ...textSize.md, fontFamily: fontFamily.bold },
   email: { fontFamily: fontFamily.regular, ...textSize.xs },

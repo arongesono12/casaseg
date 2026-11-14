@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, t
 
 import { CasasegLogo } from '@/components/ui/casaseg-logo';
 import { ArrowLeft, ArrowRight, Clock, RefreshCw, type IconProps } from '@/components/ui/icons';
-import { actionGradient, brand, cardShadow, colors, controlHeight, fontFamily, radius, screenGutter, textSize, typography, withAlpha } from '@/constants/theme';
+import { actionGradient, brand, cardShadow, colors, controlHeight, fontFamily, radius, screenGutter, textSize, typography, uiDensity, withAlpha } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, onBrandRipple, pressRipple, usesRipple } from '@/lib/press-feedback';
 import { useI18n } from '@/providers/i18n-context';
@@ -37,18 +37,12 @@ type HeroProps = {
  * el título grande sobre el fondo del tema, con el botón circular de volver.
  * Se mantiene la API (eyebrow, icon, bleed…) para no tocar cada pantalla.
  */
-export function PremiumHero({ title, description, accessory, compact = false, bleed }: HeroProps) {
+export function PremiumHero({ title, description, accessory, bleed }: HeroProps) {
   const { palette } = useAppTheme();
   const back = bleed?.onBack
     ? <CircleButton label={bleed.backLabel ?? ''} onPress={bleed.onBack}><ArrowLeft color={palette.text} size={21} /></CircleButton>
     : undefined;
-  const content = (
-    <View style={styles.largeTitle}>
-      {back || accessory ? <View style={styles.largeTitleTop}>{back ?? <View />}{accessory}</View> : null}
-      <Text accessibilityRole="header" style={[typography.display, compact && styles.heroTitleCompact, { color: palette.text }]}>{title}</Text>
-      {description ? <Text style={[typography.body, { color: palette.textSecondary }]}>{description}</Text> : null}
-    </View>
-  );
+  const content = <LargeTitle title={title} description={description} leading={back} accessory={accessory} />;
 
   if (!bleed) return content;
   return (
@@ -85,10 +79,10 @@ type ButtonProps = {
 const buttonSizes = {
   sm: { minHeight: controlHeight.sm, paddingHorizontal: 12, text: textSize.sm },
   md: { minHeight: controlHeight.md, paddingHorizontal: 16, text: textSize.sm },
-  lg: { minHeight: controlHeight.lg, paddingHorizontal: 24, text: textSize.md },
+  lg: { minHeight: controlHeight.lg, paddingHorizontal: 16, text: textSize.md },
 } as const;
 
-export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, trailingIcon: TrailingIcon, loading = false, disabled = false, variant = 'primary', size = 'lg', style }: ButtonProps) {
+export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, trailingIcon: TrailingIcon, loading = false, disabled = false, variant = 'primary', size = 'md', style }: ButtonProps) {
   const { palette, resolvedMode } = useAppTheme();
   const [focused, setFocused] = useState(false);
   const inactive = disabled || loading;
@@ -97,9 +91,9 @@ export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, 
   const foreground = lightText ? colors.onBrand : palette.text;
   const content = (
     <>
-      {loading ? <ActivityIndicator color={foreground} /> : Icon ? <Icon color={foreground} size={20} /> : null}
+      {loading ? <ActivityIndicator color={foreground} /> : Icon ? <Icon color={foreground} size={uiDensity.iconSize} /> : null}
       <Text style={[styles.buttonLabel, { color: foreground, ...metrics.text }]}>{label}</Text>
-      {TrailingIcon ? <TrailingIcon color={foreground} size={19} /> : null}
+      {TrailingIcon ? <TrailingIcon color={foreground} size={uiDensity.iconSize} /> : null}
     </>
   );
 
@@ -152,7 +146,7 @@ export function PremiumEmptyState({ icon: Icon, title, description, actionLabel,
   return (
     <View accessibilityLiveRegion={loading ? 'polite' : 'none'} style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       <LinearGradient accessibilityLabel={loading ? title : undefined} accessibilityRole={loading ? 'progressbar' : undefined} colors={[withAlpha(colors.brand, 0.16), withAlpha(brand.logo.sky, 0.06)]} style={styles.emptyIcon}>
-        {loading ? <ActivityIndicator color={palette.brandIcon} /> : <Icon color={palette.brandIcon} size={32} />}
+        {loading ? <ActivityIndicator color={palette.brandIcon} /> : <Icon color={palette.brandIcon} size={22} />}
       </LinearGradient>
       <Text style={[styles.emptyTitle, { color: palette.text }]}>{title}</Text>
       <Text style={[styles.emptyDescription, { color: palette.textSecondary }]}>{description}</Text>
@@ -183,9 +177,11 @@ export function MetricCard({ label, value, icon: Icon, tone = colors.brand }: { 
   const { palette } = useAppTheme();
   return (
     <View style={[styles.metric, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <View style={[styles.metricIcon, { backgroundColor: `${tone}14` }]}><Icon color={tone} size={21} /></View>
+      <View style={styles.metricHeading}>
+        <Icon color={tone} size={16} />
+        <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
+      </View>
       <Text selectable numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.metricValue, { color: palette.text }]}>{value}</Text>
-      <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
     </View>
   );
 }
@@ -199,18 +195,21 @@ export function StatusPill({ label, tone = colors.brand, icon: Icon }: { label: 
   );
 }
 
-export function IconTile({ icon: Icon, tone = colors.brand, size = 44 }: { icon: IconComponent; tone?: string; size?: number }) {
-  return <View style={[styles.iconTile, { width: size, height: size, borderRadius: size / 2, backgroundColor: `${tone}14` }]}><Icon color={tone} size={Math.round(size * 0.48)} /></View>;
+export function IconTile({ icon: Icon, tone = colors.brand, size = 32 }: { icon: IconComponent; tone?: string; size?: number }) {
+  return <View style={[styles.iconTile, { width: size, height: size, borderRadius: size / 2, backgroundColor: `${tone}14` }]}><Icon color={tone} size={Math.min(20, Math.round(size * 0.5))} /></View>;
 }
 
 /** Cabecera de pantalla del rediseño B: título grande sobre el fondo, sin banda de degradado. */
 export function LargeTitle({ title, description, accessory, leading }: { title: string; description?: string; accessory?: ReactNode; leading?: ReactNode }) {
   const { palette } = useAppTheme();
   return (
-    <View style={styles.largeTitle}>
-      {leading || accessory ? <View style={styles.largeTitleTop}>{leading ?? <View />}{accessory}</View> : null}
-      <Text accessibilityRole="header" style={[typography.display, { color: palette.text }]}>{title}</Text>
-      {description ? <Text style={[typography.body, { color: palette.textSecondary }]}>{description}</Text> : null}
+    <View style={styles.pageHeading}>
+      {leading}
+      <View style={styles.headingCopy}>
+        <Text accessibilityRole="header" style={[typography.display, { color: palette.text }]}>{title}</Text>
+        {description ? <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>{description}</Text> : null}
+      </View>
+      {accessory ? <View style={styles.headingAccessory}>{accessory}</View> : null}
     </View>
   );
 }
@@ -244,33 +243,33 @@ export function SurfaceCard({ children, style }: { children: ReactNode; style?: 
 const styles = StyleSheet.create({
   heroBleed: { width: '100%', paddingHorizontal: screenGutter.regular },
   heroBleedContent: { width: '100%', alignSelf: 'center' },
-  heroTitleCompact: { ...textSize.xxl },
   heroBadge: { maxWidth: '100%', minHeight: 30, flexShrink: 1, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   heroBadgeText: { minWidth: 0, flexShrink: 1, ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
-  buttonShell: { maxWidth: '100%', minHeight: controlHeight.lg, flexShrink: 1, borderRadius: radius.pill, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 9px 20px ${withAlpha(colors.brand, 0.24)}` },
+  buttonShell: { maxWidth: '100%', minHeight: controlHeight.lg, flexShrink: 1, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden', boxShadow: 'none' },
   buttonContent: { minWidth: 0, minHeight: controlHeight.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   buttonPressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
   buttonFocused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.38)}` },
   buttonLabel: { color: 'white', ...textSize.md, fontFamily: fontFamily.semibold, flexShrink: 1, textAlign: 'center' },
-  emptyCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: cardShadow },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  emptyTitle: { ...textSize.xl, fontFamily: fontFamily.bold, textAlign: 'center' },
-  emptyDescription: { fontFamily: fontFamily.regular, maxWidth: 380, ...textSize.md, textAlign: 'center' },
-  emptyAction: { width: '100%', maxWidth: 280, marginTop: 8 },
-  sectionHeading: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
+  emptyCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: uiDensity.cardPadding, alignItems: 'flex-start', justifyContent: 'center', gap: 8, boxShadow: cardShadow },
+  emptyIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  emptyTitle: { ...textSize.lg, fontFamily: fontFamily.bold, textAlign: 'left' },
+  emptyDescription: { fontFamily: fontFamily.regular, maxWidth: 480, ...textSize.sm, textAlign: 'left' },
+  emptyAction: { alignSelf: 'flex-start', maxWidth: '100%', marginTop: 4 },
+  sectionHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
   sectionCopy: { flex: 1, gap: 3 },
-  sectionTitle: { ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
+  sectionTitle: { ...textSize.lg, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
   sectionDetail: { fontFamily: fontFamily.regular, ...textSize.sm },
-  metric: { flex: 1, minWidth: 104, minHeight: 116, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 12, justifyContent: 'space-between', boxShadow: cardShadow },
-  metricIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  metric: { flex: 1, minWidth: 104, minHeight: 80, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 12, gap: 4, justifyContent: 'flex-start', boxShadow: cardShadow },
+  metricHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metricValue: { ...textSize.xxl, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
-  metricLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  metricLabel: { flex: 1, minWidth: 0, ...textSize.xs, fontFamily: fontFamily.semibold },
   status: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 28, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusLabel: { ...textSize.xs, fontFamily: fontFamily.semibold, flexShrink: 1 },
   iconTile: { alignItems: 'center', justifyContent: 'center' },
-  largeTitle: { gap: 6, paddingTop: 4 },
-  largeTitleTop: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
+  pageHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  headingCopy: { flex: 1, minWidth: 0, gap: 4 },
+  headingAccessory: { maxWidth: '45%', flexShrink: 1, alignItems: 'flex-end' },
   circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.16)' },
   legalPill: { maxWidth: '100%', minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, boxShadow: '0 2px 6px rgba(15,23,42,0.14)' },
   legalPillMuted: { backgroundColor: 'rgba(255,255,255,0.92)' },

@@ -86,7 +86,7 @@ export default function AdminDashboard() {
             <View style={styles.previewList}>
               {pendingProperties.map((property) => (
                 <Pressable key={property.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/property/[id]', params: { id: property.id } })} style={({ pressed }) => [styles.previewRow, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && styles.pressed]}>
-                  <IconTile icon={Building2} tone={colors.warning} size={44} />
+                  <IconTile icon={Building2} tone={colors.warning} size={32} />
                   <View style={styles.previewCopy}><Text numberOfLines={1} style={[styles.previewTitle, { color: palette.text }]}>{property.title}</Text><Text numberOfLines={1} style={[styles.previewDetail, { color: palette.textSecondary }]}>{property.location}</Text></View>
                   <StatusPill label={statusLabel('pending', locale)} tone={colors.warning} icon={Clock} />
                 </Pressable>
@@ -114,9 +114,13 @@ function AdminAction({ icon: Icon, title, description, tone, badge, onPress }: {
   const { palette } = useAppTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [styles.action, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && styles.pressed]}>
-      <IconTile icon={Icon} tone={tone} size={48} />
-      <View style={styles.actionCopy}><Text style={[styles.actionTitle, { color: palette.text }]}>{title}</Text><Text style={[styles.actionDescription, { color: palette.textSecondary }]}>{description}</Text>{badge ? <View style={styles.actionBadge}><StatusPill label={badge} tone={colors.warning} icon={Clock} /></View> : null}</View>
-      <ArrowRight color={palette.muted} size={21} />
+      <View style={styles.actionHeading}>
+        <Icon color={tone} size={18} />
+        <Text style={[styles.actionTitle, { color: palette.text }]}>{title}</Text>
+        <ArrowRight color={palette.muted} size={18} />
+      </View>
+      <Text style={[styles.actionDescription, { color: palette.textSecondary }]}>{description}</Text>
+      {badge ? <View style={styles.actionBadge}><StatusPill label={badge} tone={colors.warning} icon={Clock} /></View> : null}
     </Pressable>
   );
 }
@@ -124,18 +128,18 @@ function AdminAction({ icon: Icon, title, description, tone, badge, onPress }: {
 const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   actions: { gap: 10 },
-  syncNotice: { minHeight: 76, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  syncNotice: { minHeight: 60, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   syncCopy: { flex: 1, minWidth: 0, gap: 3 },
   syncTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   syncDescription: { fontFamily: fontFamily.regular, ...textSize.xs },
   syncButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: `${colors.warning}16` },
-  action: { minHeight: 94, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
-  actionCopy: { flex: 1, minWidth: 0, gap: 4 },
-  actionTitle: { ...textSize.md, fontFamily: fontFamily.bold },
+  action: { minHeight: 64, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, gap: 6, boxShadow: cardShadow },
+  actionHeading: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  actionTitle: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.bold },
   actionDescription: { fontFamily: fontFamily.regular, ...textSize.xs },
   actionBadge: { alignItems: 'flex-start', marginTop: 4 },
   previewList: { gap: 9 },
-  previewRow: { minHeight: 74, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  previewRow: { minHeight: 60, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   previewCopy: { flex: 1, minWidth: 0, gap: 3 },
   previewTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   previewDetail: { fontFamily: fontFamily.regular, ...textSize.xs },

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "explore",
+    "route": "/explore",
+    "width": 390,
+    "colorScheme": "light",
+    "errors": [],
+    "horizontalOverflow": false,
+    "finalPath": "/explore"
+  },
+  {
+    "name": "settings-small-dark",
+    "route": "/settings",
+    "width": 320,
+    "colorScheme": "dark",
+    "errors": [],
+    "horizontalOverflow": false,
+    "finalPath": "/settings"
+  },
+  {
+    "name": "contact-small",
+    "route": "/contact",
+    "width": 320,
+    "colorScheme": "light",
+    "errors": [],
+    "horizontalOverflow": false,
+    "finalPath": "/contact"
+  },
+  {
+    "name": "legal-help",
+    "route": "/legal/help",
+    "width": 390,
+    "colorScheme": "light",
+    "errors": [],
+    "horizontalOverflow": false,
+    "finalPath": "/legal/help"
+  }
+]

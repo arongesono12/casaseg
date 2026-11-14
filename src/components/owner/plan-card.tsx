@@ -85,17 +85,17 @@ export function PlanCard({ plan, isYearly, selected, onSelect }: PlanCardProps) 
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1.5, borderRadius: radius.lg, padding: 24 },
+  card: { borderWidth: 1.5, borderRadius: radius.lg, padding: 14 },
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   name: { ...typography.heading, flex: 1 },
   badge: { backgroundColor: colors.brand, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   badgeLabel: { ...typography.caption, color: colors.onBrand },
   small: { ...typography.bodySmall },
-  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: 20 },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: 12 },
   price: { fontFamily: fontFamily.extrabold, ...textSize.display, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
   period: { fontFamily: fontFamily.medium, ...textSize.sm },
   saving: { color: colors.success, marginTop: 4 },
-  benefits: { borderTopWidth: 1, gap: 10, marginTop: 16, paddingTop: 16, marginBottom: 24 },
+  benefits: { borderTopWidth: 1, gap: 8, marginTop: 12, paddingTop: 12, marginBottom: 16 },
   benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   benefitLabel: { flex: 1 },
 });

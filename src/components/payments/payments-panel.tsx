@@ -1,11 +1,12 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { router, type Href } from 'expo-router';
 import { Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AlertCircle, Building2, CheckCircle2, Clock, CreditCard, Download, ExternalLink, Inbox, Wallet, XCircle } from '@/components/ui/icons';
-import { IconTile, MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
+import { MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { BankTransferProofForm } from '@/components/payments/bank-transfer-proof-form';
 import { FondosEgWalletCard } from '@/components/payments/fondoseg-wallet-card';
@@ -110,7 +111,11 @@ export function PaymentsPanel() {
   const [phone, setPhone] = useState('');
   const [chargesAccepted, setChargesAccepted] = useState(false);
   const [cleaningAccepted, setCleaningAccepted] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, updateNotice] = useState<Notice | null>(null);
+  const setNotice = useCallback((value: Notice | null) => {
+    if (value?.tone === 'success') { showSuccessToast(value.text); updateNotice(null); }
+    else updateNotice(value);
+  }, []);
   const paymentAttemptKey = useRef<string | null>(null);
   const checkoutOpen = useRef(false);
 
@@ -362,9 +367,8 @@ export function PaymentsPanel() {
           return (
             <View key={order.id} style={styles.orderWithProof}>
               <View style={[styles.order, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-                <IconTile icon={CreditCard} tone={status.tone} size={46} />
                 <View style={styles.orderCopy}>
-                  <Text selectable style={[styles.amount, { color: palette.text }]}>{formatXaf(order.totalDue, undefined, locale)}</Text>
+                  <View style={styles.orderHeading}><CreditCard color={status.tone} size={18} /><Text selectable style={[styles.amount, { color: palette.text }]}>{formatXaf(order.totalDue, undefined, locale)}</Text></View>
                   <Text style={[styles.provider_, { color: palette.textSecondary }]}>{order.provider.toUpperCase()} · #{order.id.slice(0, 8).toUpperCase()}</Text>
                 </View>
                 <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
@@ -407,7 +411,7 @@ export function PaymentsPanel() {
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: 24 },
+  panel: { gap: 16 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   payBlock: { gap: 10 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
@@ -417,7 +421,7 @@ const styles = StyleSheet.create({
   providerText: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },
   radio: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   radioSelected: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brand },
-  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
+  input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, fontSize: textSize.input.fontSize },
   hint: { ...typography.body },
   consent: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10 },
   consentText: { flex: 1 },
@@ -426,11 +430,12 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1, ...typography.body, fontFamily: fontFamily.semibold },
   list: { gap: 10 },
   orderWithProof: { gap: 8 },
-  order: { minHeight: 86, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, boxShadow: cardShadow },
+  order: { minHeight: 64, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 12, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, boxShadow: cardShadow },
   orderCopy: { flexGrow: 1, flexBasis: 150, maxWidth: '100%', minWidth: 0, gap: 4 },
   orderActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   orderAction: { flexGrow: 1, flexBasis: 150, maxWidth: '100%', minWidth: 0 },
-  amount: { ...textSize.lg, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
+  orderHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  amount: { flexShrink: 1, ...textSize.lg, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
   provider_: { ...textSize.xs, fontFamily: fontFamily.semibold },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
   hiddenToggle: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },

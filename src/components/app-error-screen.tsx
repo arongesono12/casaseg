@@ -111,7 +111,7 @@ export function AppErrorScreen(props: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 32 },
   content: { width: '100%', maxWidth: 460, alignSelf: 'center', alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 36 },
   brandName: { fontFamily: fontFamily.bold, ...textSize.md },

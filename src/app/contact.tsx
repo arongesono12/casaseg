@@ -1,5 +1,5 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 
@@ -24,23 +24,18 @@ export default function ContactScreen() {
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [message, setMessage] = useState('');
-  const send = useMutation({ mutationFn: () => submitContactForm({ name, email, message }), retry: false });
+  const send = useMutation({ mutationFn: () => submitContactForm({ name, email, message }), retry: false, onSuccess: () => { showSuccessToast(copy.sent); setMessage(''); } });
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.screen}>
       <RouteScreen title={copy.title} description={copy.subtitle} keyboardDismissMode="on-drag">
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View>
             <SurfaceCard style={styles.card}>
-              {send.isSuccess ? <>
-                <Text accessibilityRole="alert" style={[styles.body, { color: palette.text }]}>{copy.sent}</Text>
-                <PremiumButton label={copy.back} onPress={() => router.back()} />
-              </> : <>
                 <TextInput accessibilityLabel={copy.name} value={name} onChangeText={setName} placeholder={copy.name} placeholderTextColor={palette.muted} autoComplete="name" style={[styles.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
                 <TextInput accessibilityLabel={copy.email} value={email} onChangeText={setEmail} placeholder={copy.email} placeholderTextColor={palette.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" style={[styles.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
                 <TextInput accessibilityLabel={copy.message} value={message} onChangeText={setMessage} placeholder={copy.message} placeholderTextColor={palette.muted} multiline maxLength={5000} style={[styles.input, styles.message, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
                 {send.error ? <Text accessibilityRole="alert" style={[styles.body, { color: palette.errorText }]}>{send.error.message}</Text> : null}
                 <PremiumButton label={copy.send} loading={send.isPending} disabled={send.isPending || !name.trim() || !email.trim() || message.trim().length < 10} onPress={() => send.mutate()} />
-              </>}
             </SurfaceCard>
           </View>
         </TouchableWithoutFeedback>
@@ -51,8 +46,8 @@ export default function ContactScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  card: { padding: 20, gap: 14 },
-  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize, fontFamily: fontFamily.regular },
-  message: { minHeight: 150, borderRadius: radius.lg, paddingVertical: 12, textAlignVertical: 'top' },
+  card: { padding: 14, gap: 14 },
+  input: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, fontSize: textSize.input.fontSize, fontFamily: fontFamily.regular },
+  message: { minHeight: 96, borderRadius: radius.lg, paddingVertical: 12, textAlignVertical: 'top' },
   body: { fontFamily: fontFamily.regular, ...textSize.sm },
 });

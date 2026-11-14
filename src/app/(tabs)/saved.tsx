@@ -14,7 +14,7 @@ import { propertyKeys } from '@/features/properties/api/property.keys';
 import { fetchFavorites } from '@/features/properties/api/property.queries';
 import { useFavoriteMutation } from '@/features/properties/hooks/use-favorite-mutation';
 import { useFavoritesUserId } from '@/features/properties/hooks/use-favorites-user-id';
-import { responsiveGridColumns } from '@/lib/responsive-grid';
+import { PROPERTY_GRID, propertyGridLayout } from '@/lib/property-grid';
 import { useProperties } from '@/features/properties/hooks/use-properties';
 import { defaultPropertyFilters } from '@/features/properties/schemas/property-filters.schema';
 import { useAuth } from '@/providers/auth-context';
@@ -22,9 +22,9 @@ import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
 
-const MAX_CONTENT_WIDTH = 720;
-const LIST_PADDING = 16;
-const GRID_GAP = 12;
+const MAX_CONTENT_WIDTH = PROPERTY_GRID.maxWidth;
+const LIST_PADDING = PROPERTY_GRID.gutter;
+const GRID_GAP = PROPERTY_GRID.gap;
 
 const savedCopy = defineCopy({
   es: { start: 'Tu colección empieza aquí', startBody: 'Guarda las viviendas que te interesen y vuelve a ellas cuando quieras.' },
@@ -55,9 +55,8 @@ export default function SavedScreen() {
   const { t } = useI18n();
   const copy = useCopy(savedCopy);
   const { width, fontScale } = useWindowDimensions();
-  const columns = width < 600 ? 1 : responsiveGridColumns(width, MAX_CONTENT_WIDTH, LIST_PADDING, GRID_GAP, fontScale, 3);
+  const { columns, itemWidth } = propertyGridLayout(width, fontScale);
   // Ancho fijo por celda: con flex:1 una última fila de un solo elemento se estiraría a todo el ancho.
-  const itemWidth = Math.floor((Math.min(width, MAX_CONTENT_WIDTH) - LIST_PADDING * 2 - GRID_GAP * (columns - 1)) / columns);
   const favoritesUserId = useFavoritesUserId();
   const userId = favoritesUserId ?? 'guest';
   const favorites = useQuery({ queryKey: propertyKeys.favorites(userId), queryFn: () => fetchFavorites(userId), enabled: Boolean(favoritesUserId) });
@@ -69,14 +68,14 @@ export default function SavedScreen() {
   const renderProperty = useCallback<ListRenderItem<Property>>(
     ({ item }) => (
       <View style={[styles.gridItem, { width: itemWidth }]}>
-        <PropertyCard compact={columns > 1} property={item} isFavorite onFavoriteChange={handleFavoriteChange} />
+        <PropertyCard borderless minimal={columns > 1} compact={columns > 1} property={item} isFavorite onFavoriteChange={handleFavoriteChange} />
       </View>
     ),
     [columns, handleFavoriteChange, itemWidth],
   );
 
   const listHeader = (
-    <View style={[styles.header, { paddingTop: insets.top + 20 }]} onLayout={onHeroLayout}>
+    <View style={[styles.header, { paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 20 }]} onLayout={onHeroLayout}>
       <Text style={[styles.eyebrow, { color: palette.brandText }]}>{t('savedEyebrow')}</Text>
       <View style={styles.titleLine}>
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t('saved')}</Text>
@@ -88,10 +87,10 @@ export default function SavedScreen() {
 
   if (!user) {
     return (
-      <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
+      <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
         <HeroStatusBar pastHero={false} />
         <ScrollView contentContainerStyle={[styles.guestScroll, Platform.OS === 'android' && styles.androidScrollEnd]} showsVerticalScrollIndicator={false}>
-          <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
+          <View style={[styles.header, { paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 20 }]}>
             <Text style={[styles.eyebrow, { color: palette.brandText }]}>{t('savedEyebrow')}</Text>
             <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t('saved')}</Text>
             <Text style={[styles.subtitle, { color: palette.textSecondary }]}>{t('savedTitleEmpty')}</Text>
@@ -108,7 +107,7 @@ export default function SavedScreen() {
   const isError = favorites.isError || properties.isError;
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
+    <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
       <HeroStatusBar pastHero={pastHero} />
       <FlatList
         key={`saved-grid-${columns}`}
@@ -129,7 +128,7 @@ export default function SavedScreen() {
             : <CollectionEmpty title={copy.start} description={copy.startBody} actionLabel={t('exploreProperties')} onAction={() => router.push('/(tabs)/explore')} palette={palette} />}
         showsVerticalScrollIndicator={false}
       />
-      {pastHero && <StatusBarScrim />}
+      {Platform.OS !== 'ios' && pastHero && <StatusBarScrim />}
     </SafeAreaView>
   );
 }
@@ -148,12 +147,12 @@ const styles = StyleSheet.create({
   count: { minWidth: 25, height: 25, borderRadius: 13, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center' },
   countText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   subtitle: { maxWidth: 530, ...typography.body },
-  emptyPanel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 20, alignItems: 'flex-start' },
+  emptyPanel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, alignItems: 'flex-start' },
   emptyIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   emptyTitle: { maxWidth: 420, ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
   emptyBody: { maxWidth: 420, marginTop: 8, ...typography.body },
   emptyButton: { marginTop: 18, width: '100%', maxWidth: 320 },
   gridRow: { gap: GRID_GAP },
   gridItem: { minWidth: 0 },
-  separator: { height: 18 },
+  separator: { height: 14 },
 });

@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   sectionTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   roles: { flexDirection: 'row', gap: 9 },
   rolesStacked: { flexDirection: 'column' },
-  role: { flex: 1, minWidth: 0, minHeight: 72, borderWidth: 1.5, borderRadius: radius.xl, paddingHorizontal: 12, paddingVertical: 8 },
+  role: { flex: 1, minWidth: 0, minHeight: 60, borderWidth: 1.5, borderRadius: radius.xl, paddingHorizontal: 12, paddingVertical: 8 },
   roleTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   roleCheck: { width: 18, height: 18, borderWidth: 1.5, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   roleTitle: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },

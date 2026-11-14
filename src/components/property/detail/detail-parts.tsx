@@ -44,11 +44,11 @@ export function Badge({ label, backgroundColor, textColor }: { label: string; ba
 export function FactTile({ icon: Icon, value, label, palette }: { icon: AppIcon; value: string; label: string; palette: AppPalette }) {
   return (
     <View style={[styles.factTile, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <View style={[styles.factIcon, { backgroundColor: `${colors.accent}14` }]}>
-        <Icon color={palette.brandIcon} size={20} />
+      <View style={styles.factHeading}>
+        <Icon color={palette.brandIcon} size={18} />
+        <Text numberOfLines={1} style={[styles.factValue, { color: palette.text }]}>{value}</Text>
       </View>
-      <Text numberOfLines={1} style={[styles.factValue, { color: palette.text }]}>{value}</Text>
-      <Text numberOfLines={1} style={[styles.factLabel, { color: palette.textSecondary }]}>{label}</Text>
+      <Text style={[styles.factLabel, { color: palette.textSecondary }]}>{label}</Text>
     </View>
   );
 }
@@ -72,7 +72,7 @@ export function HostCard({
 }) {
   return (
     <View style={[styles.card, styles.hostCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <UserAvatar name={name} uri={avatar} size={56} />
+      <UserAvatar name={name} uri={avatar} size={40} />
       <View style={styles.flex}>
         <Text style={[styles.hostEyebrow, { color: palette.textSecondary }]}>{eyebrow}</Text>
         <Text selectable numberOfLines={1} style={[styles.hostName, { color: palette.text }]}>{name}</Text>
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.lg,
     borderCurve: 'continuous',
-    padding: 16,
+    padding: 14,
     boxShadow: cardShadow,
   },
   badge: { minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
@@ -156,22 +156,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
   },
-  factIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  factHeading: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   factValue: { ...textSize.md, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
-  factLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  factLabel: { textAlign: 'center', ...textSize.xs, fontFamily: fontFamily.semibold },
   hostCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   hostEyebrow: { ...textSize.xs, fontFamily: fontFamily.semibold },
   hostName: { ...textSize.lg, fontFamily: fontFamily.bold },
   hostVerified: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   hostVerifiedText: { ...textSize.xs, fontFamily: fontFamily.semibold },
   hostAction: { width: touchTarget, height: touchTarget, borderRadius: touchTarget / 2, alignItems: 'center', justifyContent: 'center' },
-  section: { gap: 14 },
-  sectionTitle: { ...textSize.xl, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
+  section: { gap: 12 },
+  sectionTitle: { ...textSize.lg, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
   // flexBasis + flexGrow deja que reflote sola: dos columnas en móvil y más en tablet.
   amenity: {
     flexBasis: 150,
     flexGrow: 1,
-    minHeight: 52,
+    minHeight: 44,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.md,
     borderCurve: 'continuous',
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   },
   amenityText: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
   secondaryButton: {
-    minHeight: 52,
+    minHeight: 44,
     borderRadius: radius.pill,
     borderCurve: 'continuous',
     borderWidth: 1,

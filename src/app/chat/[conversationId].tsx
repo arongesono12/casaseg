@@ -1,15 +1,16 @@
+import { ChatHeader } from '@/components/messaging/chat-header';
+import { MessageComposer } from '@/components/messaging/message-composer';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
 import { AppErrorScreen } from '@/components/app-error-screen';
-import { AlertCircle, ArrowLeft, Calendar, CheckDouble, ChevronDown, ChevronRight, Clock, Send, Trash2 } from '@/components/ui/icons';
+import { AlertCircle, Calendar, CheckDouble, ChevronDown, Clock } from '@/components/ui/icons';
 import { UserAvatar } from '@/components/user-avatar';
-import { actionGradient, brand, cardShadow, colors, controlHeight, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
+import { brand, cardShadow, colors, controlHeight, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { buildChatTimeline, dayLabel, type TimelineItem } from '@/features/messaging/chat-timeline';
@@ -18,7 +19,7 @@ import { useDeleteChat } from '@/features/messaging/use-delete-chat';
 import { useChatTyping } from '@/features/messaging/use-chat-typing';
 import { conversationKeys, useActiveConversationRealtime } from '@/features/messaging/use-messaging-realtime';
 import { haptics } from '@/lib/haptics';
-import { iconRipple, onBrandRipple, pressRipple } from '@/lib/press-feedback';
+import { iconRipple } from '@/lib/press-feedback';
 import { useAuth } from '@/providers/auth-context';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -266,45 +267,17 @@ export default function ChatScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: palette.surface }]}>
       <AdaptiveKeyboardView style={styles.safe}>
-        <View style={[styles.header, { borderColor: palette.border, backgroundColor: palette.surface }]}>
-          <View style={styles.headerTop}>
-            <Pressable accessibilityLabel={t('back')} accessibilityRole="button" android_ripple={iconRipple(48)} onPress={() => router.back()} style={styles.headerButton}>
-              <ArrowLeft color={palette.text} size={23} />
-            </Pressable>
-            <View style={styles.contact}>
-              <UserAvatar name={contactName} uri={conversation?.avatar} size={40} onPress={partnerId ? () => router.push({ pathname: '/users/[id]', params: { id: partnerId } }) : undefined} />
-              <Pressable
-                accessibilityRole={conversation?.propertyId ? 'link' : undefined}
-                accessibilityHint={conversation?.propertyId ? t('viewPropertyLink') : undefined}
-                android_ripple={conversation?.propertyId ? pressRipple : undefined}
-                disabled={!conversation?.propertyId}
-                onPress={() => conversation?.propertyId && router.push({ pathname: '/property/[id]', params: { id: conversation.propertyId } })}
-                style={styles.contactCopy}
-              >
-                <Text numberOfLines={1} style={[styles.contactName, { color: palette.text }]}>{contactName}</Text>
-                <Text numberOfLines={1} style={[styles.contactSubtitle, { color: palette.textSecondary }]}>{subtitle}</Text>
-              </Pressable>
-            </View>
-            {chatId ? (
-              <Pressable accessibilityLabel={t('deleteChat')} accessibilityRole="button" android_ripple={iconRipple(48)} hitSlop={4} onPress={() => void deleteChat()} style={styles.headerButton}>
-                <Trash2 color={palette.textSecondary} size={21} />
-              </Pressable>
-            ) : null}
-          </View>
-          {hasConversation && (conversation?.propertyId || propertyId) ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={encounterLabel}
-              android_ripple={pressRipple}
-              onPress={() => router.push({ pathname: '/encounters/[conversationId]', params: { conversationId: route } })}
-              style={[styles.encounterButton, { backgroundColor: palette.brandSoft }]}
-            >
-              <Calendar color={palette.brandIcon} size={18} />
-              <Text style={[styles.encounterLabel, { color: palette.brandText }]}>{encounterLabel}</Text>
-              <ChevronRight color={palette.brandIcon} size={18} />
-            </Pressable>
-          ) : null}
-        </View>
+        <ChatHeader
+          name={contactName}
+          avatar={conversation?.avatar}
+          subtitle={subtitle}
+          onBack={() => router.back()}
+          onOpenProfile={partnerId ? () => router.push({ pathname: '/users/[id]', params: { id: partnerId } }) : undefined}
+          onOpenProperty={conversation?.propertyId ? () => router.push({ pathname: '/property/[id]', params: { id: conversation.propertyId! } }) : undefined}
+          onEncounter={hasConversation && (conversation?.propertyId || propertyId) ? () => router.push({ pathname: '/encounters/[conversationId]', params: { conversationId: route } }) : undefined}
+          encounterLabel={encounterLabel}
+          onDelete={chatId ? () => void deleteChat() : undefined}
+        />
 
         <View style={[styles.flex, { backgroundColor: chat.wallpaper }]}>
           <FlatList
@@ -334,31 +307,7 @@ export default function ChatScreen() {
           ) : null}
         </View>
 
-        <View style={[styles.composer, { backgroundColor: chat.wallpaper }]}>
-          <TextInput
-            accessibilityLabel={t('writeMessage')}
-            value={content}
-            onChangeText={(value) => { setContent(value); onDraftChange(value); }}
-            multiline
-            maxLength={4000}
-            placeholder={t('writeMessage')}
-            placeholderTextColor={palette.textSecondary}
-            style={[styles.input, { color: palette.text, backgroundColor: palette.surface }]}
-          />
-          <Pressable
-            accessibilityLabel={t('sendMessage')}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSend }}
-            android_ripple={onBrandRipple}
-            disabled={!canSend}
-            onPress={submit}
-            style={[styles.send, !canSend && styles.sendDisabled]}
-          >
-            <LinearGradient colors={actionGradient} style={styles.sendGradient}>
-              <Send color={colors.onBrand} size={21} />
-            </LinearGradient>
-          </Pressable>
-        </View>
+        <MessageComposer value={content} onChange={(value) => { setContent(value); onDraftChange(value); }} canSend={canSend} onSend={submit} backgroundColor={chat.wallpaper} />
       </AdaptiveKeyboardView>
     </SafeAreaView>
   );
@@ -371,15 +320,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   flipped: { transform: [{ scaleY: -1 }] },
-  header: { borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 8 },
-  headerTop: { minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingRight: 12, paddingLeft: 4, gap: 2 },
-  headerButton: { width: 44, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  encounterButton: { alignSelf: 'flex-end', minHeight: touchTarget, marginHorizontal: 12, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
-  encounterLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  contact: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
-  contactCopy: { flex: 1, minWidth: 0 },
-  contactName: { ...textSize.md, fontFamily: fontFamily.bold },
-  contactSubtitle: { ...textSize.sm, fontFamily: fontFamily.regular },
   messages: { paddingHorizontal: 12, paddingVertical: 10, flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 2 },
   rowFirst: { marginTop: 8 },
@@ -402,12 +342,7 @@ const styles = StyleSheet.create({
   dayRow: { alignItems: 'center', marginVertical: 10 },
   dayPill: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 4, boxShadow: cardShadow },
   dayText: { ...textSize.xs, fontFamily: fontFamily.medium },
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 16, paddingHorizontal: 24 },
+  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 16, paddingHorizontal: 16 },
   emptyText: { ...textSize.sm, fontFamily: fontFamily.regular, textAlign: 'center' },
   scrollDown: { position: 'absolute', right: 14, bottom: 12, width: controlHeight.sm, height: controlHeight.sm, borderRadius: radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.22)' },
-  composer: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8, flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  input: { flex: 1, minHeight: controlHeight.md, maxHeight: 132, borderRadius: radius.xl, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: textSize.md.fontSize, lineHeight: textSize.md.lineHeight, fontFamily: fontFamily.regular, boxShadow: '0 1px 1px rgba(15,23,42,0.10)' },
-  send: { width: controlHeight.md, height: controlHeight.md, borderRadius: radius.pill, overflow: 'hidden' },
-  sendGradient: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  sendDisabled: { opacity: 0.45 },
 });

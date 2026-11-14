@@ -21,7 +21,6 @@ const featuredCopy = defineCopy({
 });
 
 const MAX_DOTS = 5;
-const TITLE_LINES = 2;
 const homeFallback = require('../../../assets/images/promotions/publish-home.jpg');
 const interiorFallback = require('../../../assets/images/promotions/feature-home.jpg');
 
@@ -32,7 +31,7 @@ type PropertyCardProps = {
   compact?: boolean;
   /** Fila de resultado para teléfonos; conserva el carrusel y el guardado. */
   horizontal?: boolean;
-  /** Solo foto, título, precio con su modalidad y valoración: el resto está en el detalle. */
+  /** Compact presentation with title, location and price. */
   minimal?: boolean;
   shortViewport?: boolean;
   isFavorite?: boolean;
@@ -72,13 +71,12 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
 
   const isSaved = isFavorite ?? false;
   const isVerified = property.legalStatus === 'verified' && property.ownershipVerificationStatus === 'approved';
-  const imageRadius = frame.width > 0 && frame.height > 0 ? Math.min(frame.width, frame.height) * 0.2 : radius.hero;
+  const imageRadius = radius.lg;
   const overlayInset = Math.ceil(imageRadius * 0.3) + 4;
   const amount = formatXaf(property.price, undefined, locale);
   const rentalUnit = formatXaf(property.price, property.priceType, locale).slice(amount.length);
   // La venta no lleva sufijo en el formateador; en la tarjeta mínima la modalidad tiene que verse.
   const unit = minimal && property.priceType === 'sale' ? ` · ${featured.sale}` : rentalUnit;
-  const ratingLabel = `${property.reviewCount > 0 ? property.rating.toFixed(1) : '—'}${property.reviewCount && !compact ? ` (${property.reviewCount})` : ''}`;
 
   const onMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!frame.width) return;
@@ -168,52 +166,13 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
           </View> : null}
         </View>
 
-        {horizontal ? (
-          <View style={styles.summaryHorizontal}>
-            <Text numberOfLines={2} style={[styles.title, styles.titleHorizontal, { color: palette.text }]}>{property.title}</Text>
-            <View style={styles.locationRating}>
-              <Text numberOfLines={1} style={[styles.meta, styles.metaHorizontal, styles.locationHorizontal, { color: palette.textSecondary }]}>{property.location}</Text>
-              <View style={styles.rating}>
-                <Star color={palette.text} fill={palette.text} size={12} />
-                <Text style={[styles.meta, styles.metaCompact, { color: palette.text }]}>{ratingLabel}</Text>
-              </View>
-            </View>
-            <Text numberOfLines={1} style={[styles.meta, styles.metaHorizontal, { color: palette.textSecondary }]}>
-              {t('beds', { count: String(property.bedrooms) })} · {property.area} m²
-            </Text>
-            {property.legalStatus !== 'verified' ? <LegalPill status={property.legalStatus} labels={{ verified: t('legalVerified'), pending: t('legalPending'), restricted: t('legalRestricted') }} /> : null}
-            <Text numberOfLines={2} style={[styles.priceHorizontal, { color: palette.text }]}>{formatXaf(property.price, property.priceType, locale)}</Text>
-          </View>
-        ) : minimal ? (
-          <View style={styles.summary}>
-            {/* Siempre ocupa dos líneas: así precio y valoración quedan alineados en cada fila de la cuadrícula. */}
-            <Text numberOfLines={2} style={[styles.title, styles.titleMinimal, compact && styles.titleCompact, { color: palette.text, minHeight: (compact ? textSize.sm : textSize.md).lineHeight * TITLE_LINES }]}>{property.title}</Text>
-            <Text numberOfLines={1} style={[styles.meta, styles.priceMinimal, compact && styles.priceCompact, { color: palette.text }]}>
-              <Text style={styles.priceAmount}>{amount}</Text>
-              <Text style={{ color: palette.textSecondary }}>{unit}</Text>
-            </Text>
-            <View style={styles.rating}>
-              <Star color={palette.text} fill={palette.text} size={compact ? 11 : 13} />
-              <Text style={[styles.meta, compact && styles.metaCompact, { color: palette.text }]}>{ratingLabel}</Text>
-            </View>
-          </View>
-        ) : <View style={styles.summary}>
-          <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
-            <Text numberOfLines={2} style={[styles.title, compact && styles.titleCompact, { color: palette.text }]}>{property.title}</Text>
-            <View style={styles.rating}>
-              <Star color={palette.text} fill={palette.text} size={compact ? 11 : 13} />
-              {/* En la cuadrícula de dos columnas el número de reseñas le quitaría sitio al título. */}
-              <Text style={[styles.meta, compact && styles.metaCompact, { color: palette.text }]}>{ratingLabel}</Text>
-            </View>
-          </View>
-          <Text numberOfLines={1} style={[styles.meta, compact && styles.metaCompact, { color: palette.textSecondary }]}>
-            {t('beds', { count: String(property.bedrooms) })} · {t('baths', { count: String(property.bathrooms) })} · {property.area} m²
+        <View style={horizontal ? styles.summaryHorizontal : styles.summary}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, horizontal ? styles.titleHorizontal : styles.titleMinimal, compact && styles.titleCompact, { color: palette.text }]}>{property.title.replace(/\s+/g, ' ').trim()}</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.meta, compact && styles.metaCompact, { color: palette.textSecondary }]}>{property.location.replace(/\s+/g, ' ').trim()}</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.meta, styles.price, compact && styles.priceCompact, { color: palette.text }]}>
+            <Text style={styles.priceAmount}>{amount}</Text><Text style={{ color: palette.textSecondary }}>{unit}</Text>
           </Text>
-          {!compact && <Text numberOfLines={1} style={[styles.meta, { color: palette.textSecondary }]}>{property.location}</Text>}
-          <Text numberOfLines={1} style={[styles.meta, styles.price, compact && styles.priceCompact, { color: palette.text }]}>
-            <Text style={styles.priceAmount}>{amount}</Text>{unit}
-          </Text>
-        </View>}
+        </View>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -232,11 +191,11 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
 export const PropertyCard = memo(PropertyCardComponent);
 
 const styles = StyleSheet.create({
-  cardShell: { position: 'relative', padding: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous' },
+  cardShell: { position: 'relative', padding: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous' },
   cardShellBorderless: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   card: { gap: 8 },
   cardHorizontal: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
-  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.hero, borderCurve: 'continuous', overflow: 'hidden' },
+  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
   imageFrameCompact: { aspectRatio: 1 },
   imageFrameShort: { aspectRatio: 1.6 },
   imageFrameHorizontal: { width: 124, height: 160, aspectRatio: undefined },
@@ -254,24 +213,14 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { backgroundColor: 'white' },
   summary: { gap: 2, paddingHorizontal: 5, paddingBottom: 6 },
-  summaryHorizontal: { flex: 1, minWidth: 0, paddingVertical: 7, paddingRight: 6, gap: 4 },
-  locationRating: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  locationHorizontal: { flex: 1, minWidth: 0 },
+  summaryHorizontal: { flex: 1, minWidth: 0, justifyContent: 'center', paddingVertical: 7, paddingRight: 6, gap: 4 },
   titleHorizontal: { flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch', ...textSize.md },
-  metaHorizontal: { ...textSize.xs },
-  priceHorizontal: { marginTop: 'auto', ...textSize.sm, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  // En la cuadrícula de dos columnas la valoración baja bajo el título: a su lado
-  // dejaba tan poco ancho que las palabras se partían por la mitad.
-  titleRowCompact: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   title: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
   titleCompact: { ...textSize.sm, flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch' },
   titleMinimal: { flexGrow: 0, flexBasis: 'auto' },
-  priceMinimal: { marginTop: 2, ...textSize.md },
-  rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { fontFamily: fontFamily.regular, ...textSize.sm, fontVariant: ['tabular-nums'] },
   metaCompact: { ...textSize.xs },
-  price: { marginTop: 4, ...textSize.md },
+  price: { marginTop: 0, ...textSize.md },
   priceCompact: { ...textSize.sm },
   priceAmount: { fontFamily: fontFamily.bold },
 });

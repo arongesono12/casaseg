@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FormField } from '@/components/form-field';
 import { CheckCircle2, ShieldCheck } from '@/components/ui/icons';
 import { PremiumButton, SurfaceCard } from '@/components/ui/premium';
-import { colors, fontFamily, textSize, touchTarget, type AppPalette } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
 import { formatPhoneForDisplay } from '@/features/auth/profile-phone';
 import type { RecoveryPhone } from '@/features/auth/use-recovery-phone';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
@@ -41,7 +41,7 @@ export function RecoveryPhoneCard({ phone, recovery, palette }: { phone: string;
     return (
       <SurfaceCard style={styles.card}>
         <View style={styles.heading}>
-          <CheckCircle2 color={colors.success} size={20} />
+          <CheckCircle2 color={colors.success} size={16} />
           <Text style={[styles.title, { color: palette.text }]}>{labels.activeTitle}</Text>
         </View>
         <Text style={[styles.body, { color: palette.textSecondary }]}>{interpolate(labels.activeBody, { phone: display })}</Text>
@@ -52,7 +52,7 @@ export function RecoveryPhoneCard({ phone, recovery, palette }: { phone: string;
   return (
     <SurfaceCard style={styles.card}>
       <View style={styles.heading}>
-        <ShieldCheck color={palette.brandIcon} size={20} />
+        <ShieldCheck color={palette.brandIcon} size={16} />
         <Text style={[styles.title, { color: palette.text }]}>{labels.pendingTitle}</Text>
       </View>
       <Text style={[styles.body, { color: palette.textSecondary }]}>{interpolate(labels.pendingBody, { phone: display })}</Text>
@@ -68,13 +68,15 @@ export function RecoveryPhoneCard({ phone, recovery, palette }: { phone: string;
             textContentType="oneTimeCode"
             maxLength={6}
           />
-          <PremiumButton label={labels.verify} loading={busy} disabled={code.trim().length < 6} onPress={() => void run(() => recovery.verifyCode(code))} />
+          <PremiumButton size="sm" style={styles.compactButton} label={labels.verify} loading={busy} disabled={code.trim().length < 6} onPress={() => void run(() => recovery.verifyCode(code))} />
           <Pressable accessibilityRole="button" disabled={busy} onPress={() => void run(recovery.sendCode)} style={styles.inlineTarget}>
             <Text style={[styles.link, { color: palette.brandText }]}>{labels.resend}</Text>
           </Pressable>
         </>
       ) : (
         <PremiumButton
+          size="sm"
+          style={styles.compactButton}
           variant="secondary"
           label={labels.send}
           loading={busy}
@@ -87,9 +89,10 @@ export function RecoveryPhoneCard({ phone, recovery, palette }: { phone: string;
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, gap: 12 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.bold },
+  card: { padding: 14, gap: 8, boxShadow: 'none' },
+  compactButton: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: touchTarget, borderRadius: radius.pill },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.semibold },
   body: { ...textSize.sm, fontFamily: fontFamily.regular },
   inlineTarget: { maxWidth: '100%', minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
   link: { flexShrink: 1, fontFamily: fontFamily.bold },

@@ -1,3 +1,4 @@
+import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -73,6 +74,7 @@ export function PlanBenefitsCard({ profileId }: { profileId: string }) {
     retry: false,
     mutationFn: submitOwnerBenefitRequest,
     onSuccess: () => {
+      showSuccessToast(copy.sent);
       closeForm();
       return client.invalidateQueries({ queryKey: ownerBenefitKeys.requests(profileId) });
     },
@@ -142,7 +144,6 @@ export function PlanBenefitsCard({ profileId }: { profileId: string }) {
           </View>
         )}
 
-        {submit.isSuccess && !requestType ? <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.text }]}>{copy.sent}</Text> : null}
         {lastRequest ? <Text style={[styles.caption, { color: palette.textSecondary }]}>{interpolate(copy.lastRequest, { subject: lastRequest.subject, status: copy[`status_${lastRequest.status}`] })}</Text> : null}
       </View>
     </View>
