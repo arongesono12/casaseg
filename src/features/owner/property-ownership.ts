@@ -34,7 +34,7 @@ export function ownershipDocumentDateError(kind: PropertyOwnershipDocumentKind, 
   return null;
 }
 
-export type OwnershipSummaryKey = 'approved' | 'pendingUnpublished' | 'pending' | 'rejected' | 'missing' | 'exempt';
+export type OwnershipSummaryKey = 'approved' | 'pendingUnpublished' | 'pending' | 'rejected' | 'missingPublished' | 'missing' | 'exempt';
 export type OwnershipTone = 'success' | 'warning' | 'danger' | 'neutral';
 
 export type OwnershipStatusSummary = {
@@ -58,6 +58,8 @@ export function ownershipStatusSummary(
     return { key: property.status === 'pending' ? 'pendingUnpublished' : 'pending', tone: 'warning', canSubmit: false };
   }
   if (latest?.status === 'rejected' || status === 'rejected') return { key: 'rejected', tone: 'danger', canSubmit: true };
+  // Con la verificación opcional (private.feature_flags) la vivienda ya está publicada.
+  if (status === 'missing' && property.status === 'active') return { key: 'missingPublished', tone: 'neutral', canSubmit: true };
   if (status === 'missing') return { key: 'missing', tone: 'warning', canSubmit: true };
   return { key: 'exempt', tone: 'neutral', canSubmit: true };
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
+import { router, type Href } from 'expo-router';
 import { Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AlertCircle, Building2, CheckCircle2, Clock, CreditCard, Download, ExternalLink, Inbox, Wallet, XCircle } from '@/components/ui/icons';
@@ -9,12 +10,16 @@ import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, typograp
 import { BankTransferProofForm } from '@/components/payments/bank-transfer-proof-form';
 import { FondosEgWalletCard } from '@/components/payments/fondoseg-wallet-card';
 import { OwnerEcobankAccountCard, OwnerPayoutAccountCard } from '@/components/payments/owner-payout-account-card';
+import { OwnerPaymentsSectionTabs } from '@/components/payments/owner-payments-section-tabs';
+import { SubscriptionPaymentsCard } from '@/components/payments/subscription-payments-card';
+import { DEFAULT_OWNER_PAYMENTS_SECTION, isPaymentsSectionVisible, type OwnerPaymentsSection } from '@/features/payments/owner-payments-sections';
 import { PaymentHistoryFilters } from '@/components/payments/payment-history-filters';
 import { availablePaymentMethods, emptyPaymentHistoryFilters, filterPaymentHistory } from '@/features/payments/payment-history-filter';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { generateTaxReportExport } from '@/features/compliance/compliance.api';
 import { useAuth } from '@/providers/auth-context';
 import { contractKeys, fetchContracts } from '@/features/contracts/contracts.api';
+import { paymentBreakdown } from '@/features/properties/pricing';
 import {
   cancelRentalPayment,
   canDownloadPaymentTicket,
@@ -30,6 +35,7 @@ import {
   paymentKeys,
   paymentProviderLabels,
   paymentProviders,
+  stripeRentalPaymentsEnabled,
   paymentReturnOutcome,
   providerRequiresPhone,
   setRentalPaymentOrderHidden,
@@ -45,9 +51,9 @@ import { formatXaf } from '@/utils/formatters';
 
 // Los textos de anulación, retorno y saldo insuficiente son los de la web (rentalPayments.*).
 const paymentsCopy = defineCopy({
-  es: { completed: 'Completado', failed: 'Fallido', cancelled: 'Cancelado', expired: 'Caducado', awaitingReview: 'En revisión', processing: 'Procesando', pending: 'Pendiente', acceptCharges: 'Acepto el desglose de cargos y la política de cancelación de esta vivienda.', noPayableContract: 'No hay ningún contrato firmado pendiente de pago.', operations: 'Operaciones', completedMetric: 'Completadas', confirmedTotal: 'Total confirmado', paymentMethod: 'Método de pago', phoneLabel: 'Número de teléfono para el cobro', checkingContracts: 'Comprobando contratos…', chargeContract: 'Se cobrará el contrato de {title}.', historyTitle: 'Historial de operaciones', historyDetail: 'Estados confirmados directamente por el proveedor.', inProgress: '{count} en curso', loadingTitle: 'Cargando operaciones', loadingBody: 'Estamos comprobando los estados más recientes.', errorTitle: 'No pudimos cargar los pagos', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', emptyTitle: 'Sin operaciones todavía', emptyBody: 'Cuando realices o recibas un pago, su estado verificado aparecerá aquí.', continuePayment: 'Continuar pago', cancelPayment: 'Anular pago', cancelling: 'Anulando…', confirmCancelTitle: '¿Anular este pago?', confirmCancelMessage: 'El proveedor dejará de aceptar este cobro y no se te cargará nada. Podrás iniciar un pago nuevo cuando quieras.', keepPayment: 'Mantener pago', cancelSuccess: 'Pago anulado.', returnConfirming: 'Confirmando tu pago con el proveedor…', returnConfirmed: 'Pago confirmado. Tu alquiler ya consta como pagado.', returnPending: 'Tu pago se está procesando. Se actualizará en cuanto el proveedor lo confirme.', returnCancelled: 'El pago no se completó. No se ha cobrado nada; puedes intentarlo de nuevo.', insufficientFundsTenant: 'El proveedor de pago no pudo cobrar: tu cuenta no tiene saldo suficiente. Recarga y pulsa «Continuar pago», o anula el pago.', insufficientFundsOwner: 'El proveedor de pago informa de que el inquilino no tenía saldo suficiente. El pago sigue pendiente.', cancelledByTenant: 'Anulado por el inquilino', declinedByPayer: 'Rechazado en el proveedor', hideAttempt: 'Ocultar intento', showAttempt: 'Volver a mostrar', showHidden: 'Ver {count} intentos ocultos', hideHidden: 'Ocultar intentos ocultos', hiddenTag: 'Oculto en tu historial' },
-  fr: { completed: 'Terminé', failed: 'Échoué', cancelled: 'Annulé', expired: 'Expiré', awaitingReview: 'En vérification', processing: 'En cours', pending: 'En attente', acceptCharges: 'J’accepte le détail des frais et la politique d’annulation de ce logement.', noPayableContract: 'Aucun contrat signé en attente de paiement.', operations: 'Opérations', completedMetric: 'Terminées', confirmedTotal: 'Total confirmé', paymentMethod: 'Moyen de paiement', phoneLabel: 'Numéro de téléphone pour le paiement', checkingContracts: 'Vérification des contrats…', chargeContract: 'Le contrat de {title} sera facturé.', historyTitle: 'Historique des opérations', historyDetail: 'Statuts confirmés directement par le prestataire.', inProgress: '{count} en cours', loadingTitle: 'Chargement des opérations', loadingBody: 'Nous vérifions les statuts les plus récents.', errorTitle: 'Impossible de charger les paiements', errorBody: 'Vérifiez la connexion et réessayez.', emptyTitle: 'Aucune opération pour le moment', emptyBody: 'Lorsque vous effectuez ou recevez un paiement, son statut vérifié apparaîtra ici.', continuePayment: 'Continuer le paiement', cancelPayment: 'Annuler le paiement', cancelling: 'Annulation…', confirmCancelTitle: 'Annuler ce paiement ?', confirmCancelMessage: 'Le prestataire n’acceptera plus ce débit et rien ne vous sera prélevé. Vous pourrez lancer un nouveau paiement à tout moment.', keepPayment: 'Conserver le paiement', cancelSuccess: 'Paiement annulé.', returnConfirming: 'Confirmation de votre paiement auprès du prestataire…', returnConfirmed: 'Paiement confirmé. Votre loyer est désormais marqué comme payé.', returnPending: 'Votre paiement est en cours de traitement. Il sera mis à jour dès que le prestataire le confirmera.', returnCancelled: 'Le paiement n’a pas abouti. Rien n’a été débité ; vous pouvez réessayer.', insufficientFundsTenant: 'Le prestataire de paiement n’a pas pu vous débiter : solde insuffisant. Rechargez puis appuyez sur « Continuer le paiement », ou annulez le paiement.', insufficientFundsOwner: 'Le prestataire de paiement indique que le locataire n’avait pas un solde suffisant. Le paiement reste en attente.', cancelledByTenant: 'Annulé par le locataire', declinedByPayer: 'Refusé chez le prestataire', hideAttempt: 'Masquer la tentative', showAttempt: 'Afficher à nouveau', showHidden: 'Voir {count} tentatives masquées', hideHidden: 'Masquer les tentatives masquées', hiddenTag: 'Masqué dans votre historique' },
-  en: { completed: 'Completed', failed: 'Failed', cancelled: 'Cancelled', expired: 'Expired', awaitingReview: 'Under review', processing: 'Processing', pending: 'Pending', acceptCharges: 'I accept the charges breakdown and the cancellation policy for this home.', noPayableContract: 'There is no signed contract awaiting payment.', operations: 'Transactions', completedMetric: 'Completed', confirmedTotal: 'Confirmed total', paymentMethod: 'Payment method', phoneLabel: 'Phone number for the payment', checkingContracts: 'Checking contracts…', chargeContract: 'The contract for {title} will be charged.', historyTitle: 'Transaction history', historyDetail: 'Statuses confirmed directly by the provider.', inProgress: '{count} in progress', loadingTitle: 'Loading transactions', loadingBody: 'We are checking the latest statuses.', errorTitle: 'We could not load the payments', errorBody: 'Check your connection and try again.', emptyTitle: 'No transactions yet', emptyBody: 'When you make or receive a payment, its verified status will appear here.', continuePayment: 'Continue payment', cancelPayment: 'Cancel payment', cancelling: 'Cancelling…', confirmCancelTitle: 'Cancel this payment?', confirmCancelMessage: 'The provider will stop accepting this charge and you will not be charged. You can start a new payment at any time.', keepPayment: 'Keep payment', cancelSuccess: 'Payment cancelled.', returnConfirming: 'Confirming your payment with the provider…', returnConfirmed: 'Payment confirmed. Your rent is now marked as paid.', returnPending: 'Your payment is being processed. It will update as soon as the provider confirms it.', returnCancelled: 'The payment was not completed. Nothing was charged; you can try again.', insufficientFundsTenant: 'The payment provider could not charge you: your account has insufficient funds. Top up and press "Continue payment", or cancel the payment.', insufficientFundsOwner: 'The payment provider reports that the tenant had insufficient funds. The payment is still pending.', cancelledByTenant: 'Cancelled by the tenant', declinedByPayer: 'Declined at the provider', hideAttempt: 'Hide attempt', showAttempt: 'Show again', showHidden: 'Show {count} hidden attempts', hideHidden: 'Hide hidden attempts', hiddenTag: 'Hidden from your history' },
+  es: { completed: 'Completado', failed: 'Fallido', cancelled: 'Cancelado', expired: 'Caducado', awaitingReview: 'En revisión', processing: 'Procesando', pending: 'Pendiente', acceptCharges: 'Acepto el desglose de cargos y la política de cancelación de esta vivienda.', noPayableContract: 'No hay ningún contrato firmado pendiente de pago.', operations: 'Operaciones', completedMetric: 'Completadas', confirmedTotal: 'Total confirmado', paymentMethod: 'Método de pago', phoneLabel: 'Número de teléfono para el cobro', checkingContracts: 'Comprobando contratos…', chargeContract: 'Se cobrará el contrato de {title}.', historyTitle: 'Historial de operaciones', historyDetail: 'Estados confirmados directamente por el proveedor.', inProgress: '{count} en curso', loadingTitle: 'Cargando operaciones', loadingBody: 'Estamos comprobando los estados más recientes.', errorTitle: 'No pudimos cargar los pagos', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', emptyTitle: 'Sin operaciones todavía', emptyBody: 'Cuando realices o recibas un pago, su estado verificado aparecerá aquí.', continuePayment: 'Continuar pago', cancelPayment: 'Anular pago', cancelling: 'Anulando…', confirmCancelTitle: '¿Anular este pago?', confirmCancelMessage: 'El proveedor dejará de aceptar este cobro y no se te cargará nada. Podrás iniciar un pago nuevo cuando quieras.', keepPayment: 'Mantener pago', cancelSuccess: 'Pago anulado.', returnConfirming: 'Confirmando tu pago con el proveedor…', returnConfirmed: 'Pago confirmado. Tu alquiler ya consta como pagado.', returnPending: 'Tu pago se está procesando. Se actualizará en cuanto el proveedor lo confirme.', returnCancelled: 'El pago no se completó. No se ha cobrado nada; puedes intentarlo de nuevo.', insufficientFundsTenant: 'El proveedor de pago no pudo cobrar: tu cuenta no tiene saldo suficiente. Recarga y pulsa «Continuar pago», o anula el pago.', insufficientFundsOwner: 'El proveedor de pago informa de que el inquilino no tenía saldo suficiente. El pago sigue pendiente.', cancelledByTenant: 'Anulado por el inquilino', declinedByPayer: 'Rechazado en el proveedor', hideAttempt: 'Ocultar intento', showAttempt: 'Volver a mostrar', showHidden: 'Ver {count} intentos ocultos', hideHidden: 'Ocultar intentos ocultos', hiddenTag: 'Oculto en tu historial', refundPolicyLink: 'Ver la política de cancelación y reembolsos' },
+  fr: { completed: 'Terminé', failed: 'Échoué', cancelled: 'Annulé', expired: 'Expiré', awaitingReview: 'En vérification', processing: 'En cours', pending: 'En attente', acceptCharges: 'J’accepte le détail des frais et la politique d’annulation de ce logement.', noPayableContract: 'Aucun contrat signé en attente de paiement.', operations: 'Opérations', completedMetric: 'Terminées', confirmedTotal: 'Total confirmé', paymentMethod: 'Moyen de paiement', phoneLabel: 'Numéro de téléphone pour le paiement', checkingContracts: 'Vérification des contrats…', chargeContract: 'Le contrat de {title} sera facturé.', historyTitle: 'Historique des opérations', historyDetail: 'Statuts confirmés directement par le prestataire.', inProgress: '{count} en cours', loadingTitle: 'Chargement des opérations', loadingBody: 'Nous vérifions les statuts les plus récents.', errorTitle: 'Impossible de charger les paiements', errorBody: 'Vérifiez la connexion et réessayez.', emptyTitle: 'Aucune opération pour le moment', emptyBody: 'Lorsque vous effectuez ou recevez un paiement, son statut vérifié apparaîtra ici.', continuePayment: 'Continuer le paiement', cancelPayment: 'Annuler le paiement', cancelling: 'Annulation…', confirmCancelTitle: 'Annuler ce paiement ?', confirmCancelMessage: 'Le prestataire n’acceptera plus ce débit et rien ne vous sera prélevé. Vous pourrez lancer un nouveau paiement à tout moment.', keepPayment: 'Conserver le paiement', cancelSuccess: 'Paiement annulé.', returnConfirming: 'Confirmation de votre paiement auprès du prestataire…', returnConfirmed: 'Paiement confirmé. Votre loyer est désormais marqué comme payé.', returnPending: 'Votre paiement est en cours de traitement. Il sera mis à jour dès que le prestataire le confirmera.', returnCancelled: 'Le paiement n’a pas abouti. Rien n’a été débité ; vous pouvez réessayer.', insufficientFundsTenant: 'Le prestataire de paiement n’a pas pu vous débiter : solde insuffisant. Rechargez puis appuyez sur « Continuer le paiement », ou annulez le paiement.', insufficientFundsOwner: 'Le prestataire de paiement indique que le locataire n’avait pas un solde suffisant. Le paiement reste en attente.', cancelledByTenant: 'Annulé par le locataire', declinedByPayer: 'Refusé chez le prestataire', hideAttempt: 'Masquer la tentative', showAttempt: 'Afficher à nouveau', showHidden: 'Voir {count} tentatives masquées', hideHidden: 'Masquer les tentatives masquées', hiddenTag: 'Masqué dans votre historique', refundPolicyLink: 'Voir la politique d’annulation et de remboursement' },
+  en: { completed: 'Completed', failed: 'Failed', cancelled: 'Cancelled', expired: 'Expired', awaitingReview: 'Under review', processing: 'Processing', pending: 'Pending', acceptCharges: 'I accept the charges breakdown and the cancellation policy for this home.', noPayableContract: 'There is no signed contract awaiting payment.', operations: 'Transactions', completedMetric: 'Completed', confirmedTotal: 'Confirmed total', paymentMethod: 'Payment method', phoneLabel: 'Phone number for the payment', checkingContracts: 'Checking contracts…', chargeContract: 'The contract for {title} will be charged.', historyTitle: 'Transaction history', historyDetail: 'Statuses confirmed directly by the provider.', inProgress: '{count} in progress', loadingTitle: 'Loading transactions', loadingBody: 'We are checking the latest statuses.', errorTitle: 'We could not load the payments', errorBody: 'Check your connection and try again.', emptyTitle: 'No transactions yet', emptyBody: 'When you make or receive a payment, its verified status will appear here.', continuePayment: 'Continue payment', cancelPayment: 'Cancel payment', cancelling: 'Cancelling…', confirmCancelTitle: 'Cancel this payment?', confirmCancelMessage: 'The provider will stop accepting this charge and you will not be charged. You can start a new payment at any time.', keepPayment: 'Keep payment', cancelSuccess: 'Payment cancelled.', returnConfirming: 'Confirming your payment with the provider…', returnConfirmed: 'Payment confirmed. Your rent is now marked as paid.', returnPending: 'Your payment is being processed. It will update as soon as the provider confirms it.', returnCancelled: 'The payment was not completed. Nothing was charged; you can try again.', insufficientFundsTenant: 'The payment provider could not charge you: your account has insufficient funds. Top up and press "Continue payment", or cancel the payment.', insufficientFundsOwner: 'The payment provider reports that the tenant had insufficient funds. The payment is still pending.', cancelledByTenant: 'Cancelled by the tenant', declinedByPayer: 'Declined at the provider', hideAttempt: 'Hide attempt', showAttempt: 'Show again', showHidden: 'Show {count} hidden attempts', hideHidden: 'Hide hidden attempts', hiddenTag: 'Hidden from your history', refundPolicyLink: 'See the cancellation and refund policy' },
 });
 type PaymentsCopy = (typeof paymentsCopy)['es'];
 // Mismos textos que rentalPayments.downloadTicket/downloadingTicket/ticketError de la web.
@@ -103,6 +109,7 @@ export function PaymentsPanel() {
   const [provider, setProvider] = useState<PaymentProvider>('fondoseg');
   const [phone, setPhone] = useState('');
   const [chargesAccepted, setChargesAccepted] = useState(false);
+  const [cleaningAccepted, setCleaningAccepted] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const paymentAttemptKey = useRef<string | null>(null);
   const checkoutOpen = useRef(false);
@@ -114,6 +121,13 @@ export function PaymentsPanel() {
   // create_rental_payment_order solo admite al arrendatario de un contrato
   // firmado por las dos partes.
   const payableContract = contracts.data?.find((contract) => contract.status === 'signed' && contract.clientId === profileId);
+  const isFirstPayment = payableContract ? !(orders.data ?? []).some((order) => order.contractId === payableContract.id && order.status === 'completed') : false;
+  const cleaning = isFirstPayment ? payableContract?.snapshot?.cleaning : undefined;
+  const paymentTotal = payableContract?.snapshot ? paymentBreakdown(
+    payableContract.snapshot.agreement.agreedPrice,
+    { ...payableContract.snapshot.charges, cleaningFeeAmount: cleaning && cleaningAccepted ? cleaning.feeAmount : 0 },
+    { firstPayment: isFirstPayment },
+  ).totalDue : 0;
 
   /** Abre el proveedor y, al volver, muestra lo que el servidor confirma (mismos avisos que la web). */
   const checkout = async (order: PaymentOrder) => {
@@ -131,7 +145,7 @@ export function PaymentsPanel() {
     mutationFn: async () => {
       if (!payableContract) throw new Error(copy.noPayableContract);
       paymentAttemptKey.current ??= Crypto.randomUUID();
-      const result = await initiateRentalPayment({ contractId: payableContract.id, provider, phoneNumber: phone, chargesAccepted, cancellationPolicyAccepted: chargesAccepted, idempotencyKey: paymentAttemptKey.current });
+      const result = await initiateRentalPayment({ contractId: payableContract.id, provider, phoneNumber: phone, chargesAccepted, cleaningAccepted: Boolean(cleaning && cleaningAccepted), cancellationPolicyAccepted: chargesAccepted, idempotencyKey: paymentAttemptKey.current });
       if (result.requiresRedirect) await checkout(result.order);
       else setNotice({ tone: 'info', text: result.message });
     },
@@ -205,6 +219,10 @@ export function PaymentsPanel() {
   const missingPhone = providerRequiresPhone(provider) && !phone.trim();
   const busy = pay.isPending || resume.isPending;
   const noticeLook = notice ? noticeStyle[notice.tone] : null;
+  // El propietario navega por pestañas (igual que la web); el inquilino ve la lista completa.
+  const [section, setSection] = useState<OwnerPaymentsSection>(DEFAULT_OWNER_PAYMENTS_SECTION);
+  const isOwner = role === 'owner' && Boolean(profileId);
+  const shows = (target: OwnerPaymentsSection) => isPaymentsSectionVisible(target, { isOwner, active: section });
 
   return (
     <View style={styles.panel}>
@@ -221,11 +239,16 @@ export function PaymentsPanel() {
         </View>
       ) : null}
 
-      {profileId ? <FondosEgWalletCard profileId={profileId} audience={role === 'owner' ? 'owner' : 'payer'} /> : null}
-      {role === 'owner' && profileId ? <OwnerPayoutAccountCard ownerId={profileId} /> : null}
-      {role === 'owner' && profileId ? <OwnerEcobankAccountCard ownerId={profileId} /> : null}
-      {role === 'owner' && profileId ? <View style={styles.payBlock}><PremiumButton variant="secondary" label={tax.export} loading={exportTax.isPending} disabled={exportTax.isPending} onPress={() => exportTax.mutate()} />{exportTax.error ? <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{tax.error} {exportTax.error.message}</Text> : null}</View> : null}
+      {isOwner ? <OwnerPaymentsSectionTabs active={section} onChange={setSection} /> : null}
 
+      {profileId && shows('payout-methods') ? <FondosEgWalletCard profileId={profileId} audience={role === 'owner' ? 'owner' : 'payer'} /> : null}
+      {isOwner && profileId && shows('payout-methods') ? <OwnerPayoutAccountCard ownerId={profileId} /> : null}
+      {isOwner && profileId && shows('payout-methods') ? <OwnerEcobankAccountCard ownerId={profileId} /> : null}
+      {isOwner && shows('payout-methods') ? <View style={styles.payBlock}><PremiumButton variant="secondary" label={tax.export} loading={exportTax.isPending} disabled={exportTax.isPending} onPress={() => exportTax.mutate()} />{exportTax.error ? <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{tax.error} {exportTax.error.message}</Text> : null}</View> : null}
+
+      {isOwner && profileId && shows('account-movements') ? <SubscriptionPaymentsCard profileId={profileId} /> : null}
+
+      {shows('rental-payments') ? <>
       <View style={styles.payBlock}>
         <Text style={[styles.label, { color: palette.text }]}>{copy.paymentMethod}</Text>
         <View style={styles.providers}>
@@ -237,12 +260,13 @@ export function PaymentsPanel() {
               <Pressable
                 key={option}
                 accessibilityRole="button"
-                accessibilityState={{ selected }}
+                accessibilityState={{ selected, disabled: option === 'stripe' && !stripeRentalPaymentsEnabled }}
+                disabled={option === 'stripe' && !stripeRentalPaymentsEnabled}
                 onPress={() => setProvider(option)}
-                style={[styles.provider, { borderColor: selected ? colors.brand : palette.border, backgroundColor: palette.surface }]}
+                style={[styles.provider, { borderColor: selected ? colors.brand : palette.border, backgroundColor: palette.surface, opacity: option === 'stripe' && !stripeRentalPaymentsEnabled ? 0.5 : 1 }]}
               >
                 <View style={[styles.providerIcon, { backgroundColor: withAlpha(tone, 0.12) }]}><ProviderIcon color={tone} size={19} /></View>
-                <Text style={[styles.providerText, { color: palette.text }]}>{paymentProviderLabels[option]}</Text>
+                <Text style={[styles.providerText, { color: palette.text }]}>{paymentProviderLabels[option]}{option === 'stripe' && !stripeRentalPaymentsEnabled ? locale === 'fr' ? ' · Bientôt disponible' : locale === 'en' ? ' · Coming soon' : ' · Próximamente' : ''}</Text>
                 <View style={[styles.radio, { borderColor: selected ? colors.brand : palette.muted }]}>{selected ? <View style={styles.radioSelected} /> : null}</View>
               </Pressable>
             );
@@ -272,6 +296,16 @@ export function PaymentsPanel() {
           <Text style={[styles.hint, { color: palette.textSecondary }]}>{copy.noPayableContract}</Text>
         )}
 
+        {cleaning ? (
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: cleaningAccepted }}
+            onPress={() => { setCleaningAccepted((value) => !value); paymentAttemptKey.current = null; }} style={styles.consent}>
+            {cleaningAccepted ? <CheckCircle2 color={colors.success} size={20} /> : <View style={[styles.checkbox, { borderColor: palette.border }]} />}
+            <Text style={[styles.hint, styles.consentText, { color: palette.textSecondary }]}>
+              Limpieza opcional por {cleaning.providerName}: {formatXaf(cleaning.feeAmount, undefined, locale)}. {cleaning.scope}. {cleaning.timing}. {cleaningAccepted ? 'Se añadirá al primer pago.' : 'No se añadirá al pago.'}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: chargesAccepted }}
@@ -281,6 +315,11 @@ export function PaymentsPanel() {
           {chargesAccepted ? <CheckCircle2 color={colors.success} size={20} /> : <View style={[styles.checkbox, { borderColor: palette.border }]} />}
           <Text style={[styles.hint, styles.consentText, { color: palette.textSecondary }]}>{copy.acceptCharges}</Text>
         </Pressable>
+        <Text accessibilityRole="link" onPress={() => router.push('/legal/refund-policy' as Href)} style={[styles.hint, { color: palette.brandText, textDecorationLine: 'underline' }]}>
+          {copy.refundPolicyLink}
+        </Text>
+
+        {payableContract?.snapshot ? <Text style={[styles.hint, { color: palette.text }]}>Total de este pago: {formatXaf(paymentTotal, undefined, locale)}{cleaningAccepted && cleaning ? ' · limpieza incluida' : ''}</Text> : null}
 
         <PremiumButton
           label={pay.isPending ? t('checking') : t('paySecure')}
@@ -362,6 +401,7 @@ export function PaymentsPanel() {
       {resume.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{resume.error.message}</Text> : null}
       {downloadTicket.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{ticket.error} {downloadTicket.error.message}</Text> : null}
       {hide.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{hide.error.message}</Text> : null}
+      </> : null}
     </View>
   );
 }

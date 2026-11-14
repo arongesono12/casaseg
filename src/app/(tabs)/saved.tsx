@@ -55,7 +55,7 @@ export default function SavedScreen() {
   const { t } = useI18n();
   const copy = useCopy(savedCopy);
   const { width, fontScale } = useWindowDimensions();
-  const columns = responsiveGridColumns(width, MAX_CONTENT_WIDTH, LIST_PADDING, GRID_GAP, fontScale, 3);
+  const columns = width < 600 ? 1 : responsiveGridColumns(width, MAX_CONTENT_WIDTH, LIST_PADDING, GRID_GAP, fontScale, 3);
   // Ancho fijo por celda: con flex:1 una última fila de un solo elemento se estiraría a todo el ancho.
   const itemWidth = Math.floor((Math.min(width, MAX_CONTENT_WIDTH) - LIST_PADDING * 2 - GRID_GAP * (columns - 1)) / columns);
   const favoritesUserId = useFavoritesUserId();

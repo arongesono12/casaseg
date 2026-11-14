@@ -21,9 +21,9 @@ const dashboardCopy = defineCopy({
 });
 
 const reviewQueuesCopy = defineCopy({
-  es: { ownerRequestsTitle: 'Solicitudes de propietario', ownerRequestsBody: 'Revisa datos, pago y documentos antes de aprobar.', transfersTitle: 'Transferencias bancarias', transfersBody: 'Confirma o rechaza los comprobantes de pago.', pendingCount: '{count} pendientes' },
-  fr: { ownerRequestsTitle: 'Demandes de propriétaire', ownerRequestsBody: 'Vérifiez données, paiement et documents avant d’approuver.', transfersTitle: 'Virements bancaires', transfersBody: 'Confirmez ou refusez les justificatifs de paiement.', pendingCount: '{count} en attente' },
-  en: { ownerRequestsTitle: 'Owner requests', ownerRequestsBody: 'Check details, payment and documents before approving.', transfersTitle: 'Bank transfers', transfersBody: 'Confirm or reject payment receipts.', pendingCount: '{count} pending' },
+  es: { ownerRequestsTitle: 'Solicitudes de propietario', ownerRequestsBody: 'Revisa datos, pago y documentos antes de aprobar.', transfersTitle: 'Transferencias bancarias', transfersBody: 'Confirma o rechaza los comprobantes de pago.', rentalPaymentsTitle: 'Pagos de alquiler', rentalPaymentsBody: 'Consulta cobros y estados de las operaciones.', pendingCount: '{count} pendientes' },
+  fr: { ownerRequestsTitle: 'Demandes de propriétaire', ownerRequestsBody: 'Vérifiez données, paiement et documents avant d’approuver.', transfersTitle: 'Virements bancaires', transfersBody: 'Confirmez ou refusez les justificatifs de paiement.', rentalPaymentsTitle: 'Paiements des loyers', rentalPaymentsBody: 'Consultez les encaissements et leur statut.', pendingCount: '{count} en attente' },
+  en: { ownerRequestsTitle: 'Owner requests', ownerRequestsBody: 'Check details, payment and documents before approving.', transfersTitle: 'Bank transfers', transfersBody: 'Confirm or reject payment receipts.', rentalPaymentsTitle: 'Rental payments', rentalPaymentsBody: 'Review collections and payment status.', pendingCount: '{count} pending' },
 });
 
 export default function AdminDashboard() {
@@ -53,6 +53,7 @@ export default function AdminDashboard() {
       <View style={styles.actions}>
         <AdminAction icon={Crown} title={queuesText.ownerRequestsTitle} description={queuesText.ownerRequestsBody} tone={colors.warning} badge={pendingBadge(pendingCounts.data?.ownerRequests)} onPress={() => router.push('/admin/owner-requests' as Href)} />
         <AdminAction icon={Wallet} title={queuesText.transfersTitle} description={queuesText.transfersBody} tone={colors.success} badge={pendingBadge(pendingCounts.data?.bankProofs)} onPress={() => router.push('/admin/bank-transfers' as Href)} />
+        <AdminAction icon={Wallet} title={queuesText.rentalPaymentsTitle} description={queuesText.rentalPaymentsBody} tone={colors.primary} onPress={() => router.push('/admin/rental-payments' as Href)} />
         <AdminAction icon={UsersRound} title={copy.usersTitle} description={copy.usersBody} tone={colors.brand} onPress={() => router.push('/admin/users')} />
         <AdminAction icon={Building2} title={copy.propertiesTitle} description={copy.propertiesBody} tone={colors.primary} onPress={() => router.push('/admin/properties')} />
         {role === 'superadmin' ? <AdminAction icon={ShieldCheck} title={copy.ownershipTitle} description={copy.ownershipBody} tone={colors.success} onPress={() => router.push('/admin/ownership' as Href)} /> : null}

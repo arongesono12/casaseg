@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Heart, Home, Star } from '@/components/ui/icons';
+import { Heart, Home, Star, Verified } from '@/components/ui/icons';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LegalPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize } from '@/constants/theme';
+import { uniquePropertyImages } from '@/features/properties/property-images';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, usesRipple } from '@/lib/press-feedback';
 import { useAppTheme } from '@/providers/theme-context';
@@ -24,14 +25,13 @@ const TITLE_LINES = 2;
 const homeFallback = require('../../../assets/images/promotions/publish-home.jpg');
 const interiorFallback = require('../../../assets/images/promotions/feature-home.jpg');
 
-export function normalizeImageUrl(value: string) {
-  if (value.startsWith('//')) return `https:${value}`;
-  return value.replace(/^http:/, 'https:');
-}
-
 type PropertyCardProps = {
   property: Property;
+  /** Quita el contenedor y deja que la fotografía ocupe toda la celda de Explorar. */
+  borderless?: boolean;
   compact?: boolean;
+  /** Fila de resultado para teléfonos; conserva el carrusel y el guardado. */
+  horizontal?: boolean;
   /** Solo foto, título, precio con su modalidad y valoración: el resto está en el detalle. */
   minimal?: boolean;
   shortViewport?: boolean;
@@ -46,7 +46,7 @@ const PropertyCardImage = memo(function PropertyCardImage({ image, width, height
     <View style={{ width, height }}>
       <Image source={fallbackSource} contentFit="cover" style={StyleSheet.absoluteFill} />
       <Image
-        source={{ uri: normalizeImageUrl(image.uri) }}
+        source={{ uri: image.uri }}
         cachePolicy="disk"
         contentFit="cover"
         transition={180}
@@ -58,7 +58,7 @@ const PropertyCardImage = memo(function PropertyCardImage({ image, width, height
 });
 
 /** Tarjeta del rediseño B: la foto manda, el texto va debajo sin caja. */
-function PropertyCardComponent({ property, compact = false, minimal = false, shortViewport = false, isFavorite, onFavoriteChange }: PropertyCardProps) {
+function PropertyCardComponent({ property, borderless = false, compact = false, horizontal = false, minimal = false, shortViewport = false, isFavorite, onFavoriteChange }: PropertyCardProps) {
   const router = useRouter();
   const { palette, resolvedMode } = useAppTheme();
   const { locale, t } = useI18n();
@@ -66,11 +66,14 @@ function PropertyCardComponent({ property, compact = false, minimal = false, sho
   const [activeImage, setActiveImage] = useState(0);
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const images = useMemo<PropertyImageItem[]>(() => {
-    const uniqueUrls = Array.from(new Set(property.imageUrls.filter((uri) => uri.trim())));
+    const uniqueUrls = uniquePropertyImages(property.imageUrls);
     return uniqueUrls.map((uri) => ({ id: uri, uri }));
   }, [property.imageUrls]);
 
   const isSaved = isFavorite ?? false;
+  const isVerified = property.legalStatus === 'verified' && property.ownershipVerificationStatus === 'approved';
+  const imageRadius = frame.width > 0 && frame.height > 0 ? Math.min(frame.width, frame.height) * 0.2 : radius.hero;
+  const overlayInset = Math.ceil(imageRadius * 0.3) + 4;
   const amount = formatXaf(property.price, undefined, locale);
   const rentalUnit = formatXaf(property.price, property.priceType, locale).slice(amount.length);
   // La venta no lleva sufijo en el formateador; en la tarjeta mínima la modalidad tiene que verse.
@@ -100,15 +103,15 @@ function PropertyCardComponent({ property, compact = false, minimal = false, sho
   // El corazón va fuera del Pressable de la tarjeta, superpuesto: anidar un
   // botón dentro de otro es HTML inválido en web y confunde a los lectores de pantalla.
   return (
-    <View style={[styles.cardShell, { backgroundColor: palette.surface, borderColor: palette.border, boxShadow: resolvedMode === 'dark' ? '0 6px 16px rgba(0,0,0,0.32)' : '0 6px 16px rgba(17,59,94,0.11)' }]}>
+    <View style={[styles.cardShell, borderless ? styles.cardShellBorderless : { backgroundColor: palette.surface, borderColor: palette.border, boxShadow: resolvedMode === 'dark' ? '0 6px 16px rgba(0,0,0,0.32)' : '0 6px 16px rgba(17,59,94,0.11)' }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('viewProperty', { title: property.title })}
+        accessibilityLabel={`${t('viewProperty', { title: property.title })}${isVerified ? `. ${t('verifiedByCasaseg')}` : ''}`}
         onPress={() => router.push({ pathname: '/property/[id]', params: { id: property.id } })}
-        style={({ pressed }) => [styles.card, { opacity: pressed ? 0.92 : 1 }]}
+        style={({ pressed }) => [styles.card, horizontal && styles.cardHorizontal, { opacity: pressed ? 0.92 : 1 }]}
       >
         <View
-          style={[styles.imageFrame, compact && styles.imageFrameCompact, shortViewport && styles.imageFrameShort, { backgroundColor: palette.subtle }]}
+          style={[styles.imageFrame, compact && styles.imageFrameCompact, shortViewport && styles.imageFrameShort, horizontal && (compact ? styles.imageFrameHorizontalCompact : styles.imageFrameHorizontal), { backgroundColor: palette.subtle, borderRadius: imageRadius }]}
           onLayout={(event) => {
             const { width, height } = event.nativeEvent.layout;
             setFrame((previous) => previous.width === width && previous.height === height ? previous : { width, height });
@@ -136,7 +139,7 @@ function PropertyCardComponent({ property, compact = false, minimal = false, sho
             />
           )}
 
-          {!minimal && (property.isFeatured || property.legalStatus !== 'verified' || property.isOccupied) && (
+          {!minimal && !horizontal && (property.isFeatured || property.legalStatus !== 'verified' || property.isOccupied) && (
             <View pointerEvents="none" style={styles.pill}>
               {property.isFeatured && (
                 <View style={styles.featuredPill}>
@@ -160,14 +163,28 @@ function PropertyCardComponent({ property, compact = false, minimal = false, sho
               {images.slice(0, MAX_DOTS).map((image, index) => <View key={image.id} style={[styles.dot, index === Math.min(activeImage, MAX_DOTS - 1) && styles.dotActive]} />)}
             </View>
           )}
-          {!minimal && (
-            <View pointerEvents="none" style={[styles.pricePill, { backgroundColor: palette.surface }]}>
-              <Text numberOfLines={1} style={[styles.pricePillText, { color: palette.text }]}>{formatXaf(property.price, property.priceType, locale)}</Text>
-            </View>
-          )}
+          {isVerified ? <View pointerEvents="none" style={[styles.verificationBadge, { left: overlayInset, bottom: overlayInset, backgroundColor: palette.surface }]}>
+            <Verified color={palette.brandIcon} size={20} />
+          </View> : null}
         </View>
 
-        {minimal ? (
+        {horizontal ? (
+          <View style={styles.summaryHorizontal}>
+            <Text numberOfLines={2} style={[styles.title, styles.titleHorizontal, { color: palette.text }]}>{property.title}</Text>
+            <View style={styles.locationRating}>
+              <Text numberOfLines={1} style={[styles.meta, styles.metaHorizontal, styles.locationHorizontal, { color: palette.textSecondary }]}>{property.location}</Text>
+              <View style={styles.rating}>
+                <Star color={palette.text} fill={palette.text} size={12} />
+                <Text style={[styles.meta, styles.metaCompact, { color: palette.text }]}>{ratingLabel}</Text>
+              </View>
+            </View>
+            <Text numberOfLines={1} style={[styles.meta, styles.metaHorizontal, { color: palette.textSecondary }]}>
+              {t('beds', { count: String(property.bedrooms) })} · {property.area} m²
+            </Text>
+            {property.legalStatus !== 'verified' ? <LegalPill status={property.legalStatus} labels={{ verified: t('legalVerified'), pending: t('legalPending'), restricted: t('legalRestricted') }} /> : null}
+            <Text numberOfLines={2} style={[styles.priceHorizontal, { color: palette.text }]}>{formatXaf(property.price, property.priceType, locale)}</Text>
+          </View>
+        ) : minimal ? (
           <View style={styles.summary}>
             {/* Siempre ocupa dos líneas: así precio y valoración quedan alineados en cada fila de la cuadrícula. */}
             <Text numberOfLines={2} style={[styles.title, styles.titleMinimal, compact && styles.titleCompact, { color: palette.text, minHeight: (compact ? textSize.sm : textSize.md).lineHeight * TITLE_LINES }]}>{property.title}</Text>
@@ -204,7 +221,7 @@ function PropertyCardComponent({ property, compact = false, minimal = false, sho
         accessibilityState={{ selected: isSaved }}
         android_ripple={iconRipple(48)}
         onPress={toggleSaved}
-        style={({ pressed }) => [styles.favorite, { backgroundColor: palette.surface, opacity: pressed && !usesRipple ? 0.7 : 1 }]}
+        style={({ pressed }) => [styles.favorite, horizontal ? { right: undefined, left: compact ? 70 : 90 } : { top: overlayInset, right: overlayInset }, { backgroundColor: palette.surface, opacity: pressed && !usesRipple ? 0.7 : 1 }]}
       >
         <Heart color={isSaved ? colors.favorite : palette.brandIcon} fill={isSaved ? colors.favorite : 'transparent'} filled={isSaved} size={22} strokeWidth={2} />
       </Pressable>
@@ -216,10 +233,14 @@ export const PropertyCard = memo(PropertyCardComponent);
 
 const styles = StyleSheet.create({
   cardShell: { position: 'relative', padding: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous' },
+  cardShellBorderless: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   card: { gap: 8 },
-  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.image, borderCurve: 'continuous', overflow: 'hidden' },
+  cardHorizontal: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
+  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.hero, borderCurve: 'continuous', overflow: 'hidden' },
   imageFrameCompact: { aspectRatio: 1 },
   imageFrameShort: { aspectRatio: 1.6 },
+  imageFrameHorizontal: { width: 124, height: 160, aspectRatio: undefined },
+  imageFrameHorizontalCompact: { width: 104, height: 156, aspectRatio: undefined },
   noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   noPhotoText: { ...textSize.sm, fontFamily: fontFamily.medium },
   pill: { position: 'absolute', left: 12, top: 12, alignItems: 'flex-start', gap: 6 },
@@ -227,13 +248,18 @@ const styles = StyleSheet.create({
   featuredText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: 'white' },
   occupiedPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.92)' },
   occupiedText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: '#92400E' },
-  favorite: { position: 'absolute', right: 14, top: 14, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 9px rgba(13,46,73,0.13)' },
-  pricePill: { position: 'absolute', left: 10, bottom: 10, maxWidth: '85%', paddingHorizontal: 11, paddingVertical: 6, borderRadius: radius.pill },
-  pricePillText: { ...textSize.xs, fontFamily: fontFamily.bold },
+  favorite: { position: 'absolute', right: 12, top: 12, width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 9px rgba(13,46,73,0.13)' },
+  verificationBadge: { position: 'absolute', width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', alignSelf: 'center', bottom: 12, flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { backgroundColor: 'white' },
   summary: { gap: 2, paddingHorizontal: 5, paddingBottom: 6 },
+  summaryHorizontal: { flex: 1, minWidth: 0, paddingVertical: 7, paddingRight: 6, gap: 4 },
+  locationRating: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  locationHorizontal: { flex: 1, minWidth: 0 },
+  titleHorizontal: { flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch', ...textSize.md },
+  metaHorizontal: { ...textSize.xs },
+  priceHorizontal: { marginTop: 'auto', ...textSize.sm, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   // En la cuadrícula de dos columnas la valoración baja bajo el título: a su lado
   // dejaba tan poco ancho que las palabras se partían por la mitad.

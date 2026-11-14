@@ -5,6 +5,7 @@ import {
   mapAdminBenefitRequest,
   mapOwnerUpgradeApplication,
   sortAdminBenefitRequests,
+  withUserAvatars,
   type AdminBankTransferProof,
   type AdminBenefitRequest,
   type AdminBenefitStatusChange,
@@ -23,7 +24,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 const SERVER_REQUIRED = 'La revisión requiere conexión con el servidor de CasasEG.';
 const QUEUE_LIMIT = 200;
 
-const OWNER_REQUEST_COLUMNS = 'id,user_id,user_name,user_email,full_name,phone_number,residence_location,nationality,document_type,document_number,identity_document_expires_at,identity_document_front_path,identity_document_back_path,property_title_document_url,plan_type,is_yearly,payment_method,payment_status,payment_reference,payment_provider_reference,payment_completed_at,status,admin_notes,created_at';
+const OWNER_REQUEST_COLUMNS = 'id,user_id,user_name,user_email,full_name,phone_number,residence_location,nationality,document_type,document_number,identity_document_expires_at,identity_document_front_path,identity_document_back_path,property_title_document_url,plan_type,is_yearly,payment_method,payment_status,payment_reference,payment_provider_reference,payment_completed_at,payment_metadata,status,admin_notes,created_at';
 
 export const adminReviewKeys = {
   all: ['admin', 'reviews'] as const,
@@ -39,7 +40,21 @@ export async function fetchOwnerUpgradeApplications(status: OwnerRequestStatus |
   const filtered = status === 'all' ? base : base.eq('status', status);
   const { data, error } = await filtered.order('created_at', { ascending: false }).limit(QUEUE_LIMIT);
   if (error) throw error;
-  return (data as unknown as Record<string, unknown>[]).map(mapOwnerUpgradeApplication);
+  const requests = (data as unknown as Record<string, unknown>[]).map(mapOwnerUpgradeApplication);
+  return attachRequesterAvatars(requests);
+}
+
+// Consulta aparte (como la web): la foto es secundaria y, si falla, la cola se
+// muestra igual con iniciales.
+async function attachRequesterAvatars(requests: OwnerUpgradeApplication[]): Promise<OwnerUpgradeApplication[]> {
+  const userIds = [...new Set(requests.map((request) => request.userId).filter(Boolean))];
+  if (!userIds.length) return requests;
+  const { data, error } = await supabase.from('users').select('id,avatar').in('id', userIds);
+  if (error) {
+    console.warn('No se pudieron cargar las fotos de los solicitantes:', error.message);
+    return requests;
+  }
+  return withUserAvatars(requests, (data ?? []) as Record<string, unknown>[]);
 }
 
 /** Solo el superadmin: el servidor rechaza a cualquier otro rol. false = ya no estaba pendiente. */

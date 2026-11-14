@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, FlatList, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { normalizeImageUrl } from '@/components/property/property-card';
+import { normalizeImageUrl } from '@/features/properties/property-images';
 import { ArrowRight, Building2, Crown, HelpCircle, Map } from '@/components/ui/icons';
 import type { IconComponent } from '@/components/ui/premium';
 import { colors, fontFamily, radius, spacing, textSize } from '@/constants/theme';

@@ -91,6 +91,7 @@ function RootNavigator() {
         <Stack.Screen name="legal/terms" />
         <Stack.Screen name="legal/privacy" />
         <Stack.Screen name="legal/help" />
+        <Stack.Screen name="legal/refund-policy" />
         <Stack.Screen name="auth/callback" />
         {/* Recovery links create a session, so this screen must stay reachable
             from both sides of the authentication guard. */}

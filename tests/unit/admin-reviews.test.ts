@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   filterOwnerRequests,
+  filterOwnerRequestsByKind,
   mapAdminBankTransferProof,
+  needsOwnerReview,
+  withUserAvatars,
   mapAdminBenefitRequest,
   mapOwnerUpgradeApplication,
   ownerApprovalBlock,
@@ -35,9 +38,41 @@ function application(overrides: Partial<OwnerUpgradeApplication> = {}): OwnerUpg
     paymentReference: 'REF-1',
     status: 'pending',
     createdAt: '2026-11-01T10:00:00Z',
+    kind: 'owner_signup',
     ...overrides,
   };
 }
+
+describe('cambios de plan en la cola de solicitudes', () => {
+  test('marca los cambios de plan y guarda el plan anterior', () => {
+    const mapped = mapOwnerUpgradeApplication({
+      id: 'r2', plan_type: 'premium', status: 'approved',
+      payment_metadata: { requestType: 'plan_change', currentPlanType: 'basic' },
+    });
+    expect(mapped.kind).toBe('plan_change');
+    expect(mapped.previousPlanType).toBe('basic');
+    expect(mapOwnerUpgradeApplication({ id: 'r3', payment_metadata: null }).kind).toBe('owner_signup');
+  });
+
+  test('añade la foto de perfil de cada solicitante', () => {
+    const withPhoto = application();
+    const withoutPhoto = application({ id: 'request-2', userId: 'user-2' });
+    const result = withUserAvatars([withPhoto, withoutPhoto], [
+      { id: 'user-1', avatar: 'https://example.com/ana.jpg' },
+      { id: 'user-2', avatar: null },
+    ]);
+    expect(result.map((request) => request.userAvatar)).toEqual(['https://example.com/ana.jpg', undefined]);
+  });
+
+  test('filtra por tipo y solo las altas pendientes esperan revisión', () => {
+    const signup = application();
+    const change = application({ id: 'request-2', kind: 'plan_change', status: 'pending' });
+    expect(filterOwnerRequestsByKind([signup, change], 'all')).toEqual([signup, change]);
+    expect(filterOwnerRequestsByKind([signup, change], 'plan_change')).toEqual([change]);
+    expect(needsOwnerReview(signup)).toBe(true);
+    expect(needsOwnerReview(change)).toBe(false);
+  });
+});
 
 const TODAY = new Date('2026-11-05T12:00:00');
 

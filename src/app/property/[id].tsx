@@ -48,6 +48,7 @@ import { PremiumButton } from "@/components/ui/premium";
 import { UserAvatar } from "@/components/user-avatar";
 import { colors, fontFamily, radius, textSize, touchTarget, typography, type AppPalette } from '@/constants/theme';
 import { propertyKeys } from "@/features/properties/api/property.keys";
+import { uniquePropertyImages } from "@/features/properties/property-images";
 import { fetchFavorites } from "@/features/properties/api/property.queries";
 import { useProfileId } from "@/features/auth/use-profile-id";
 import { amenityLabel } from "@/features/properties/amenities";
@@ -70,11 +71,6 @@ const blockGap = 24;
 const sheetOverlap = 28;
 
 const blurhash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
-function normalizeImageUrl(value: string) {
-  if (value.startsWith("//")) return `https:${value}`;
-  return value.replace(/^http:/, "https:");
-}
-
 const HeroSlide = memo(function HeroSlide({
   uri,
   index,
@@ -158,10 +154,7 @@ export default function PropertyDetailScreen() {
   });
   const favoriteMutation = useFavoriteMutation(favoritesUserId ?? "guest");
   const images = useMemo(() => {
-    const uniqueImages = Array.from(
-      new Set((property?.imageUrls ?? []).filter((uri) => uri.trim()).map(normalizeImageUrl)),
-    );
-    return uniqueImages;
+    return uniquePropertyImages(property?.imageUrls ?? []);
   }, [property?.imageUrls]);
   const openGalleryAt = useCallback((index: number) => {
     setGalleryIndex(index);
@@ -803,10 +796,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.xl,
     borderCurve: "continuous",
   },
-  intro: { alignItems: "center", gap: 6 },
-  badgeRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 6 },
-  title: { ...typography.title, textAlign: "center" },
-  subtitle: { ...typography.body, textAlign: "center" },
+  intro: { alignItems: "flex-start", gap: 6 },
+  badgeRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-start", gap: 8, marginTop: 6 },
+  title: { ...typography.title, textAlign: "left" },
+  subtitle: { ...typography.body, textAlign: "left" },
   trustSummary: {
     borderWidth: 1,
     borderRadius: radius.md,

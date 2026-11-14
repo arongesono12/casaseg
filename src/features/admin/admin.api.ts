@@ -76,6 +76,16 @@ export async function updateAdminUserRole(userId: string, role: UserRole, ownerT
   if (data?.error) throw new Error(String(data.error));
 }
 
+/** El servidor valida el rol del administrador y protege la última cuenta superadmin. */
+export async function updateAdminUserStatus(userId: string, status: 'active' | 'inactive' | 'banned'): Promise<void> {
+  if (!isSupabaseConfigured) throw new Error('La gestión de cuentas requiere conexión con el servidor.');
+  const { data, error } = await supabase.functions.invoke('admin-users', {
+    body: { action: 'update', userId, status },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(String(data.error));
+}
+
 export async function fetchAdminUsers() {
   if (!isSupabaseConfigured) return demoUsers;
   const { data, error } = await supabase

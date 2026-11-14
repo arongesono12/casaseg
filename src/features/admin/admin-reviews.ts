@@ -38,7 +38,16 @@ export type OwnerUpgradeApplication = {
   status: OwnerRequestStatus;
   adminNotes?: string;
   createdAt: string;
+  /** owner_signup la revisa el superadmin; plan_change se aplica sola al confirmarse el pago. */
+  kind: OwnerRequestKind;
+  previousPlanType?: string;
+  /** Foto de perfil actual del solicitante (users.avatar). */
+  userAvatar?: string;
 };
+
+export const ownerRequestKinds = ['owner_signup', 'plan_change'] as const;
+export type OwnerRequestKind = (typeof ownerRequestKinds)[number];
+export type OwnerRequestKindFilter = OwnerRequestKind | 'all';
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -63,7 +72,10 @@ function parseDocumentType(value: unknown): IdentityDocumentType {
 }
 
 export function mapOwnerUpgradeApplication(row: Row): OwnerUpgradeApplication {
+  const metadata = relation(row.payment_metadata);
   return {
+    kind: metadata.requestType === 'plan_change' ? 'plan_change' : 'owner_signup',
+    previousPlanType: optionalText(metadata.currentPlanType),
     id: String(row.id),
     userId: text(row.user_id),
     userName: text(row.user_name),
@@ -117,6 +129,24 @@ export function filterOwnerRequests(requests: readonly OwnerUpgradeApplication[]
   const term = search.trim().toLowerCase();
   if (!term) return [...requests];
   return requests.filter((request) => request.userName.toLowerCase().includes(term) || request.userEmail.toLowerCase().includes(term));
+}
+
+/** Añade a cada solicitud la foto de su usuario (filas id/avatar de users). */
+export function withUserAvatars(requests: readonly OwnerUpgradeApplication[], users: readonly Row[]): OwnerUpgradeApplication[] {
+  const avatars = new Map(users.map((user) => [String(user.id), optionalText(user.avatar)]));
+  return requests.map((request) => {
+    const avatar = avatars.get(request.userId);
+    return avatar ? { ...request, userAvatar: avatar } : request;
+  });
+}
+
+export function filterOwnerRequestsByKind(requests: readonly OwnerUpgradeApplication[], kind: OwnerRequestKindFilter): OwnerUpgradeApplication[] {
+  return kind === 'all' ? [...requests] : requests.filter((request) => request.kind === kind);
+}
+
+/** Solo las altas pendientes esperan decisión; un cambio de plan pendiente espera el pago. */
+export function needsOwnerReview(request: OwnerUpgradeApplication): boolean {
+  return request.status === 'pending' && request.kind === 'owner_signup';
 }
 
 export function rejectionNotesRequired(decision: ReviewDecision, notes: string): boolean {

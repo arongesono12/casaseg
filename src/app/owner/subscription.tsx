@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PlanBenefitsCard } from '@/components/owner/plan-benefits-card';
 import { SubscriptionPaymentsCard } from '@/components/payments/subscription-payments-card';
@@ -23,6 +23,7 @@ import {
   ownerPlanChangeKeys,
   paypalPaymentsEnabled,
   stripePaymentsEnabled,
+  syncStripeOwnerPlanChange,
   type OwnerPlanChangeProvider,
   type OwnerPlanChangeRequest,
 } from '@/features/owner/owner-plan-change.api';
@@ -53,7 +54,28 @@ export default function Subscription() {
 
   const plans = useQuery({ queryKey: ownerPlanKeys.plans, queryFn: fetchOwnerPlans });
   const entitlements = useQuery({ queryKey: ownerPlanKeys.entitlements(profileId ?? 'none'), queryFn: fetchOwnerEntitlements, enabled: Boolean(profileId) });
-  const pending = useQuery({ queryKey: ownerPlanChangeKeys.pending(profileId ?? 'none'), queryFn: () => fetchPendingOwnerPlanChange(profileId!), enabled: Boolean(profileId) });
+  // Un cambio pendiente con tarjeta se comprueba en Stripe antes de mostrarlo:
+  // si ya se cobró (o caducó), el servidor lo resuelve y deja de bloquear.
+  const pending = useQuery({
+    queryKey: ownerPlanChangeKeys.pending(profileId ?? 'none'),
+    queryFn: async () => {
+      const request = await fetchPendingOwnerPlanChange(profileId!);
+      if (request?.paymentMethod !== 'stripe' || request.paymentStatus === 'completed') return request;
+      const status = await syncStripeOwnerPlanChange(request.id).catch(() => 'pending');
+      if (status === 'pending') return request;
+      await queryClient.invalidateQueries({ queryKey: ownerPlanKeys.entitlements(profileId ?? 'none') });
+      return fetchPendingOwnerPlanChange(profileId!);
+    },
+    enabled: Boolean(profileId),
+  });
+  const refetchPending = pending.refetch;
+  useEffect(() => {
+    if (!profileId) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refetchPending();
+    });
+    return () => subscription.remove();
+  }, [profileId, refetchPending]);
   const current = entitlements.data;
   const currentPlan = plans.data?.find((plan) => plan.type === current?.planType);
   const upgradePlans = plans.data?.filter((plan) => plan.maxProperties > (currentPlan?.maxProperties ?? 0)) ?? [];
@@ -83,6 +105,8 @@ export default function Subscription() {
     await WebBrowser.openBrowserAsync(checkout.checkoutUrl);
     if (checkoutProvider === 'fondoseg') {
       await confirmOwnerPlanChangeFondosEg(requestId).catch(() => undefined);
+    } else if (checkoutProvider === 'stripe') {
+      await syncStripeOwnerPlanChange(requestId).catch(() => undefined);
     } else if (checkoutProvider === 'paypal' && checkout.orderId) {
       await captureOwnerPlanChangePaypalOrder(requestId, checkout.orderId).catch(() => undefined);
     }

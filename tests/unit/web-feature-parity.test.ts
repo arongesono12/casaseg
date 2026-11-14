@@ -124,6 +124,7 @@ describe('verificación de la propiedad', () => {
     expect(latest?.status).toBe('pending');
     expect(ownershipStatusSummary({ status: 'pending', ownershipVerificationStatus: 'missing' }, latest)).toEqual({ key: 'pendingUnpublished', tone: 'warning', canSubmit: false });
     expect(ownershipStatusSummary({ status: 'pending', ownershipVerificationStatus: 'missing' }).key).toBe('missing');
+    expect(ownershipStatusSummary({ status: 'active', ownershipVerificationStatus: 'missing' })).toEqual({ key: 'missingPublished', tone: 'neutral', canSubmit: true });
     expect(ownershipStatusSummary({ status: 'active', ownershipVerificationStatus: 'approved' }).canSubmit).toBe(false);
     expect(ownershipStatusSummary({ status: 'active', ownershipVerificationStatus: 'exempt' }, verification('rejected', '2026-10-01')).key).toBe('rejected');
   });

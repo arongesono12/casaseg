@@ -11,7 +11,9 @@ Copiar `.env.example` a `.env.local` y completar solo claves publicables:
 - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - `EXPO_PUBLIC_SENTRY_DSN`
 - `EXPO_PUBLIC_EAS_PROJECT_ID`
-- `EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED` y `EXPO_PUBLIC_PAYPAL_PAYMENTS_ENABLED` (opcionales; solo `true` muestra Stripe o PayPal en los pagos de propietario, igual que en la web)
+- `EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED=true` habilita la tarjeta en alta y cambio de plan de propietario; `EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED=true` la habilita en alquileres. Ambos están activados en `.env.example` y los perfiles de `eas.json`.
+- Para alquileres, el servidor compartido también necesita `ENABLE_STRIPE_RENTAL_PAYMENTS=true`; de lo contrario, rechazará el inicio del cobro. La confirmación siempre se consulta al servidor o llega por webhook.
+- `EXPO_PUBLIC_PAYPAL_PAYMENTS_ENABLED` (opcional; solo `true` muestra PayPal en los pagos de propietario).
 - `EXPO_PUBLIC_VISA_PAYMENTS_ENABLED` (opcional; `true` muestra Visa como método de pago. Antes hay que completar `docs/VISA_SETUP.md` del repositorio web. La vuelta a la app usa `casaseg://`, que no funciona en Expo Go.)
 
 Nunca añadir secretos de service role, Stripe, webhooks, correo, bancos, KYC o proveedores de pago a variables `EXPO_PUBLIC_*`.

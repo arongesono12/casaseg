@@ -8,7 +8,7 @@ import type { Property, PropertyOwnershipStatus } from '@/types';
 // lo comprueba): una sola columna inexistente hace que PostgREST responda 400
 // y la pantalla de inicio se queda sin viviendas. `isNew` y `legalStatus` no
 // son columnas: se calculan a partir de `created_at` y `tourist_license_status`.
-export const PROPERTY_LIST_COLUMNS = 'id,is_featured,owner_id,title,location,city,image_urls,bedrooms,bathrooms,area,price,price_type,rating,review_count,category,is_occupied,status,tourist_license_status,created_at';
+export const PROPERTY_LIST_COLUMNS = 'id,is_featured,owner_id,title,location,city,image_urls,bedrooms,bathrooms,area,price,price_type,rating,review_count,category,is_occupied,status,tourist_license_status,ownership_verification_status,created_at';
 export const PROPERTY_MAP_COLUMNS = 'id,title,location,city,image_urls,price,price_type,coordinates';
 
 /** Días durante los que una vivienda recién publicada lleva la insignia "Nuevo". */

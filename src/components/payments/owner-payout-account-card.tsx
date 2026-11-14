@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { PaymentProviderLogo } from '@/components/payments/payment-provider-logo';
 import { CheckCircle2, Clock, XCircle } from '@/components/ui/icons';
 import { PremiumButton, StatusPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
@@ -49,7 +50,10 @@ export function OwnerPayoutAccountCard({ ownerId }: { ownerId: string }) {
   return (
     <View style={[styles.card, { backgroundColor: palette.subtle }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>{copy.title}</Text>
+        <View style={styles.brand}>
+          <PaymentProviderLogo provider="fondoseg" />
+          <Text style={[styles.title, { color: palette.text }]}>{copy.title}</Text>
+        </View>
         {current ? <StatusPill {...accountStatus(current, copy)} /> : null}
       </View>
       <Text style={[styles.body, { color: palette.textSecondary }]}>{current ? `${current.accountName} · ${current.walletPhone}` : copy.body}</Text>
@@ -88,7 +92,10 @@ export function OwnerEcobankAccountCard({ ownerId }: { ownerId: string }) {
   return (
     <View style={[styles.card, { backgroundColor: palette.subtle }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>{bank.title}</Text>
+        <View style={styles.brand}>
+          <PaymentProviderLogo provider="ecobank" />
+          <Text style={[styles.title, { color: palette.text }]}>{bank.title}</Text>
+        </View>
         {current ? <StatusPill {...accountStatus(current, copy)} /> : null}
       </View>
       <Text style={[styles.body, { color: palette.textSecondary }]}>{current ? `${current.accountName} · ${current.accountNumber}` : bank.body}</Text>
@@ -109,6 +116,7 @@ export function OwnerEcobankAccountCard({ ownerId }: { ownerId: string }) {
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: 16, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 },
   title: { maxWidth: '100%', minWidth: 0, flexShrink: 1, ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...typography.body },
   input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 16, fontSize: textSize.md.fontSize },

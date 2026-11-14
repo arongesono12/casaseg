@@ -20,7 +20,7 @@ export const ownerSubscriptionPaymentKeys = {
 
 export const subscriptionProviderLabels: Record<string, string> = {
   fondoseg: 'FondosEG',
-  stripe: 'Stripe',
+  stripe: 'Tarjeta de Crédito',
   paypal: 'PayPal',
   ecobank: 'Ecobank Pay',
   visa: 'Visa',

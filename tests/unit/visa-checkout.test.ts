@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
 type Result = { data: unknown; error: unknown };
 const authSessions: { url: string; redirect: string }[] = [];
+const browserUrls: string[] = [];
 const invokes: { name: string; body: Record<string, unknown> }[] = [];
 const invokeResults: Record<string, Result | Result[]> = {};
 const storage = new Map<string, string>();
@@ -13,7 +14,7 @@ mock.module('react-native', () => ({ Platform: { OS: 'android', Version: 34 } })
 mock.module('expo-crypto', () => ({ randomUUID: () => '11111111-1111-4111-8111-111111111111' }));
 mock.module('expo-linking', () => ({ createURL: (path: string) => `casaseg://${path.replace(/^\//, '')}` }));
 mock.module('expo-web-browser', () => ({
-  openBrowserAsync: async () => ({ type: 'dismiss' }),
+  openBrowserAsync: async (url: string) => { browserUrls.push(url); return { type: 'dismiss' }; },
   openAuthSessionAsync: async (url: string, redirect: string) => {
     authSessions.push({ url, redirect });
     return { type: 'dismiss' };
@@ -70,6 +71,7 @@ const actionsCalled = () => invokes.map((call) => call.body.action);
 
 beforeEach(() => {
   authSessions.length = 0;
+  browserUrls.length = 0;
   invokes.length = 0;
   for (const key of Object.keys(invokeResults)) delete invokeResults[key];
 });
@@ -103,6 +105,18 @@ describe('pago de alquiler con Visa', () => {
     const result = await payments.openPaymentCheckout(payments.mapPaymentOrder(orderRow));
 
     expect(authSessions).toEqual([{ url: APP_URL, redirect: 'casaseg://payment/success' }]);
+    expect(result.confirmed).toBe(true);
+  });
+});
+
+describe('pago de alquiler con tarjeta', () => {
+  test('abre Stripe en el navegador y consulta la confirmación en el servidor', async () => {
+    invokeResults['rental-payment-confirm'] = { data: { order: { ...orderRow, payment_method: 'stripe', status: 'completed' }, confirmed: true }, error: null };
+
+    const result = await payments.openPaymentCheckout(payments.mapPaymentOrder({ ...orderRow, payment_method: 'stripe' }));
+
+    expect(browserUrls).toEqual([PAGE_URL]);
+    expect(authSessions).toEqual([]);
     expect(result.confirmed).toBe(true);
   });
 });

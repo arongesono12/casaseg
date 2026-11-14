@@ -11,8 +11,9 @@ import { useCurrentProfile } from '@/features/auth/use-current-profile';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchReviewedContractIds, getReviewEligibility } from '@/features/compliance/compliance.api';
 import { ContractCancellation } from '@/components/contracts/contract-cancellation';
+import { ContractMoveInDate } from '@/components/contracts/contract-move-in-date';
 import { contractKeys, fetchContracts, fetchPendingCancellationRequests, openContractDocument, signContract, type LeaseContract } from '@/features/contracts/contracts.api';
-import { needsSignatureFrom } from '@/features/contracts/lease-contract.model';
+import { canSetMoveInDate, needsSignatureFrom } from '@/features/contracts/lease-contract.model';
 import { fetchPaymentOrders, paymentKeys } from '@/features/payments/payments.api';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
@@ -107,9 +108,11 @@ export function ContractsPanel() {
                 </View>
               </View>
               {contract.signedAt ? <Text selectable style={[styles.signedAt, { color: palette.textSecondary }]}>{interpolate(copy.signedOn, { date: formatDate(contract.signedAt, locale) })}</Text> : null}
+              {contract.status !== 'cancelled' ? <ContractMoveInDate key={`${contract.id}:${contract.contentHash}`} contract={contract} profileId={profileId} /> : null}
               <View style={styles.actions}>
                 <PremiumButton variant="secondary" label={t('openPdf')} icon={ExternalLink} loading={openingContractId === contract.id} onPress={() => void handleOpenPdf(contract)} style={styles.action} />
-                {needsSignatureFrom(contract, profileId) ? <PremiumButton label={t('signMfa')} icon={Lock} loading={sign.isPending && sign.variables?.id === contract.id} onPress={() => confirm(contract)} style={styles.action} /> : null}
+                {/* El propietario firma después de fijar la entrada: el primer pago se retiene hasta 48 h después. */}
+                {needsSignatureFrom(contract, profileId) && !(canSetMoveInDate(contract, profileId) && !contract.snapshot?.agreement.moveInDate) ?<PremiumButton label={t('signMfa')} icon={Lock} loading={sign.isPending && sign.variables?.id === contract.id} onPress={() => confirm(contract)} style={styles.action} /> : null}
                 {role === 'owner' && profileId === contract.ownerId && contract.status === 'signed' ? <PremiumButton variant="secondary" label={travelerLabel} onPress={() => router.push({ pathname: '/owner/traveler-report/[contractId]', params: { contractId: contract.id } } as unknown as Href)} style={styles.action} /> : null}
               </View>
               <ContractCancellation contract={contract} request={cancellationByContract.get(contract.id)} profileId={profileId} />

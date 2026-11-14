@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
 type Result = { data: unknown; error: unknown };
 const authSessions: { url: string; redirect: string }[] = [];
+const browserUrls: string[] = [];
 const invokes: { name: string; body: Record<string, unknown> }[] = [];
 const inserts: string[] = [];
 const removed: string[][] = [];
@@ -19,7 +20,7 @@ mock.module('react-native', () => ({ Platform: { OS: 'android', Version: 34 } })
 mock.module('expo-crypto', () => ({ randomUUID: () => '11111111-1111-4111-8111-111111111111' }));
 mock.module('expo-linking', () => ({ createURL: (route: string) => `casaseg://${route.replace(/^\//, '')}` }));
 mock.module('expo-web-browser', () => ({
-  openBrowserAsync: async () => ({ type: 'dismiss' }),
+  openBrowserAsync: async (url: string) => { browserUrls.push(url); return { type: 'dismiss' }; },
   openAuthSessionAsync: async (url: string, redirect: string) => {
     authSessions.push({ url, redirect });
     return { type: 'dismiss' };
@@ -91,6 +92,7 @@ const pendingRequest = { id: REQUEST_ID, planType: 'normal', paymentMethod: 'str
 
 beforeEach(() => {
   authSessions.length = 0;
+  browserUrls.length = 0;
   invokes.length = 0;
   inserts.length = 0;
   removed.length = 0;
@@ -99,16 +101,9 @@ beforeEach(() => {
 });
 
 describe('métodos ofrecidos', () => {
-  test('sin opciones activadas ofrece los mismos métodos que la web', () => {
-    expect(ownerUpgrade.resolveOwnerUpgradeMethods({ stripe: false, visa: false, paypal: false }))
-      .toEqual(['fondoseg', 'muni_dinero', 'bank_transfer', 'ecobank']);
-  });
-
-  test('añade cada proveedor solo con su opción, en el orden de la web', () => {
-    expect(ownerUpgrade.resolveOwnerUpgradeMethods({ stripe: true, visa: true, paypal: true }))
-      .toEqual(['fondoseg', 'muni_dinero', 'stripe', 'visa', 'paypal', 'bank_transfer', 'ecobank']);
-    expect(ownerUpgrade.resolveOwnerUpgradeMethods({ stripe: false, visa: false, paypal: true }))
-      .toEqual(['fondoseg', 'muni_dinero', 'paypal', 'bank_transfer', 'ecobank']);
+  test('ofrece únicamente los cuatro métodos del alta de propietario', () => {
+    expect(ownerUpgrade.resolveOwnerUpgradeMethods())
+      .toEqual(['fondoseg', 'stripe', 'muni_dinero', 'ecobank']);
   });
 
   test('Stripe solo se activa con true, igual que VITE_STRIPE_PAYMENTS_ENABLED', () => {
@@ -127,7 +122,8 @@ describe('Stripe y PayPal', () => {
 
     expect(confirmed).toBe(false);
     expect(invokes).toEqual([{ name: STRIPE_FUNCTION, body: { requestId: REQUEST_ID, returnUrl: RETURN_URL } }]);
-    expect(authSessions).toEqual([{ url: CHECKOUT_URL, redirect: 'casaseg://become-owner' }]);
+    expect(browserUrls).toEqual([CHECKOUT_URL]);
+    expect(authSessions).toEqual([]);
   });
 
   test('PayPal captura la orden al volver', async () => {

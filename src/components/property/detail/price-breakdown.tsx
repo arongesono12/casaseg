@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, View } from 'react-native';
+import { fetchPropertyCleaningOffer } from '@/features/cleaning/cleaning.api';
 
 import { fontFamily, radius, textSize, typography, type AppPalette } from '@/constants/theme';
 import { propertyInitialTotal, propertyNextPaymentTotal } from '@/features/properties/pricing';
@@ -17,17 +19,17 @@ export function PriceBreakdown({ property, palette }: { property: Property; pale
   const { locale, t } = useI18n();
   const copy = useCopy(chargesCopy);
   const isRental = property.priceType !== 'sale';
+  const cleaningOffer = useQuery({ queryKey: ['property-cleaning-offer', property.id], queryFn: () => fetchPropertyCleaningOffer(property.id), enabled: isRental && Boolean(property.id) });
   const rows = [
     { key: 'rent', label: copy.rent, amount: property.price, oneTime: false, recurring: false },
     { key: 'service', label: t('serviceFee'), amount: property.serviceFeeAmount ?? 0, oneTime: false, recurring: false },
-    { key: 'cleaning', label: t('cleaningFee'), amount: property.cleaningFeeAmount ?? 0, oneTime: isRental, recurring: false },
     { key: 'taxes', label: t('taxes'), amount: property.taxAmount ?? 0, oneTime: false, recurring: false },
     { key: 'deposit', label: t('securityDeposit'), amount: property.securityDepositAmount ?? 0, oneTime: isRental, recurring: false },
     // Luz y agua solo aparecen si el propietario las cobra con el alquiler.
     ...((property.electricityFeeAmount ?? 0) > 0 ? [{ key: 'electricity', label: t('electricityFee'), amount: property.electricityFeeAmount ?? 0, oneTime: false, recurring: isRental }] : []),
     ...((property.waterFeeAmount ?? 0) > 0 ? [{ key: 'water', label: t('waterFee'), amount: property.waterFeeAmount ?? 0, oneTime: false, recurring: isRental }] : []),
   ];
-  const firstTotal = propertyInitialTotal(property);
+  const firstTotal = propertyInitialTotal({ ...property, cleaningFeeAmount: 0 });
   const nextTotal = propertyNextPaymentTotal(property);
 
   return (
@@ -50,6 +52,14 @@ export function PriceBreakdown({ property, palette }: { property: Property; pale
         <View style={styles.row}>
           <Text style={[styles.label, { color: palette.textSecondary }]}>{copy.nextPayments}</Text>
           <Text selectable style={[styles.amount, { color: palette.text }]}>{formatXaf(nextTotal, property.priceType, locale)}</Text>
+        </View>
+      ) : null}
+      {isRental && cleaningOffer.data ? (
+        <View style={[styles.fees, { backgroundColor: palette.subtle }]}>
+          <Text style={[styles.totalLabel, { color: palette.text }]}>Limpieza opcional · {cleaningOffer.data.providerName}</Text>
+          <Text style={[styles.note, { color: palette.textSecondary }]}>{cleaningOffer.data.scope}</Text>
+          <Text style={[styles.note, { color: palette.textSecondary }]}>{cleaningOffer.data.timing}</Text>
+          <Text style={[styles.amount, { color: palette.text }]}>{formatXaf(property.cleaningFeeAmount ?? 0, undefined, locale)} solo si la aceptas en el primer pago</Text>
         </View>
       ) : null}
       <Text style={[styles.note, { color: palette.textSecondary }]}>{copy.frozen}</Text>

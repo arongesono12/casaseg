@@ -4,6 +4,7 @@
 // `template_version`) ni un estado único `awaiting_signature`, porque firman
 // las dos partes por separado.
 
+import { formatMoveInDate } from '@/features/contracts/move-in-date';
 import { paymentBreakdown } from '@/features/properties/pricing';
 
 export type LeaseContractStatus = 'awaiting_signatures' | 'partially_signed' | 'signed' | 'cancelled';
@@ -29,10 +30,12 @@ export type LeaseContractSnapshot = {
   property: { id: string; title: string; location: string; price: number; currency: string };
   owner: { id: string; name: string; email: string };
   client: { id: string; name: string; email: string };
-  agreement: { id: string; agreedPrice: number; currency: string; meetingDate?: string; meetingTime?: string };
+  /** moveInDate: YYYY-MM-DD, la fija el propietario antes de las firmas (set_lease_contract_move_in_date). */
+  agreement: { id: string; agreedPrice: number; currency: string; meetingDate?: string; meetingTime?: string; moveInDate?: string };
   terms: LeaseContractTerms;
   /** Cargos congelados al generar el contrato (generate_lease_contract); ausentes en contratos anteriores. */
   charges?: { serviceFeeAmount: number; cleaningFeeAmount: number; taxAmount: number; securityDepositAmount: number; electricityFeeAmount?: number; waterFeeAmount?: number };
+  cleaning?: { optional: true; providerId: string; providerName: string; providerDescription: string; serviceArea: string; scope: string; timing: string; feeAmount: number };
   generatedAt: string;
 };
 
@@ -226,6 +229,18 @@ export function needsSignatureFrom(contract: LeaseContract, profileId: string | 
   return false;
 }
 
+/**
+ * El propietario fija la fecha de entrada mientras nadie ha firmado: así el
+ * inquilino firma el texto con la fecha (set_lease_contract_move_in_date).
+ */
+export function canSetMoveInDate(contract: LeaseContract, profileId: string | undefined): boolean {
+  return Boolean(profileId)
+    && profileId === contract.ownerId
+    && contract.status === 'awaiting_signatures'
+    && !contract.ownerSignedAt
+    && !contract.clientSignedAt;
+}
+
 /** El día de pago debe existir en todos los meses. */
 const MAX_PAYMENT_DAY = 28;
 
@@ -274,11 +289,13 @@ export function buildLeaseContractHtml(contract: LeaseContract): string {
   const utilities = terms.utilitiesIncluded.length ? terms.utilitiesIncluded.join(', ') : 'Ninguno';
   // Los contratos anteriores no congelaron los cargos: solo consta la fianza.
   const charges = snapshot.charges ?? { serviceFeeAmount: 0, cleaningFeeAmount: 0, taxAmount: 0, securityDepositAmount: terms.depositAmount };
-  const firstPayment = paymentBreakdown(Number(snapshot.agreement.agreedPrice), charges, { firstPayment: true });
-  const nextPayment = paymentBreakdown(Number(snapshot.agreement.agreedPrice), charges, { firstPayment: false });
+  const mandatoryCharges = { ...charges, cleaningFeeAmount: 0 };
+  const firstPayment = paymentBreakdown(Number(snapshot.agreement.agreedPrice), mandatoryCharges, { firstPayment: true });
+  const nextPayment = paymentBreakdown(Number(snapshot.agreement.agreedPrice), mandatoryCharges, { firstPayment: false });
   const money = (value: number) => `${escapeHtml(Number(value).toLocaleString('es-ES'))} ${currency}`;
   // Luz y agua se cobran con cada pago; sin importe, no van con el alquiler.
   const utility = (value: number) => (value > 0 ? `<strong>${money(value)}</strong> con cada pago` : 'No se cobra con el alquiler');
+  const moveInLabel = formatMoveInDate(snapshot.agreement.moveInDate, 'es-ES');
 
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(contract.contractNumber)}</title>
@@ -298,16 +315,17 @@ h1{text-align:center;font-size:22px;margin-bottom:4px}h2{font-size:15px;margin-t
 </div>
 <h2>2. Vivienda</h2>
 <p>${escapeHtml(snapshot.property.title)}, ubicada en ${escapeHtml(snapshot.property.location)}.</p>
+${moveInLabel ? `<p>Fecha de entrada: <strong>${escapeHtml(moveInLabel)}</strong>. CasasEG retiene el primer pago hasta 48 horas despues de esta fecha, segun su politica de reembolsos.</p>` : ''}
 <h2>3. Condiciones economicas</h2>
 <p>Renta acordada: <strong>${money(firstPayment.rentAmount)}</strong>.
 Pago antes del dia ${escapeHtml(terms.paymentDay)} mediante ${escapeHtml(terms.paymentMethod)}.</p>
 <p>Servicio: <strong>${money(charges.serviceFeeAmount)}</strong> con cada pago.
 Impuestos: <strong>${money(charges.taxAmount)}</strong> con cada pago.
-Limpieza: <strong>${money(charges.cleaningFeeAmount)}</strong> solo en el primer pago.
 Fianza: <strong>${money(charges.securityDepositAmount)}</strong> solo en el primer pago.</p>
 <p>Luz: ${utility(firstPayment.electricityFeeAmount)}.
 Agua: ${utility(firstPayment.waterFeeAmount)}.</p>
-<p>Total del primer pago: <strong>${money(firstPayment.totalDue)}</strong>. Pagos siguientes: <strong>${money(nextPayment.totalDue)}</strong>.</p>
+<p>Total obligatorio del primer pago: <strong>${money(firstPayment.totalDue)}</strong>. Pagos siguientes: <strong>${money(nextPayment.totalDue)}</strong>.</p>
+${snapshot.cleaning ? `<p>Limpieza opcional: ${escapeHtml(snapshot.cleaning.providerName)}; ${escapeHtml(snapshot.cleaning.scope)}; ${escapeHtml(snapshot.cleaning.timing)}. Precio adicional: <strong>${money(snapshot.cleaning.feeAmount)}</strong>, solo si el arrendatario la acepta expresamente en el primer pago.</p>` : ''}
 <h2>4. Duracion y terminacion</h2>
 <p>Duracion prevista: ${escapeHtml(terms.durationMonths)} meses. Preaviso: ${escapeHtml(terms.noticeDays)} dias.</p>
 <h2>5. Uso y ocupacion</h2>

@@ -9,7 +9,7 @@ import { loadPrint } from '@/lib/optional-native-modules';
 import { isSupabaseConfigured, refreshClerkToken, supabase } from '@/lib/supabase';
 import { canDownloadPaymentTicket, mapPaymentOrder, ORDER_COLUMNS, type PaymentOrder } from '@/features/payments/payment-order-state';
 import { buildPaymentTicketData, buildPaymentTicketHtml, type PaymentTicketLabels } from '@/features/payments/payment-ticket';
-import { openVisaCheckout, withVisa } from '@/features/payments/visa-checkout';
+import { openVisaCheckout } from '@/features/payments/visa-checkout';
 
 export {
   canDownloadPaymentTicket,
@@ -31,14 +31,15 @@ export {
  * Métodos que acepta create_rental_payment_order para órdenes nuevas (migraciones
  * 038/039/051 de la web). `mtn_money` y `orange_money` solo existen en datos
  * históricos; `stripe` depende de ENABLE_STRIPE_RENTAL_PAYMENTS en el servidor,
- * así que no se ofrece hasta que esté activado, igual que en la web. `visa` se
- * ofrece solo con EXPO_PUBLIC_VISA_PAYMENTS_ENABLED.
+ * y se muestra deshabilitado hasta que se active también en el cliente.
  */
-export type PaymentProvider = 'fondoseg' | 'muni_dinero' | 'bank_transfer' | 'ecobank' | 'visa';
-export const paymentProviders: readonly PaymentProvider[] = withVisa<PaymentProvider>(['fondoseg', 'muni_dinero', 'bank_transfer', 'ecobank']);
+export type PaymentProvider = 'fondoseg' | 'stripe' | 'muni_dinero' | 'bank_transfer' | 'ecobank' | 'visa';
+export const paymentProviders: readonly PaymentProvider[] = ['fondoseg', 'stripe', 'muni_dinero', 'ecobank'];
+export const stripeRentalPaymentsEnabled = process.env.EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED === 'true';
 
 export const paymentProviderLabels: Record<PaymentProvider, string> = {
   fondoseg: 'FondosEG',
+  stripe: 'Tarjeta de Crédito',
   muni_dinero: 'Muni Dinero',
   bank_transfer: 'Transferencia',
   ecobank: 'Ecobank Pay',
@@ -148,6 +149,7 @@ export async function initiateRentalPayment(input: {
   provider: PaymentProvider;
   phoneNumber?: string;
   chargesAccepted: boolean;
+  cleaningAccepted?: boolean;
   cancellationPolicyAccepted: boolean;
   idempotencyKey?: string;
 }): Promise<InitiatePaymentResult> {
@@ -162,6 +164,7 @@ export async function initiateRentalPayment(input: {
     phoneNumber: input.phoneNumber?.trim() || undefined,
     idempotencyKey: input.idempotencyKey ?? Crypto.randomUUID(),
     chargesAccepted: true,
+    cleaningAccepted: input.cleaningAccepted === true,
     cancellationPolicyAccepted: true,
     userAgent: `CasasEG Expo (${Platform.OS} ${String(Platform.Version)})`,
   }, fallback);
@@ -204,13 +207,14 @@ export async function confirmPaymentAfterReturn(orderId: string): Promise<Paymen
 /**
  * Abre el checkout del proveedor y confirma al volver.
  *
- * openAuthSessionAsync resuelve cuando el usuario vuelve a la app (iOS y
- * Android); openBrowserAsync resolvía en Android al abrir la pestaña, antes de
- * pagar.
+ * Stripe vuelve al sitio HTTPS y usa el navegador normal; la confirmación
+ * puede llegar al reactivar la app. Otros proveedores usan la sesión de
+ * navegador con deep link.
  */
 export async function openPaymentCheckout(order: PaymentOrder): Promise<PaymentConfirmation> {
   if (!order.checkoutUrl) throw new Error('El proveedor no devolvió una URL de pago.');
   if (order.provider === 'visa') await openVisaCheckout(order.checkoutUrl, '/payment/success');
+  else if (order.provider === 'stripe') await WebBrowser.openBrowserAsync(order.checkoutUrl);
   else await WebBrowser.openAuthSessionAsync(order.checkoutUrl, Linking.createURL('/payment/success'));
   return confirmPaymentAfterReturn(order.id);
 }

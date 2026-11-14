@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ListRenderItem } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExploreMenu } from '@/components/explore-menu';
@@ -11,11 +11,11 @@ import { NotificationDropdown } from '@/components/notification-dropdown';
 import { PromoCarousel } from '@/components/promotions/promo-carousel';
 import { PropertyCard } from '@/components/property/property-card';
 import { UserAvatar } from '@/components/user-avatar';
-import { Bell, Home, Map, Menu, Search, Sparkles } from '@/components/ui/icons';
+import { Bell, FilterHorizontal, Home, Map, Menu, Search, Sparkles } from '@/components/ui/icons';
 import { PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { actionGradient, colors, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
 import { propertyKeys } from '@/features/properties/api/property.keys';
-import { propertyCategoryLabel, visibleCategoryFilters } from '@/features/properties/property-categories';
+import { propertyCategoryLabel } from '@/features/properties/property-categories';
 import { fetchFavorites, usesPublicCatalog } from '@/features/properties/api/property.queries';
 import { useFavoriteMutation } from '@/features/properties/hooks/use-favorite-mutation';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -40,24 +40,23 @@ const GRID_GAP = 16;
 const MIN_CARD_WIDTH = 150;
 const MIN_GRID_COLUMNS = 2;
 const headerCopy = defineCopy({
-  es: { brand: 'CasasEG', search: 'Buscar viviendas, zonas o ciudad…', all: 'Ver todas' },
-  fr: { brand: 'CasasEG', search: 'Chercher un logement, une zone ou une ville…', all: 'Tout voir' },
-  en: { brand: 'CasasEG', search: 'Search homes, areas or cities…', all: 'View all' },
+  es: { brand: 'CasasEG', search: 'Ciudad o zona', all: 'Todas', price: 'Precio', type: 'Tipo', more: 'Más', results: 'Viviendas disponibles', heading: 'Viviendas para ti' },
+  fr: { brand: 'CasasEG', search: 'Ville ou quartier', all: 'Toutes', price: 'Prix', type: 'Type', more: 'Plus', results: 'Logements disponibles', heading: 'Logements pour vous' },
+  en: { brand: 'CasasEG', search: 'City or area', all: 'All', price: 'Price', type: 'Type', more: 'More', results: 'Available homes', heading: 'Homes for you' },
 });
 
-/** Filtro de texto; su anchura se adapta a categorías publicadas nuevas. */
-const CategoryTab = memo(function CategoryTab({ category, label, accessibilityLabel, selected, palette, onSelect }: { category: string; label: string; accessibilityLabel: string; selected: boolean; palette: AppPalette; onSelect: (category: string) => void }) {
+/** Accesos a filtros frecuentes; la hoja mantiene los criterios avanzados. */
+const QuickFilter = memo(function QuickFilter({ label, selected, palette, onPress }: { label: string; selected: boolean; palette: AppPalette; onPress: () => void }) {
   const handlePress = () => {
     haptics.selection();
-    onSelect(category);
+    onPress();
   };
 
   return (
     <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
-      aria-selected={selected}
       android_ripple={pressRipple}
       onPress={handlePress}
       style={({ pressed }) => [styles.category, { borderColor: selected ? palette.brandIcon : palette.border, backgroundColor: selected ? palette.brandSoft : palette.surface }, pressed && !usesRipple && styles.pressed]}>
@@ -66,10 +65,10 @@ const CategoryTab = memo(function CategoryTab({ category, label, accessibilityLa
   );
 });
 
-const PropertyGridCard = memo(function PropertyGridCard({ property, compact, shortViewport, favorite, itemWidth, onFavoriteChange }: { property: Property; compact: boolean; shortViewport: boolean; favorite: boolean; itemWidth: number; onFavoriteChange?: (propertyId: string, favorite: boolean) => void }) {
+const PropertyGridCard = memo(function PropertyGridCard({ property, compact, favorite, itemWidth, onFavoriteChange }: { property: Property; compact: boolean; favorite: boolean; itemWidth: number; onFavoriteChange?: (propertyId: string, favorite: boolean) => void }) {
   return (
     <View style={[styles.gridItem, { width: itemWidth }]}>
-      <PropertyCard minimal compact={compact} shortViewport={shortViewport} property={property} isFavorite={favorite} onFavoriteChange={onFavoriteChange} />
+      <PropertyCard borderless minimal={compact} compact={compact} property={property} isFavorite={favorite} onFavoriteChange={onFavoriteChange} />
     </View>
   );
 });
@@ -89,22 +88,34 @@ export default function ExploreScreen() {
   const { palette } = useAppTheme();
   const { t } = useI18n();
   const headerLabels = useCopy(headerCopy);
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const narrowViewport = width < 420;
-  const shortViewport = height <= 640;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const displayName = currentProfile.data?.name ?? user?.name ?? '';
-  // El Explore siempre es una cuadrícula de al menos dos tarjetas por fila, con cualquier
-  // tamaño de texto del sistema y sea cual sea la vista guardada en Ajustes.
-  const columns = Math.max(MIN_GRID_COLUMNS, responsiveGridColumns(width, MAX_CONTENT_WIDTH, LIST_PADDING, GRID_GAP, fontScale, 4, MIN_CARD_WIDTH));
+  // Dos viviendas por fila en teléfono; en tablet y web se adapta hasta cuatro columnas.
+  const columns = width < 600 ? 2 : Math.max(MIN_GRID_COLUMNS, responsiveGridColumns(width, MAX_CONTENT_WIDTH, LIST_PADDING, GRID_GAP, fontScale, 4, MIN_CARD_WIDTH));
   const useCompactCards = columns > 1;
   // Ancho fijo por celda: con flex:1 una última fila de un solo elemento se estiraría a todo el ancho.
   const itemWidth = Math.floor((Math.min(width, MAX_CONTENT_WIDTH) - LIST_PADDING * 2 - GRID_GAP * (columns - 1)) / columns);
   const filters = useExplorerStore((state) => state.filters);
   const showPromos = usesPublicCatalog(filters);
+  const applyFilters = useExplorerStore((state) => state.applyFilters);
+  const resetFilters = useExplorerStore((state) => state.resetFilters);
   const setCategory = useExplorerStore((state) => state.setCategory);
   const setViewMode = useExplorerStore((state) => state.setViewMode);
+  const [searchText, setSearchText] = useState(filters.location);
+  useEffect(() => {
+    return useExplorerStore.subscribe((state, previous) => {
+      if (state.filters.location !== previous.filters.location) setSearchText(state.filters.location);
+    });
+  }, []);
+  useEffect(() => {
+    const value = searchText.trim();
+    if (value === filters.location) return;
+    const timer = setTimeout(() => applyFilters({ ...filters, location: value }), 350);
+    return () => clearTimeout(timer);
+  }, [applyFilters, filters, searchText]);
   const propertyQuery = useInfiniteProperties(filters, userSettings.data?.propertiesPerPage ?? 12);
   const categoriesQuery = usePropertyCategories();
   const { refetch: refetchCategories } = categoriesQuery;
@@ -121,12 +132,12 @@ export default function ExploreScreen() {
   const favoriteMutation = useFavoriteMutation(favoritesUserId ?? 'guest');
   const properties = useMemo(() => propertyQuery.data?.pages.flatMap((page) => page.items) ?? [], [propertyQuery.data?.pages]);
 
-  const categoryKeys = useMemo(() => visibleCategoryFilters(categoriesQuery.data, filters.category), [categoriesQuery.data, filters.category]);
+  const categoryLabel = filters.category === 'Todos' ? headerLabels.type : propertyCategoryLabel(filters.category, t, narrowViewport);
   const favoriteIds = useMemo(() => new Set(favoritesQuery.data ?? []), [favoritesQuery.data]);
   const handleFavoriteChange = useCallback((propertyId: string, favorite: boolean) => favoriteMutation.mutate({ propertyId, favorite }), [favoriteMutation]);
   const renderProperty = useCallback<ListRenderItem<Property>>(
-    ({ item }) => <PropertyGridCard property={item} compact={useCompactCards} shortViewport={shortViewport && columns === 1} favorite={favoriteIds.has(item.id)} itemWidth={itemWidth} onFavoriteChange={user ? handleFavoriteChange : undefined} />,
-    [columns, favoriteIds, handleFavoriteChange, itemWidth, shortViewport, useCompactCards, user],
+    ({ item }) => <PropertyGridCard property={item} compact={useCompactCards} favorite={favoriteIds.has(item.id)} itemWidth={itemWidth} onFavoriteChange={user ? handleFavoriteChange : undefined} />,
+    [favoriteIds, handleFavoriteChange, itemWidth, useCompactCards, user],
   );
   const openMap = useCallback(() => {
     setViewMode('map');
@@ -146,24 +157,24 @@ export default function ExploreScreen() {
   const mapBottom = Platform.OS === 'ios' ? insets.bottom + 64 : 20;
 
   return (
-    <SafeAreaView collapsable={false} edges={['top']} style={[styles.safe, { backgroundColor: colors.brand }]}>
-      <LinearGradient colors={[colors.brand, colors.brandDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+    <SafeAreaView collapsable={false} edges={['top']} style={[styles.safe, { backgroundColor: palette.surface }]}>
+      <View style={[styles.header, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
         <View style={styles.headerContent}>
           <View style={styles.headerRow}>
-            {user ? <View style={styles.identity}>
-              <UserAvatar name={displayName} uri={currentProfile.data?.avatar ?? user.avatar} size={44} accessibilityLabel={t('menu')} onPress={() => setIsMenuOpen(true)} />
-              <View style={styles.greetingCopy}>
-                <Text numberOfLines={1} style={styles.userName}>{t('greeting', { name: displayName.split(' ')[0] || displayName })}</Text>
-                <Text numberOfLines={1} style={styles.greeting}>{t('guestGreeting')}</Text>
-              </View>
-            </View> : <View style={styles.identity}><Pressable
+            <View style={styles.identity}>
+              {user ? <UserAvatar name={displayName} uri={currentProfile.data?.avatar ?? user.avatar} size={44} accessibilityLabel={t('menu')} onPress={() => setIsMenuOpen(true)} /> : <Pressable
               accessibilityLabel={t('menu')}
               accessibilityRole="button"
               accessibilityState={{ expanded: isMenuOpen }}
               android_ripple={iconRipple(48)}
               onPress={() => setIsMenuOpen(true)}
-              style={({ pressed }) => [styles.iconButton, styles.iconButtonOnHero, pressed && !usesRipple && styles.pressed]}
-            ><Menu color={colors.onBrand} size={21} /></Pressable><Text style={styles.brandName}>{headerLabels.brand}</Text></View>}
+              style={({ pressed }) => [styles.iconButton, { borderColor: palette.border }, pressed && !usesRipple && styles.pressed]}
+            ><Menu color={palette.brandIcon} size={21} /></Pressable>}
+              <View style={styles.brandCopy}>
+                <Text numberOfLines={1} style={[styles.brandName, { color: palette.text }]}>{headerLabels.brand}</Text>
+                <Text numberOfLines={1} style={[styles.resultsLabel, { color: palette.textSecondary }]}>{headerLabels.results}</Text>
+              </View>
+            </View>
             <View style={styles.headerActions}>
               {user ? <Pressable
                 accessibilityLabel={t('notifications')}
@@ -171,21 +182,34 @@ export default function ExploreScreen() {
                 accessibilityState={{ expanded: isNotificationsOpen }}
                 android_ripple={iconRipple(48)}
                 onPress={() => setIsNotificationsOpen(true)}
-                style={({ pressed }) => [styles.iconButton, styles.iconButtonOnHero, pressed && !usesRipple && styles.pressed]}
-              ><Bell color={colors.onBrand} size={21} /></Pressable> : null}
+                style={({ pressed }) => [styles.iconButton, { borderColor: palette.border }, pressed && !usesRipple && styles.pressed]}
+              ><Bell color={palette.brandIcon} size={21} /></Pressable> : null}
             </View>
           </View>
-          <Pressable accessibilityLabel={t('searchTitle')} accessibilityRole="button" onPress={() => sheetRef.current?.present()} style={({ pressed }) => [styles.searchField, { borderColor: palette.border, backgroundColor: palette.surface }, pressed && styles.pressed]}>
+          <View style={[styles.searchField, { borderColor: palette.border, backgroundColor: palette.background }]}>
             <Search color={palette.brandIcon} size={20} />
-            <Text numberOfLines={1} style={[styles.searchPlaceholder, { color: palette.textSecondary }]}>{headerLabels.search}</Text>
-          </Pressable>
-          <ScrollView accessibilityRole="tablist" style={styles.categoriesScroller} contentContainerStyle={styles.categories} horizontal showsHorizontalScrollIndicator={false}>
-            {categoryKeys.map((category) => (
-              <CategoryTab key={category} category={category} label={propertyCategoryLabel(category, t, narrowViewport)} accessibilityLabel={propertyCategoryLabel(category, t)} selected={category === filters.category} palette={palette} onSelect={setCategory} />
-            ))}
+            <TextInput
+              accessibilityLabel={headerLabels.search}
+              value={searchText}
+              onChangeText={setSearchText}
+              placeholder={headerLabels.search}
+              placeholderTextColor={palette.textSecondary}
+              returnKeyType="search"
+              onSubmitEditing={() => Keyboard.dismiss()}
+              style={[styles.searchInput, { color: palette.text }]}
+            />
+            <Pressable accessibilityRole="button" accessibilityLabel={t('filtersTitle')} onPress={() => sheetRef.current?.present('location')} style={styles.searchFilter}>
+              <FilterHorizontal color={palette.brandIcon} size={22} />
+            </Pressable>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickFilters}>
+            <QuickFilter label={headerLabels.all} selected={showPromos} palette={palette} onPress={resetFilters} />
+            <QuickFilter label={headerLabels.price} selected={Boolean(filters.maxPrice)} palette={palette} onPress={() => sheetRef.current?.present('price')} />
+            <QuickFilter label={categoryLabel} selected={filters.category !== 'Todos'} palette={palette} onPress={() => sheetRef.current?.present('category')} />
+            <QuickFilter label={headerLabels.more} selected={filters.availability !== 'all' || filters.sort !== 'recommended' || Boolean(filters.name)} palette={palette} onPress={() => sheetRef.current?.present('more')} />
           </ScrollView>
         </View>
-      </LinearGradient>
+      </View>
 
       <FlatList<Property>
         key={`explore-grid-${columns}`}
@@ -197,18 +221,18 @@ export default function ExploreScreen() {
         initialNumToRender={3}
         maxToRenderPerBatch={4}
         windowSize={5}
-        // En el catálogo general, las novedades quedan visibles antes de la lista.
-        // Las búsquedas y los filtros muestran primero sus resultados.
-        ListHeaderComponent={showPromos || properties.length ? <>
+        ListHeaderComponent={showPromos || properties.length ? <View>
           {showPromos ? <PromoCarousel gutter={LIST_PADDING} onOpenMap={openMap} /> : null}
-          {properties.length ? <View style={styles.featuredHeading}><Text accessibilityRole="header" style={[styles.featuredTitle, { color: palette.text }]}>{t('featuredProperties')}</Text><Pressable accessibilityRole="button" onPress={() => sheetRef.current?.present()}><Text style={[styles.featuredAction, { color: palette.brandText }]}>{headerLabels.all}</Text></Pressable></View> : null}
-        </> : undefined}
+          {properties.length ? <View style={styles.featuredHeading}><Text accessibilityRole="header" style={[styles.featuredTitle, { color: palette.text }]}>{headerLabels.heading}</Text></View> : null}
+        </View> : undefined}
         ListEmptyComponent={propertyQuery.isLoading
           ? <PremiumEmptyState icon={Sparkles} title={t('exploreLoadingTitle')} description={t('exploreLoadingBody')} loading />
           : propertyQuery.isError
             ? <PremiumErrorState title={t('exploreErrorTitle')} description={t('propertyLoadError')} onRetry={() => void propertyQuery.refetch()} />
             : <PremiumEmptyState icon={Home} title={t('exploreEmptyTitle')} description={t('noPropertyResults')} actionLabel={t('changeFilters')} onAction={() => sheetRef.current?.present()} />}
-        ListFooterComponent={propertyQuery.isFetchingNextPage ? <View style={styles.pageLoader}><ActivityIndicator color={palette.brandIcon} /><Text style={[styles.pageLoaderText, { color: palette.textSecondary }]}>{t('loadingMoreProperties')}</Text></View> : undefined}
+        ListFooterComponent={propertyQuery.isFetchingNextPage ? <View style={styles.listFooter}>
+          <View style={styles.pageLoader}><ActivityIndicator color={palette.brandIcon} /><Text style={[styles.pageLoaderText, { color: palette.textSecondary }]}>{t('loadingMoreProperties')}</Text></View>
+        </View> : undefined}
         contentContainerStyle={[styles.listContent, { backgroundColor: palette.background, paddingBottom: Platform.OS === 'android' ? 88 : 140 }]}
         columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
         contentInsetAdjustmentBehavior="automatic"
@@ -216,6 +240,8 @@ export default function ExploreScreen() {
         onEndReachedThreshold={0.45}
         onRefresh={() => { void propertyQuery.refetch(); void refetchCategories(); }}
         refreshing={propertyQuery.isRefetching && !propertyQuery.isFetchingNextPage}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       />
 
@@ -235,31 +261,26 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  header: { boxShadow: '0 8px 22px rgba(17,59,94,0.20)', zIndex: 2 },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 2 },
   headerContent: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: HEADER_GUTTER, paddingTop: 12, paddingBottom: 14, gap: 10 },
   headerRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   identity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  greetingCopy: { flex: 1, minWidth: 0 },
-  greeting: { fontFamily: fontFamily.medium, ...textSize.sm, color: 'rgba(255,255,255,0.84)' },
-  userName: { fontFamily: fontFamily.bold, ...textSize.xl, color: colors.onBrand },
-  brandName: { fontFamily: fontFamily.bold, ...textSize.lg, color: colors.onBrand },
+  brandCopy: { flex: 1, minWidth: 0, gap: 1 },
+  brandName: { fontFamily: fontFamily.bold, ...textSize.lg },
+  resultsLabel: { fontFamily: fontFamily.regular, ...textSize.xs },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   iconButton: { width: 48, height: 48, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  iconButtonOnHero: { borderColor: 'rgba(255,255,255,0.38)', backgroundColor: 'rgba(255,255,255,0.12)' },
-  searchField: { minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, boxShadow: '0 5px 14px rgba(13,46,73,0.12)' },
-  searchPlaceholder: { flex: 1, minWidth: 0, ...textSize.sm, fontFamily: fontFamily.regular },
-  // La fila de categorías llega hasta los bordes de la pantalla: dentro del margen de la
-  // cabecera, las píldoras y su sombra se cortaban en seco a 20 px de cada lado.
-  // El relleno interior mantiene la primera y la última alineadas con el buscador.
-  categoriesScroller: { marginHorizontal: -HEADER_GUTTER },
-  categories: { flexDirection: 'row', gap: 8, paddingHorizontal: HEADER_GUTTER, paddingVertical: 4 },
-  category: { minHeight: 44, minWidth: 68, maxWidth: 180, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15, borderWidth: 1, borderRadius: radius.pill, overflow: 'hidden', boxShadow: '0 3px 9px rgba(13,46,73,0.10)' },
+  searchField: { minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, ...textSize.md, fontFamily: fontFamily.regular },
+  searchFilter: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  quickFilters: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
+  category: { minHeight: 44, minWidth: 68, maxWidth: 180, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15, borderWidth: 1, borderRadius: radius.pill, overflow: 'hidden' },
   categoryText: { maxWidth: '100%', flexShrink: 1, ...textSize.xs, fontFamily: fontFamily.medium },
   categoryTextSelected: { fontFamily: fontFamily.bold },
   listContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: LIST_PADDING, paddingTop: 18 },
   featuredHeading: { minHeight: 36, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   featuredTitle: { ...textSize.lg, fontFamily: fontFamily.bold, flex: 1 },
-  featuredAction: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  listFooter: { paddingTop: 24, gap: 12 },
   gridRow: { gap: GRID_GAP },
   gridItem: { minWidth: 0 },
   separator: { height: 20 },

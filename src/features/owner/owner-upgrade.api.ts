@@ -6,11 +6,11 @@ import {
   cancelOwnerPlanChangeCheckout,
   captureOwnerPlanChangePaypalOrder,
   createOwnerPlanChangeCheckout,
-  paypalPaymentsEnabled,
   stripePaymentsEnabled,
+  syncStripeOwnerPlanChange,
 } from '@/features/owner/owner-plan-change.api';
 import type { OwnerPlanType } from '@/features/owner/owner-plan.api';
-import { openVisaCheckout, visaPaymentsEnabled } from '@/features/payments/visa-checkout';
+import { openVisaCheckout } from '@/features/payments/visa-checkout';
 import { readLocalFile } from '@/lib/read-local-file';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { FunctionsHttpError } from '@supabase/supabase-js';
@@ -22,7 +22,7 @@ import * as WebBrowser from 'expo-web-browser';
 // (bucket privado `documents`) y aceptación de términos. La solicitud queda
 // pendiente y administración la aprueba con approve_owner_upgrade_request.
 //
-// FondosEG, Visa, Stripe y PayPal ofrecen checkout alojado y Ecobank se cobra en el
+// FondosEG y Stripe ofrecen checkout alojado y Ecobank se cobra en el
 // servidor; las credenciales nunca salen de Supabase.
 
 export const OWNER_DOCUMENT_BUCKET = 'documents';
@@ -33,23 +33,13 @@ const OWNER_UPGRADE_RETURN_URL = 'https://casaseg.com/upgrade-request/success';
 export type OwnerUpgradePaymentMethod = 'fondoseg' | 'muni_dinero' | 'stripe' | 'visa' | 'paypal' | 'bank_transfer' | 'ecobank';
 
 /** Mismos métodos y orden que PaymentMethodSelector de la web. */
-export function resolveOwnerUpgradeMethods(enabled: { stripe: boolean; visa: boolean; paypal: boolean }): readonly OwnerUpgradePaymentMethod[] {
-  return [
-    'fondoseg',
-    'muni_dinero',
-    ...(enabled.stripe ? ['stripe' as const] : []),
-    ...(enabled.visa ? ['visa' as const] : []),
-    ...(enabled.paypal ? ['paypal' as const] : []),
-    'bank_transfer',
-    'ecobank',
-  ];
+export function resolveOwnerUpgradeMethods(): readonly OwnerUpgradePaymentMethod[] {
+  return ['fondoseg', 'stripe', 'muni_dinero', 'ecobank'];
 }
 
-export const ownerUpgradePaymentMethods = resolveOwnerUpgradeMethods({
-  stripe: stripePaymentsEnabled,
-  visa: visaPaymentsEnabled,
-  paypal: paypalPaymentsEnabled,
-});
+export const ownerUpgradeCardEnabled = stripePaymentsEnabled;
+export const ownerUpgradePaymentMethods = resolveOwnerUpgradeMethods();
+export const syncOwnerUpgradeStripePayment = syncStripeOwnerPlanChange;
 export type OwnerDocumentType = IdentityDocumentType;
 
 export type OwnerUpgradeInput = {
@@ -114,13 +104,15 @@ export async function startVisaOwnerUpgradeCheckout(requestId: string): Promise<
 }
 
 /**
- * El webhook del proveedor confirma el pago, así que devuelve siempre `false`.
- * La captura de PayPal es solo un intento: falla si el pago no se aprobó.
+ * El webhook o la consulta al proveedor confirman el pago, así que devuelve
+ * siempre `false`. La captura de PayPal es solo un intento.
  */
 async function startProviderOwnerUpgradeCheckout(provider: 'stripe' | 'paypal', requestId: string): Promise<boolean> {
   const checkout = await createOwnerPlanChangeCheckout(provider, requestId, OWNER_UPGRADE_RETURN_URL);
-  // openBrowserAsync resuelve en Android al abrir la pestaña, antes de pagar.
-  await WebBrowser.openAuthSessionAsync(checkout.checkoutUrl, Linking.createURL('/become-owner'));
+  // Stripe vuelve a una URL HTTPS del sitio; no a casaseg://. Una sesión de
+  // autenticación esperaría un deep link que Stripe nunca abrirá.
+  if (provider === 'stripe') await WebBrowser.openBrowserAsync(checkout.checkoutUrl);
+  else await WebBrowser.openAuthSessionAsync(checkout.checkoutUrl, Linking.createURL('/become-owner'));
   if (provider === 'paypal' && checkout.orderId) {
     await captureOwnerPlanChangePaypalOrder(requestId, checkout.orderId).catch(() => undefined);
   }

@@ -56,6 +56,21 @@ export async function signContract(contractId: string, signerName: string | unde
 }
 
 /**
+ * Fecha de entrada (set_lease_contract_move_in_date), igual que la web: solo el
+ * propietario y antes de cualquier firma. Queda en el snapshot y el hash se
+ * recalcula. CasasEG retiene el primer pago hasta 48 h después de esta fecha.
+ */
+export async function setContractMoveInDate(contractId: string, moveInDate: string): Promise<LeaseContract> {
+  if (!isSupabaseConfigured) throw new Error('Los contratos requieren conexión con el servidor de CasasEG.');
+  const { data, error } = await supabase.rpc('set_lease_contract_move_in_date', {
+    p_contract_id: contractId,
+    p_move_in_date: moveInDate,
+  });
+  if (error) throw error;
+  return mapLeaseContract(data as LeaseContractRow);
+}
+
+/**
  * Abre el documento para imprimir o guardar como PDF, como el botón de la web,
  * y deja constancia en contract_audit_events. El registro de auditoría no debe
  * impedir ver el contrato: si falla, se informa al llamante después de abrirlo.

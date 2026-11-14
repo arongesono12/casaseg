@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mapProperty, PROPERTY_LIST_COLUMNS, PROPERTY_MAP_COLUMNS } from '../../src/features/properties/api/property.mapper';
 import { propertyInitialTotal } from '../../src/features/properties/pricing';
 
-// Columnas reales de public.properties (consultado en Supabase el 2026-09-30).
+// Columnas reales de public.properties (base del 2026-09-30, ampliada con la verificación de propiedad).
 // Pedir una columna que no existe hace que PostgREST responda 400 y la lista
 // de viviendas se quede vacía: así estuvo el inicio de la app.
 const PROPERTIES_TABLE_COLUMNS = new Set([
@@ -13,6 +13,7 @@ const PROPERTIES_TABLE_COLUMNS = new Set([
   'tourist_license_status', 'tourist_license_verified_at', 'cancellation_policy', 'service_fee_amount',
   'cleaning_fee_amount', 'tax_amount', 'security_deposit_amount', 'updated_at', 'owner_name', 'owner_avatar',
   'is_featured', 'featured_at', 'owner_plan_type', 'search_priority', 'owner_verification_level',
+  'ownership_verification_status',
 ]);
 
 const NOW = new Date('2026-09-30T12:00:00Z');

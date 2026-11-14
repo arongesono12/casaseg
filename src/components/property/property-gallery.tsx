@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,17 +8,21 @@ import { X } from '@/components/ui/icons';
 import { useI18n } from '@/providers/i18n-context';
 
 import { fontFamily, textSize } from '@/constants/theme';
+import { uniquePropertyImages } from '@/features/properties/property-images';
+
 type GalleryItem = { id: string; uri: string };
 type PropertyGalleryProps = { visible: boolean; images: string[]; title: string; initialIndex?: number; onClose: () => void };
 
-const GalleryImage = memo(function GalleryImage({ item, width, title }: { item: GalleryItem; width: number; title: string }) {
-  return <Image source={{ uri: item.uri }} cachePolicy="disk" contentFit="contain" style={[styles.image, { width }]} accessibilityLabel={title} />;
+const GalleryImage = memo(function GalleryImage({ item, width, title, index, total }: { item: GalleryItem; width: number; title: string; index: number; total: number }) {
+  return <Image source={{ uri: item.uri }} cachePolicy="disk" contentFit="contain" style={[styles.image, { width }]} accessibilityLabel={`${title}, ${index + 1} / ${total}`} />;
 });
 
 export function PropertyGallery({ visible, images, title, initialIndex = 0, onClose }: PropertyGalleryProps) {
   const { width } = useWindowDimensions();
   const { t } = useI18n();
-  const galleryItems = useMemo<GalleryItem[]>(() => Array.from(new Set(images)).map((uri) => ({ id: uri, uri })), [images]);
+  const listRef = useRef<FlatList<GalleryItem>>(null);
+  const thumbnailRef = useRef<FlatList<GalleryItem>>(null);
+  const galleryItems = useMemo<GalleryItem[]>(() => uniquePropertyImages(images).map((uri) => ({ id: uri, uri })), [images]);
   const safeInitialIndex = Math.min(Math.max(initialIndex, 0), Math.max(galleryItems.length - 1, 0));
   const [index, setIndex] = useState(safeInitialIndex);
   // Cada vez que la galería se abre (o cambia la foto de partida) el contador
@@ -30,16 +35,25 @@ export function PropertyGallery({ visible, images, title, initialIndex = 0, onCl
     if (openedAt !== null) setIndex(openedAt);
   }
   const renderImage = useCallback<ListRenderItem<GalleryItem>>(
-    ({ item }) => <GalleryImage item={item} width={width} title={title} />,
-    [title, width],
+    ({ item, index: itemIndex }) => <GalleryImage item={item} width={width} title={title} index={itemIndex} total={galleryItems.length} />,
+    [galleryItems.length, title, width],
   );
   const getItemLayout = useCallback(
     (_: ArrayLike<GalleryItem> | null | undefined, itemIndex: number) => ({ length: width, offset: width * itemIndex, index: itemIndex }),
     [width],
   );
+  const syncIndex = useCallback((nextIndex: number) => {
+    setIndex(nextIndex);
+    thumbnailRef.current?.scrollToIndex({ index: nextIndex, viewPosition: 0.5, animated: true });
+  }, []);
+  const openImage = useCallback((nextIndex: number) => {
+    syncIndex(nextIndex);
+    listRef.current?.scrollToIndex({ index: nextIndex, animated: true });
+  }, [syncIndex]);
 
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
+      <StatusBar style="light" />
       <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
         <View style={styles.header}>
           <Text selectable numberOfLines={1} style={styles.title}>{title}</Text>
@@ -47,7 +61,8 @@ export function PropertyGallery({ visible, images, title, initialIndex = 0, onCl
             <X color="white" size={24} />
           </Pressable>
         </View>
-        <FlatList
+        {galleryItems.length ? <FlatList
+          ref={listRef}
           key={`${visible}-${safeInitialIndex}-${Math.round(width)}`}
           data={galleryItems}
           horizontal
@@ -56,11 +71,34 @@ export function PropertyGallery({ visible, images, title, initialIndex = 0, onCl
           initialScrollIndex={safeInitialIndex}
           getItemLayout={getItemLayout}
           keyExtractor={(item) => item.id}
+          initialNumToRender={1}
+          maxToRenderPerBatch={2}
+          windowSize={3}
           showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(event) => setIndex(Math.min(Math.round(event.nativeEvent.contentOffset.x / width), Math.max(galleryItems.length - 1, 0)))}
+          onMomentumScrollEnd={(event) => syncIndex(Math.min(Math.round(event.nativeEvent.contentOffset.x / width), galleryItems.length - 1))}
           renderItem={renderImage}
-        />
-        <Text selectable style={styles.counter}>{galleryItems.length ? index + 1 : 0} / {galleryItems.length}</Text>
+        /> : <View style={styles.empty}><Text style={styles.emptyText}>{t('noPhotos')}</Text></View>}
+        <View style={styles.footer}>
+          <Text selectable accessibilityLiveRegion="polite" style={styles.counter}>{galleryItems.length ? index + 1 : 0} / {galleryItems.length}</Text>
+          {galleryItems.length > 1 ? <FlatList
+            ref={thumbnailRef}
+            key={`thumbnails-${visible}-${safeInitialIndex}-${Math.round(width)}`}
+            data={galleryItems}
+            horizontal
+            keyExtractor={(item) => item.id}
+            initialScrollIndex={safeInitialIndex}
+            getItemLayout={(_, itemIndex) => ({ length: 64, offset: 64 * itemIndex, index: itemIndex })}
+            contentContainerStyle={styles.thumbnails}
+            showsHorizontalScrollIndicator={false}
+            renderItem={({ item, index: itemIndex }) => <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${title}, ${itemIndex + 1} / ${galleryItems.length}`}
+              accessibilityState={{ selected: itemIndex === index }}
+              onPress={() => openImage(itemIndex)}
+              style={[styles.thumbnail, itemIndex === index && styles.thumbnailSelected]}
+            ><Image source={{ uri: item.uri }} cachePolicy="disk" contentFit="cover" style={styles.thumbnailImage} /></Pressable>}
+          /> : null}
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -72,5 +110,12 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: 'white', ...textSize.md, fontFamily: fontFamily.bold },
   close: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   image: { flex: 1 },
-  counter: { color: 'white', textAlign: 'center', padding: 16, ...textSize.sm, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { color: 'white', ...textSize.md, fontFamily: fontFamily.medium },
+  footer: { paddingBottom: 12, gap: 12 },
+  counter: { color: 'white', textAlign: 'center', paddingTop: 8, ...textSize.sm, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  thumbnails: { paddingHorizontal: 16, gap: 8 },
+  thumbnail: { width: 56, height: 56, borderRadius: 8, overflow: 'hidden', opacity: 0.66 },
+  thumbnailImage: { position: 'absolute', top: 2, right: 2, bottom: 2, left: 2, borderRadius: 5 },
+  thumbnailSelected: { borderWidth: 2, borderColor: 'white', opacity: 1 },
 });

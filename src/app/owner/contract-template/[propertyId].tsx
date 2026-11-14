@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
@@ -8,6 +8,8 @@ import { CheckCircle2, FileText } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
+import { fetchProperty } from '@/features/properties/api/property.queries';
+import { fetchPropertyCleaningOffer, listCleaningProviders, savePropertyCleaningOffer } from '@/features/cleaning/cleaning.api';
 import { fetchLeaseTemplate, saveLeaseTemplate, type LeaseTemplate } from '@/features/contracts/contracts.api';
 import { DEFAULT_LEASE_TERMS, validLeaseTerms, type LeaseContractTerms } from '@/features/contracts/lease-contract.model';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
@@ -44,13 +46,30 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
   const profileId = useProfileId();
   const [title, setTitle] = useState(initial?.title ?? 'Contrato de arrendamiento');
   const [terms, setTerms] = useState<LeaseContractTerms>(initial?.terms ?? DEFAULT_LEASE_TERMS);
+  const providers = useQuery({ queryKey: ['cleaning-providers'], queryFn: listCleaningProviders });
+  const property = useQuery({ queryKey: ['property', propertyId], queryFn: () => fetchProperty(propertyId), enabled: Boolean(propertyId) });
+  const offer = useQuery({ queryKey: ['property-cleaning-offer', propertyId], queryFn: () => fetchPropertyCleaningOffer(propertyId) });
+  const [cleaningProviderId, setCleaningProviderId] = useState<string | null>(null);
+  const [cleaningScope, setCleaningScope] = useState('');
+  const [cleaningTiming, setCleaningTiming] = useState('');
+  useEffect(() => {
+    if (offer.isSuccess) {
+      setCleaningProviderId(offer.data?.providerId ?? null);
+      setCleaningScope(offer.data?.scope ?? '');
+      setCleaningTiming(offer.data?.timing ?? '');
+    }
+  }, [offer.isSuccess, offer.data]);
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!profileId) throw new Error(copy.loading);
       if (!validLeaseTerms(terms)) throw new Error(copy.invalid);
-      return saveLeaseTemplate({ propertyId, ownerId: profileId, title, terms, activate: true });
+      if (offer.isPending || providers.isPending) throw new Error(copy.loading);
+      if (offer.isError || providers.isError) throw new Error(offer.error?.message || providers.error?.message || copy.loading);
+      const saved = await saveLeaseTemplate({ propertyId, ownerId: profileId, title, terms, activate: true });
+      await savePropertyCleaningOffer({ propertyId, providerId: cleaningProviderId, scope: cleaningScope, timing: cleaningTiming });
+      return saved;
     },
-    onSuccess: (saved) => queryClient.setQueryData(['lease-template', propertyId], saved),
+    onSuccess: (saved) => { queryClient.setQueryData(['lease-template', propertyId], saved); void queryClient.invalidateQueries({ queryKey: ['property-cleaning-offer', propertyId] }); },
   });
   const current = save.data ?? initial;
 
@@ -90,6 +109,30 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
       {textField('houseRules', copy.rules)}
       {textField('inventoryNotes', copy.inventory)}
       {textField('additionalClauses', copy.clauses)}
+      <View style={styles.field}>
+        <Text style={[styles.label, { color: palette.text }]}>Limpieza opcional</Text>
+        <Text style={[styles.label, { color: palette.textSecondary }]}>Selecciona el proveedor que verá el inquilino. El precio se configura en la vivienda y el inquilino decide si contrata el servicio al pagar.</Text>
+        <Text style={[styles.label, { color: palette.text }]}>Precio: {(property.data?.cleaningFeeAmount ?? 0).toLocaleString('es-ES')} FCFA, solo si se acepta</Text>
+        <Pressable accessibilityRole="radio" accessibilityState={{ checked: cleaningProviderId === null }} onPress={() => setCleaningProviderId(null)} style={styles.toggle}>
+          {cleaningProviderId === null ? <CheckCircle2 color={colors.success} size={20} /> : <View style={[styles.checkbox, { borderColor: palette.border }]} />}
+          <Text style={[styles.label, { color: palette.text }]}>No ofrecer limpieza</Text>
+        </Pressable>
+        {providers.data?.map((provider) => (
+          <Pressable key={provider.id} accessibilityRole="radio" accessibilityState={{ checked: cleaningProviderId === provider.id }} onPress={() => setCleaningProviderId(provider.id)} style={styles.toggle}>
+            {cleaningProviderId === provider.id ? <CheckCircle2 color={colors.success} size={20} /> : <View style={[styles.checkbox, { borderColor: palette.border }]} />}
+            <Text style={[styles.label, { color: palette.text }]}>{provider.name}{provider.serviceArea ? ` · ${provider.serviceArea}` : ''}</Text>
+          </Pressable>
+        ))}
+        {providers.isSuccess && providers.data.length === 0 ? <Text style={[styles.label, { color: palette.textSecondary }]}>Aún no hay proveedores de limpieza activos en el catálogo.</Text> : null}
+        {providers.error ? <Text accessibilityRole="alert" style={[styles.label, { color: palette.errorText }]}>{providers.error.message}</Text> : null}
+        {offer.error ? <Text accessibilityRole="alert" style={[styles.label, { color: palette.errorText }]}>{offer.error.message}</Text> : null}
+      </View>
+      {cleaningProviderId ? (
+        <>
+          <View style={styles.field}><Text style={[styles.label, { color: palette.textSecondary }]}>Qué incluye</Text><TextInput accessibilityLabel="Qué incluye la limpieza" value={cleaningScope} onChangeText={setCleaningScope} multiline style={[inputStyle, styles.multiline]} /></View>
+          <View style={styles.field}><Text style={[styles.label, { color: palette.textSecondary }]}>Cuándo se presta</Text><TextInput accessibilityLabel="Cuándo se presta la limpieza" value={cleaningTiming} onChangeText={setCleaningTiming} multiline style={[inputStyle, styles.multiline]} /></View>
+        </>
+      ) : null}
       <PremiumButton label={copy.save} loading={save.isPending} onPress={() => save.mutate()} />
       {save.isSuccess ? <Text style={[styles.label, { color: palette.textSecondary }]}>{interpolate(copy.saved, { version: save.data.version })}</Text> : null}
       {save.error ? <Text accessibilityRole="alert" style={[styles.label, { color: palette.errorText }]}>{save.error.message}</Text> : null}

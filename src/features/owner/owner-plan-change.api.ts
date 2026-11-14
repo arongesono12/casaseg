@@ -173,6 +173,19 @@ export async function confirmOwnerPlanChangeVisa(requestId: string): Promise<boo
   return data.confirmed === true;
 }
 
+/**
+ * Comprueba el cobro directamente en Stripe (misma acción que la web). Si ya se
+ * pagó, el servidor aplica el plan aunque el webhook no haya llegado.
+ * Devuelve el estado de la solicitud: pending, approved o cancelled.
+ */
+export async function syncStripeOwnerPlanChange(requestId: string): Promise<string> {
+  const data = await invokeOwnerCheckout('owner-upgrade-stripe-checkout', { action: 'sync', requestId }, 'No se pudo comprobar el pago con Stripe.');
+  if (typeof data.status !== 'string') {
+    throw new Error(typeof data.error === 'string' ? data.error : 'Stripe no devolvió el estado del pago.');
+  }
+  return data.status;
+}
+
 /** Captura PayPal solo como mejor esfuerzo; el webhook verificado confirma el pago. */
 export async function captureOwnerPlanChangePaypalOrder(requestId: string, orderId: string): Promise<void> {
   await invokeOwnerCheckout('owner-upgrade-paypal-checkout', { action: 'capture', requestId, orderId }, 'No se pudo confirmar la orden de PayPal.');

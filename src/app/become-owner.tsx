@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocumentPickerResult } from 'expo-document-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PlanCard } from '@/components/owner/plan-card';
+import { PaymentProviderLogo, type PaymentProviderWithLogo } from '@/components/payments/payment-provider-logo';
 import { RouteScreen } from '@/components/route-screen';
 import { Calendar, CheckCircle2, Clock, FileText } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
@@ -20,7 +21,9 @@ import {
   fetchPendingUpgradeRequest,
   canResumeOwnerCheckout,
   ownerUpgradePaymentMethods,
+  ownerUpgradeCardEnabled,
   resumeOwnerUpgradeCheckout,
+  syncOwnerUpgradeStripePayment,
   submitOwnerUpgradeRequest,
   validateOwnerUpgradeInput,
   type OwnerDocumentType,
@@ -34,9 +37,9 @@ import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
 const onboardingCopy = defineCopy({
-  es: { title: 'Hazte propietario', step: 'Paso {current} de {total}', plan: 'Elige tu plan', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} propiedades', payment: 'Método de pago', paymentNote: 'Administración confirma el pago antes de activar tu cuenta de propietario.', fondoseg: 'FondosEG · pago seguro', muni_dinero: 'Muni Dinero', bank_transfer: 'Transferencia bancaria', visa: 'Visa · pago con tarjeta', stripe: 'Tarjeta bancaria · Stripe', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Teléfono de contacto', personal: 'Datos personales', ownerType: 'Tipo de propietario', individual: 'Particular', agency: 'Agencia inmobiliaria', fullName: 'Nombre completo', residence: 'Lugar de residencia', nationality: 'Nacionalidad', dni: 'DIP', passport: 'Pasaporte', residence_card: 'Tarjeta de residencia', documentNumber: 'Número de documento', documentExpiresAt: 'Fecha de caducidad (DD/MM/AAAA)', documentExpiresHint: 'No aceptamos documentos caducados.', titlePdf: 'Título de propiedad (PDF, máx. 10 MB)', pickPdf: 'Elegir PDF', terms: 'Términos', acceptTerms: 'Acepto los términos, la política de privacidad y las condiciones de suscripción.', readTerms: 'Leer los términos', back: 'Atrás', next: 'Continuar', submit: 'Enviar solicitud', sentTitle: 'Solicitud enviada', sentBody: 'Revisaremos tus datos y el pago. Te avisaremos cuando tu cuenta de propietario esté activa.', pendingTitle: 'Solicitud en revisión', pendingBody: 'Ya tienes una solicitud pendiente. Te avisaremos cuando administración la revise.', loading: 'Cargando planes', ownerOnly: 'Ya tienes una cuenta de propietario.', backToProfile: 'Volver al perfil' },
-  fr: { title: 'Devenez propriétaire', step: 'Étape {current} sur {total}', plan: 'Choisissez votre formule', monthly: 'Mensuel', yearly: 'Annuel', properties: 'Jusqu’à {count} logements', payment: 'Moyen de paiement', paymentNote: 'L’administration confirme le paiement avant d’activer votre compte propriétaire.', fondoseg: 'FondosEG · paiement sécurisé', muni_dinero: 'Muni Dinero', bank_transfer: 'Virement bancaire', visa: 'Visa · paiement par carte', stripe: 'Carte bancaire · Stripe', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Téléphone de contact', personal: 'Données personnelles', ownerType: 'Type de propriétaire', individual: 'Particulier', agency: 'Agence immobilière', fullName: 'Nom complet', residence: 'Lieu de résidence', nationality: 'Nationalité', dni: 'Carte d’identité', passport: 'Passeport', residence_card: 'Carte de résident', documentNumber: 'Numéro du document', documentExpiresAt: 'Date d’expiration (JJ/MM/AAAA)', documentExpiresHint: 'Les documents expirés ne sont pas acceptés.', titlePdf: 'Titre de propriété (PDF, 10 Mo max.)', pickPdf: 'Choisir un PDF', terms: 'Conditions', acceptTerms: 'J’accepte les conditions, la politique de confidentialité et les conditions d’abonnement.', readTerms: 'Lire les conditions', back: 'Retour', next: 'Continuer', submit: 'Envoyer la demande', sentTitle: 'Demande envoyée', sentBody: 'Nous vérifierons vos données et le paiement. Nous vous préviendrons quand votre compte propriétaire sera actif.', pendingTitle: 'Demande en cours d’examen', pendingBody: 'Vous avez déjà une demande en attente. Nous vous préviendrons après son examen.', loading: 'Chargement des formules', ownerOnly: 'Vous avez déjà un compte propriétaire.', backToProfile: 'Retour au profil' },
-  en: { title: 'Become an owner', step: 'Step {current} of {total}', plan: 'Choose your plan', monthly: 'Monthly', yearly: 'Yearly', properties: 'Up to {count} properties', payment: 'Payment method', paymentNote: 'Administration confirms the payment before activating your owner account.', fondoseg: 'FondosEG · secure checkout', muni_dinero: 'Muni Dinero', bank_transfer: 'Bank transfer', visa: 'Visa · card payment', stripe: 'Bank card · Stripe', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Contact phone', personal: 'Personal details', ownerType: 'Owner type', individual: 'Individual', agency: 'Real estate agency', fullName: 'Full name', residence: 'Place of residence', nationality: 'Nationality', dni: 'ID card', passport: 'Passport', residence_card: 'Residence card', documentNumber: 'Document number', documentExpiresAt: 'Expiry date (DD/MM/YYYY)', documentExpiresHint: 'Expired documents are not accepted.', titlePdf: 'Property title deed (PDF, max 10 MB)', pickPdf: 'Choose PDF', terms: 'Terms', acceptTerms: 'I accept the terms, the privacy policy and the subscription conditions.', readTerms: 'Read the terms', back: 'Back', next: 'Continue', submit: 'Send request', sentTitle: 'Request sent', sentBody: 'We will review your details and the payment, and let you know when your owner account is active.', pendingTitle: 'Request under review', pendingBody: 'You already have a pending request. We will let you know once it has been reviewed.', loading: 'Loading plans', ownerOnly: 'You already have an owner account.', backToProfile: 'Back to profile' },
+  es: { title: 'Hazte propietario', step: 'Paso {current} de {total}', plan: 'Elige tu plan', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} propiedades', payment: 'Método de pago', paymentNote: 'Administración confirma el pago antes de activar tu cuenta de propietario.', fondoseg: 'FondosEG · pago seguro', muni_dinero: 'Muni Dinero', bank_transfer: 'Transferencia bancaria', visa: 'Visa · pago con tarjeta', stripe: 'Tarjeta de Crédito', stripeUnavailable: 'Próximamente', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Teléfono de contacto', personal: 'Datos personales', ownerType: 'Tipo de propietario', individual: 'Particular', agency: 'Agencia inmobiliaria', fullName: 'Nombre completo', residence: 'Lugar de residencia', nationality: 'Nacionalidad', dni: 'DIP', passport: 'Pasaporte', residence_card: 'Tarjeta de residencia', documentNumber: 'Número de documento', documentExpiresAt: 'Fecha de caducidad (DD/MM/AAAA)', documentExpiresHint: 'No aceptamos documentos caducados.', titlePdf: 'Título de propiedad (PDF, máx. 10 MB)', pickPdf: 'Elegir PDF', terms: 'Términos', acceptTerms: 'Acepto los términos, la política de privacidad y las condiciones de suscripción.', readTerms: 'Leer los términos', back: 'Atrás', next: 'Continuar', submit: 'Enviar solicitud', sentTitle: 'Solicitud enviada', sentBody: 'Revisaremos tus datos y el pago. Te avisaremos cuando tu cuenta de propietario esté activa.', pendingTitle: 'Solicitud en revisión', pendingBody: 'Ya tienes una solicitud pendiente. Te avisaremos cuando administración la revise.', loading: 'Cargando planes', ownerOnly: 'Ya tienes una cuenta de propietario.', backToProfile: 'Volver al perfil' },
+  fr: { title: 'Devenez propriétaire', step: 'Étape {current} sur {total}', plan: 'Choisissez votre formule', monthly: 'Mensuel', yearly: 'Annuel', properties: 'Jusqu’à {count} logements', payment: 'Moyen de paiement', paymentNote: 'L’administration confirme le paiement avant d’activer votre compte propriétaire.', fondoseg: 'FondosEG · paiement sécurisé', muni_dinero: 'Muni Dinero', bank_transfer: 'Virement bancaire', visa: 'Visa · paiement par carte', stripe: 'Carte de crédit', stripeUnavailable: 'Bientôt disponible', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Téléphone de contact', personal: 'Données personnelles', ownerType: 'Type de propriétaire', individual: 'Particulier', agency: 'Agence immobilière', fullName: 'Nom complet', residence: 'Lieu de résidence', nationality: 'Nationalité', dni: 'Carte d’identité', passport: 'Passeport', residence_card: 'Carte de résident', documentNumber: 'Numéro du document', documentExpiresAt: 'Date d’expiration (JJ/MM/AAAA)', documentExpiresHint: 'Les documents expirés ne sont pas acceptés.', titlePdf: 'Titre de propriété (PDF, 10 Mo max.)', pickPdf: 'Choisir un PDF', terms: 'Conditions', acceptTerms: 'J’accepte les conditions, la politique de confidentialité et les conditions d’abonnement.', readTerms: 'Lire les conditions', back: 'Retour', next: 'Continuer', submit: 'Envoyer la demande', sentTitle: 'Demande envoyée', sentBody: 'Nous vérifierons vos données et le paiement. Nous vous préviendrons quand votre compte propriétaire sera actif.', pendingTitle: 'Demande en cours d’examen', pendingBody: 'Vous avez déjà une demande en attente. Nous vous préviendrons après son examen.', loading: 'Chargement des formules', ownerOnly: 'Vous avez déjà un compte propriétaire.', backToProfile: 'Retour au profil' },
+  en: { title: 'Become an owner', step: 'Step {current} of {total}', plan: 'Choose your plan', monthly: 'Monthly', yearly: 'Yearly', properties: 'Up to {count} properties', payment: 'Payment method', paymentNote: 'Administration confirms the payment before activating your owner account.', fondoseg: 'FondosEG · secure checkout', muni_dinero: 'Muni Dinero', bank_transfer: 'Bank transfer', visa: 'Visa · card payment', stripe: 'Credit card', stripeUnavailable: 'Coming soon', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Contact phone', personal: 'Personal details', ownerType: 'Owner type', individual: 'Individual', agency: 'Real estate agency', fullName: 'Full name', residence: 'Place of residence', nationality: 'Nationality', dni: 'ID card', passport: 'Passport', residence_card: 'Residence card', documentNumber: 'Document number', documentExpiresAt: 'Expiry date (DD/MM/YYYY)', documentExpiresHint: 'Expired documents are not accepted.', titlePdf: 'Property title deed (PDF, max 10 MB)', pickPdf: 'Choose PDF', terms: 'Terms', acceptTerms: 'I accept the terms, the privacy policy and the subscription conditions.', readTerms: 'Read the terms', back: 'Back', next: 'Continue', submit: 'Send request', sentTitle: 'Request sent', sentBody: 'We will review your details and the payment, and let you know when your owner account is active.', pendingTitle: 'Request under review', pendingBody: 'You already have a pending request. We will let you know once it has been reviewed.', loading: 'Loading plans', ownerOnly: 'You already have an owner account.', backToProfile: 'Back to profile' },
 });
 
 const pendingCopy = defineCopy({
@@ -49,6 +52,14 @@ const frequencyCopy = defineCopy({
   fr: { monthly: 'De la souplesse pour commencer à publier.', yearly: 'Un renouvellement pour toute l’année.' },
   en: { monthly: 'Flexible billing to start publishing.', yearly: 'One renewal for the whole year.' },
 });
+
+
+// Logo oficial de cada pasarela de pago (la tarjeta conserva el texto sin logo).
+const paymentMethodLogos: Partial<Record<OwnerUpgradePaymentMethod, PaymentProviderWithLogo>> = {
+  fondoseg: 'fondoseg',
+  muni_dinero: 'muni_dinero',
+  ecobank: 'ecobank_pay',
+};
 
 function resumeLabelFor(method: string, text: { resume: string; resumeVisa: string; resumeStripe: string; resumePaypal: string }): string {
   const labels: Record<string, string> = { visa: text.resumeVisa, stripe: text.resumeStripe, paypal: text.resumePaypal };
@@ -91,7 +102,24 @@ export default function OwnerOnboarding() {
   const [stepError, setStepError] = useState<string | null>(null);
 
   const plans = useQuery({ queryKey: ownerPlanKeys.plans, queryFn: fetchOwnerPlans });
-  const pending = useQuery({ queryKey: ['owner-upgrade', 'pending', profileId ?? 'none'], queryFn: () => fetchPendingUpgradeRequest(profileId!), enabled: Boolean(profileId) });
+  const pending = useQuery({
+    queryKey: ['owner-upgrade', 'pending', profileId ?? 'none'],
+    queryFn: async () => {
+      const request = await fetchPendingUpgradeRequest(profileId!);
+      if (request?.paymentMethod !== 'stripe' || request.paymentStatus === 'completed') return request;
+      await syncOwnerUpgradeStripePayment(request.id).catch(() => undefined);
+      return fetchPendingUpgradeRequest(profileId!);
+    },
+    enabled: Boolean(profileId),
+  });
+  const refetchPending = pending.refetch;
+  useEffect(() => {
+    if (!profileId) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refetchPending();
+    });
+    return () => subscription.remove();
+  }, [profileId, refetchPending]);
   const cancelRequest = useMutation({
     mutationFn: () => cancelOwnerUpgradeRequest(pending.data!.id),
     onSuccess: () => void pending.refetch(),
@@ -145,10 +173,13 @@ export default function OwnerOnboarding() {
   const field = (value: string, onChange: (next: string) => void, label: string, keyboardType: 'default' | 'phone-pad' = 'default') => (
     <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
   );
-  const option = (selected: boolean, label: string, onPress: () => void, detail?: string) => (
-    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.option, { borderColor: selected ? colors.brand : palette.border, backgroundColor: selected ? withAlpha(colors.brand, 0.1) : palette.surface }]}>
-      <Text style={[styles.optionLabel, { color: palette.text }]}>{label}</Text>
-      {detail ? <Text style={[styles.hint, { color: palette.textSecondary }]}>{detail}</Text> : null}
+  const option = (selected: boolean, label: string, onPress: () => void, detail?: string, disabled = false, leading?: ReactNode) => (
+    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.option, leading ? styles.optionWithLeading : null, { borderColor: selected ? colors.brand : palette.border, backgroundColor: selected ? withAlpha(colors.brand, 0.1) : palette.surface }]}>
+      {leading}
+      <View style={styles.optionCopy}>
+        <Text style={[styles.optionLabel, { color: palette.text }]}>{label}</Text>
+        {detail ? <Text style={[styles.hint, { color: palette.textSecondary }]}>{detail}</Text> : null}
+      </View>
     </Pressable>
   );
 
@@ -206,7 +237,10 @@ export default function OwnerOnboarding() {
       {step === 'payment' ? (
         <View style={styles.group}>
           <Text style={[styles.label, { color: palette.text }]}>{copy.payment}</Text>
-          {ownerUpgradePaymentMethods.map((method) => option(paymentMethod === method, copy[method], () => setPaymentMethod(method)))}
+          {ownerUpgradePaymentMethods.map((method) => {
+            const logo = paymentMethodLogos[method];
+            return option(paymentMethod === method, method === 'stripe' && !ownerUpgradeCardEnabled ? [copy[method], copy.stripeUnavailable].join(' · ') : copy[method], () => setPaymentMethod(method), undefined, method === 'stripe' && !ownerUpgradeCardEnabled, logo ? <PaymentProviderLogo provider={logo} size={36} /> : undefined);
+          })}
           {field(phoneNumber, setPhoneNumber, copy.phone, 'phone-pad')}
           <Text style={[styles.hint, { color: palette.textSecondary }]}>{copy.paymentNote}</Text>
         </View>
@@ -305,6 +339,8 @@ const styles = StyleSheet.create({
   billingDetail: { ...textSize.xs, fontFamily: fontFamily.regular },
   label: { ...textSize.lg, fontFamily: fontFamily.bold },
   option: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center', gap: 2 },
+  optionWithLeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  optionCopy: { flex: 1, minWidth: 0, gap: 2 },
   optionLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },
   input: { fontFamily: fontFamily.regular, minHeight: 52, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, fontSize: textSize.md.fontSize },
   hint: { ...typography.body },
