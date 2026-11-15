@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
   nameUnread: { fontFamily: fontFamily.bold },
-  unreadCount: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: 10, textAlign: 'center', ...textSize.xs, lineHeight: 20, fontFamily: fontFamily.semibold },
+  unreadCount: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: 10, textAlign: 'center', ...textSize.xs, lineHeight: 20, includeFontPadding: false, fontFamily: fontFamily.semibold },
   time: { maxWidth: '40%', ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
   propertyRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   property: { flex: 1, ...textSize.xs, fontFamily: fontFamily.semibold },

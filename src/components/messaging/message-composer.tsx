@@ -11,7 +11,7 @@ export function MessageComposer({ value, onChange, onSend, canSend, backgroundCo
   const { palette } = useAppTheme();
   const { t } = useI18n();
   return <View style={[styles.composer, { backgroundColor }]}>
-    <TextInput accessibilityLabel={t('writeMessage')} value={value} onChangeText={onChange} multiline maxLength={4000} placeholder={t('writeMessage')} placeholderTextColor={palette.textSecondary} style={[styles.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]} />
+    <TextInput accessibilityLabel={t('writeMessage')} value={value} onChangeText={onChange} multiline numberOfLines={1} maxLength={4000} placeholder={t('writeMessage')} placeholderTextColor={palette.textSecondary} style={[styles.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]} />
     <Pressable accessibilityRole="button" accessibilityLabel={t('sendMessage')} accessibilityState={{ disabled: !canSend }} disabled={!canSend} onPress={onSend} android_ripple={onBrandRipple} style={[styles.send, !canSend && styles.disabled]}>
       <LinearGradient colors={actionGradient} style={styles.sendFill}><Send color={colors.onBrand} size={18} /></LinearGradient>
     </Pressable>
@@ -19,7 +19,7 @@ export function MessageComposer({ value, onChange, onSend, canSend, backgroundCo
 }
 const styles = StyleSheet.create({
   composer: { paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  input: { flex: 1, minHeight: 44, maxHeight: 132, borderRadius: radius.image, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 10, ...textSize.input, fontFamily: fontFamily.regular },
+  input: { flex: 1, minHeight: 44, maxHeight: 132, borderRadius: radius.image, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 10, ...textSize.input, fontFamily: fontFamily.regular, includeFontPadding: false, textAlignVertical: 'top' },
   send: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   sendFill: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.45 },

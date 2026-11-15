@@ -161,3 +161,6 @@ export const darkPalette: AppPalette = {
   brandSoft: 'rgba(54,169,225,0.16)',
   errorText: '#FCA5A5',
 };
+
+// Subscription identity accents; Premium is intentionally purple.
+export const subscriptionBadgeColors = { free: brand.neutral[500], normal: brand.ui.primary, advanced: '#99620A', premium: '#7B3FC6' } as const;

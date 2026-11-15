@@ -2,11 +2,13 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Camera, Check, Clock, Settings } from '@/components/ui/icons';
+import { Camera, Check, Clock, Crown, Settings, ShieldCheck, Star, UserRound } from '@/components/ui/icons';
 import { CoverSocialLinks } from '@/components/profile/cover-social-links';
 import { StatusPill, type IconComponent } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
 import { actionGradient, colors, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
+import { subscriptionBadgeColors } from '@/constants/brand';
+import type { ProfileSubscriptionTier } from '@/features/profile/subscription-tier';
 import { pressRipple } from '@/lib/press-feedback';
 import type { CurrentProfile } from '@/features/auth/use-current-profile';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
@@ -22,6 +24,8 @@ const AVATAR_RING = 3;
 const PROFILE_COVER_HEIGHT = 180;
 
 type ProfileHeaderCardProps = {
+  subscriptionTier?: ProfileSubscriptionTier;
+  subscriptionLoading?: boolean;
   name: string;
   email: string;
   avatar?: string;
@@ -55,12 +59,17 @@ function formatMemberSince(value: string | undefined, locale: string) {
 }
 
 /** Identidad primero; los datos secundarios quedan en una fila compacta. */
-export function ProfileHeaderCard({ name, email, avatar, profile, profileLoading, roleLabel, roleTone, roleIcon, palette, wide, topInset, contentMaxWidth, editing, mediaSaving, avatarEditLabel, coverEditLabel, onChangeAvatar, onChangeCover, editLabel, canEdit, onEdit, onOpenSettings }: ProfileHeaderCardProps) {
+export function ProfileHeaderCard({ subscriptionTier, subscriptionLoading = false, name, email, avatar, profile, profileLoading, roleLabel, roleTone, roleIcon, palette, wide, topInset, contentMaxWidth, editing, mediaSaving, avatarEditLabel, coverEditLabel, onChangeAvatar, onChangeCover, editLabel, canEdit, onEdit, onOpenSettings }: ProfileHeaderCardProps) {
   const { locale, t } = useI18n();
   const { fontScale } = useWindowDimensions();
   const compactDetails = fontScale > 1.3;
   const copy = useCopy(headerCopy);
   const emailVerified = profile?.emailVerified ?? true;
+  const badgeIcons = { free: UserRound, normal: ShieldCheck, advanced: Star, premium: Crown };
+  const BadgeIcon = subscriptionTier ? badgeIcons[subscriptionTier] : Clock;
+  const planLabels = { es: { free: 'Gratis', normal: 'Normal', advanced: 'Avanzado', premium: 'Premium', unavailable: 'Plan no disponible' }, fr: { free: 'Gratuit', normal: 'Normal', advanced: 'Avancé', premium: 'Premium', unavailable: 'Forfait indisponible' }, en: { free: 'Free', normal: 'Normal', advanced: 'Advanced', premium: 'Premium', unavailable: 'Plan unavailable' } };
+  const planCopy = planLabels[locale as keyof typeof planLabels] ?? planLabels.es;
+  const planLabel = subscriptionLoading ? copy.loading : subscriptionTier ? planCopy[subscriptionTier] : planCopy.unavailable;
   const memberSince = formatMemberSince(profile?.createdAt, locale);
   const phone = profile?.phone ?? (profileLoading ? copy.loading : copy.notAdded);
 
@@ -93,8 +102,8 @@ export function ProfileHeaderCard({ name, email, avatar, profile, profileLoading
         <View style={styles.topLine}>
           <View style={[styles.avatarRing, { backgroundColor: palette.background }]}>
             <UserAvatar name={name} uri={avatar} size={AVATAR_SIZE} />
-            <View accessibilityLabel={emailVerified ? copy.verified : copy.pending} style={[styles.verifiedDot, editing && styles.verifiedDotEditing, { backgroundColor: emailVerified ? colors.success : colors.warning, borderColor: palette.background }]}>
-              {emailVerified ? <Check color="white" size={13} /> : <Clock color="white" size={13} />}
+            <View accessible accessibilityLabel={planLabel} style={[styles.verifiedDot, editing && styles.verifiedDotEditing, { backgroundColor: subscriptionTier ? subscriptionBadgeColors[subscriptionTier] : subscriptionBadgeColors.free, borderColor: palette.background }]}>
+              {subscriptionLoading ? <ActivityIndicator color="white" size={12} /> : <BadgeIcon color="white" size={13} />}
             </View>
             {editing ? (
               <Pressable accessibilityRole="button" accessibilityLabel={avatarEditLabel} disabled={Boolean(mediaSaving)} onPress={onChangeAvatar} style={styles.avatarEditTarget}>
@@ -118,6 +127,7 @@ export function ProfileHeaderCard({ name, email, avatar, profile, profileLoading
           </View>
           <View style={styles.emailLine}>
             <Text selectable style={[styles.email, { color: palette.textSecondary }]}>{email}</Text>
+            {profile ? <View accessible accessibilityLabel={emailVerified ? copy.verified : copy.pending}>{emailVerified ? <Check color={colors.success} size={13} /> : <Clock color={colors.warning} size={13} />}</View> : null}
           </View>
           {profile?.about ? <Text numberOfLines={wide ? 3 : 2} style={[styles.about, { color: palette.textSecondary }]}>{profile.about}</Text> : null}
           {!editing ? <CoverSocialLinks links={profile?.socialLinks} inline /> : null}

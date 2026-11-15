@@ -1,3 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
+import { useProfileId } from '@/features/auth/use-profile-id';
+import { fetchOwnerEntitlements, ownerPlanKeys } from '@/features/owner/owner-plan.api';
+import { profileSubscriptionTier } from '@/features/profile/subscription-tier';
 import { showSuccessToast } from '@/stores/toast-store';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
@@ -63,6 +67,10 @@ export default function ProfileScreen() {
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 760 && fontScale <= 1.3;
   const profile = useCurrentProfile();
+  const profileId = useProfileId();
+  const subscription = useQuery({ queryKey: ownerPlanKeys.entitlements(profileId ?? 'none'), queryFn: fetchOwnerEntitlements, enabled: Boolean(profileId) && isOwnerRole(role) });
+  const subscriptionLoading = isRoleLoading || (isOwnerRole(role) && (profileId ? subscription.isPending : profile.isLoading));
+  const subscriptionTier = isRoleLoading || roleError ? undefined : !isOwnerRole(role) ? 'free' as const : subscription.data ? profileSubscriptionTier(subscription.data) : undefined;
   const updatePhone = useUpdateProfilePhone();
   const updateExtras = useUpdateProfileExtras();
   const savedPhone = profile.data?.phone ?? null;
@@ -143,6 +151,8 @@ export default function ProfileScreen() {
       bottomInsetHandled={Platform.OS === 'android'}
       topContent={(
         <ProfileHeaderCard
+          subscriptionTier={subscriptionTier}
+          subscriptionLoading={subscriptionLoading}
           name={user.name}
           email={user.email}
           avatar={profile.data?.avatar ?? user.avatar}

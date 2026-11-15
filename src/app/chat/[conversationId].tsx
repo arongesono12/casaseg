@@ -1,19 +1,19 @@
+import { DaySeparator, MeetingEvent, MessageBubble, useChatColors } from '@/components/messaging/chat-timeline-items';
 import { ChatHeader } from '@/components/messaging/chat-header';
 import { MessageComposer } from '@/components/messaging/message-composer';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
 import { AppErrorScreen } from '@/components/app-error-screen';
-import { AlertCircle, Calendar, CheckDouble, ChevronDown, Clock } from '@/components/ui/icons';
-import { UserAvatar } from '@/components/user-avatar';
-import { brand, cardShadow, colors, controlHeight, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
+import { ChevronDown } from '@/components/ui/icons';
+import { controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
 import { useProfileId } from '@/features/auth/use-profile-id';
-import { buildChatTimeline, dayLabel, type TimelineItem } from '@/features/messaging/chat-timeline';
+import { buildChatTimeline, type TimelineItem } from '@/features/messaging/chat-timeline';
 import { fetchConversations, fetchMessages, markConversationRead, propertyIdFromChatRoute, resolveChatId, sendMessage, type ChatMessage } from '@/features/messaging/messaging.api';
 import { useDeleteChat } from '@/features/messaging/use-delete-chat';
 import { useChatTyping } from '@/features/messaging/use-chat-typing';
@@ -23,7 +23,6 @@ import { iconRipple } from '@/lib/press-feedback';
 import { useAuth } from '@/providers/auth-context';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
-import { formatTime } from '@/utils/formatters';
 
 const encounterButtonCopy = { es: 'Solicitar visita', fr: 'Demander une visite', en: 'Request a visit' } as const;
 const manageVisitCopy = { es: 'Gestionar visita', fr: 'Gérer la visite', en: 'Manage visit' } as const;
@@ -33,115 +32,6 @@ const startConversationCopy = {
   en: 'Message the owner to start the conversation. You can request a visit afterwards.',
 } as const;
 const typingCopy = { es: 'Escribiendo…', fr: 'Écrit…', en: 'Typing…' } as const;
-
-/**
- * Colores del chat, al estilo WhatsApp pero con la marca: fondo de "papel" para
- * que las burbujas blancas del otro se separen, y las propias en azul claro
- * (azul profundo en oscuro). Los tonos salen de brand.ts.
- */
-function useChatColors() {
-  const { palette, resolvedMode } = useAppTheme();
-  const dark = resolvedMode === 'dark';
-  return {
-    wallpaper: dark ? brand.dark.background : brand.neutral[100],
-    other: palette.surface,
-    otherText: palette.text,
-    otherMeta: palette.textSecondary,
-    own: dark ? brand.blue[700] : brand.blue[200],
-    ownText: dark ? '#FFFFFF' : palette.text,
-    ownMeta: dark ? 'rgba(255,255,255,0.72)' : brand.neutral[500],
-    // Doble check de "leído": azul legible sobre la burbuja propia.
-    read: dark ? brand.blue[300] : brand.blue[500],
-    dayPill: dark ? brand.dark.elevated : 'rgba(255,255,255,0.92)',
-  };
-}
-
-type ChatColors = ReturnType<typeof useChatColors>;
-
-// Espacio invisible al final del texto: reserva el hueco de la hora y los checks
-// para que se coloquen en la última línea, como en WhatsApp.
-const META_SPACER_OWN = ' '.repeat(11);
-const META_SPACER_OTHER = ' '.repeat(7);
-
-function StatusIcon({ status, chat }: { status: ChatMessage['status']; chat: ChatColors }) {
-  if (status === 'pending') return <Clock color={chat.ownMeta} size={13} />;
-  if (status === 'failed') return <AlertCircle color={colors.error} size={14} />;
-  return <CheckDouble color={status === 'read' ? chat.read : chat.ownMeta} size={17} />;
-}
-
-const MessageBubble = memo(function MessageBubble({ item, chat, senderName, senderAvatar, onAvatarPress, onRetry }: { item: Extract<TimelineItem, { type: 'message' }>; chat: ChatColors; senderName: string; senderAvatar?: string; onAvatarPress?: () => void; onRetry: (message: ChatMessage) => void }) {
-  const { locale, t } = useI18n();
-  const { message, own, firstOfGroup } = item;
-  const time = formatTime(message.createdAt, locale);
-  const failed = message.status === 'failed';
-  const statusLabel = own
-    ? t(message.status === 'pending' ? 'messagePending' : message.status === 'failed' ? 'messageFailed' : message.status === 'read' ? 'messageRead' : message.status === 'delivered' ? 'messageDelivered' : 'messageSent')
-    : '';
-  const background = own ? chat.own : chat.other;
-
-  const bubble = (
-    <View
-      accessible
-      accessibilityLabel={[senderName, message.content, time, statusLabel].filter(Boolean).join('. ')}
-      style={[
-        styles.bubble,
-        own ? styles.bubbleOwn : styles.bubbleOther,
-        { backgroundColor: background },
-        firstOfGroup && (own ? styles.bubbleOwnFirst : styles.bubbleOtherFirst),
-      ]}
-    >
-      {firstOfGroup ? (
-        // Colita: un triángulo del mismo color pegado a la esquina superior.
-        <View pointerEvents="none" style={[styles.tail, own ? [styles.tailOwn, { borderLeftColor: background }] : [styles.tailOther, { borderRightColor: background }]]} />
-      ) : null}
-      <Text selectable style={[styles.messageText, { color: own ? chat.ownText : chat.otherText }]}>
-        {message.content}
-        <Text style={styles.spacer}>{own ? META_SPACER_OWN : META_SPACER_OTHER}</Text>
-      </Text>
-      <View style={styles.meta}>
-        <Text style={[styles.time, { color: own ? chat.ownMeta : chat.otherMeta }]}>{time}</Text>
-        {own ? <StatusIcon status={message.status} chat={chat} /> : null}
-      </View>
-    </View>
-  );
-
-  return (
-    <View style={[styles.row, own ? styles.rowOwn : styles.rowOther, firstOfGroup && styles.rowFirst]}>
-      {!own ? <UserAvatar name={senderName} uri={senderAvatar} size={28} onPress={onAvatarPress} /> : null}
-      {failed ? (
-        <Pressable accessibilityRole="button" accessibilityHint={t('messageFailed')} onPress={() => onRetry(message)} style={styles.messageBody}>
-          {bubble}
-          <Text style={[styles.failedText, { color: colors.error }]}>{t('messageFailed')}</Text>
-        </Pressable>
-      ) : <View style={styles.messageBody}>{bubble}</View>}
-      {own ? <UserAvatar name={senderName} uri={senderAvatar} size={28} onPress={onAvatarPress} /> : null}
-    </View>
-  );
-});
-
-function DaySeparator({ date, chat, palette }: { date: Date; chat: ChatColors; palette: AppPalette }) {
-  const { locale, t } = useI18n();
-  return (
-    <View style={styles.dayRow}>
-      <View style={[styles.dayPill, { backgroundColor: chat.dayPill }]}>
-        <Text style={[styles.dayText, { color: palette.textSecondary }]}>{dayLabel(date, new Date(), locale, { today: t('today'), yesterday: t('yesterday') })}</Text>
-      </View>
-    </View>
-  );
-}
-
-function MeetingEvent({ message, palette, locale, onOpen }: { message: ChatMessage; palette: AppPalette; locale: 'es' | 'fr' | 'en'; onOpen: () => void }) {
-  const label = { es: 'Ver encuentro', fr: 'Voir la rencontre', en: 'View meeting' }[locale];
-  const tone = message.metadata?.event === 'rejected' ? colors.error : message.metadata?.event === 'confirmed' ? colors.success : palette.brand;
-  return (
-    <View style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 24 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${message.content}. ${label}`} onPress={onOpen} style={{ width: '100%', maxWidth: 360, padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: tone, backgroundColor: palette.surface, gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Calendar color={tone} size={18} /><Text style={{ color: palette.text, fontFamily: fontFamily.semibold, flex: 1 }}>{message.content}</Text></View>
-        <Text style={{ color: tone, fontFamily: fontFamily.semibold, fontSize: textSize.xs.fontSize }}>{label} →</Text>
-      </Pressable>
-    </View>
-  );
-}
 
 export default function ChatScreen() {
   const { conversationId: route, title: titleParam, intent } = useLocalSearchParams<{ conversationId: string; title?: string; intent?: string }>();
@@ -301,8 +191,8 @@ export default function ChatScreen() {
             )}
           />
           {showScrollDown ? (
-            <Pressable accessibilityLabel={t('scrollToLatest')} accessibilityRole="button" android_ripple={iconRipple(42)} onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} style={[styles.scrollDown, { backgroundColor: palette.surface }]}>
-              <ChevronDown color={palette.text} size={22} />
+            <Pressable accessibilityLabel={t('scrollToLatest')} accessibilityRole="button" android_ripple={iconRipple(44)} onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })} style={[styles.scrollDown, { backgroundColor: palette.surface }]}>
+              <ChevronDown color={palette.text} size={20} />
             </Pressable>
           ) : null}
         </View>
@@ -313,7 +203,6 @@ export default function ChatScreen() {
   );
 }
 
-const TAIL = 8;
 const CHAT_REFRESH_MS = 8_000;
 
 const styles = StyleSheet.create({
@@ -321,27 +210,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   flipped: { transform: [{ scaleY: -1 }] },
   messages: { paddingHorizontal: 12, paddingVertical: 10, flexGrow: 1 },
-  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 2 },
-  rowFirst: { marginTop: 8 },
-  rowOwn: { justifyContent: 'flex-end', paddingLeft: 48 },
-  rowOther: { justifyContent: 'flex-start', paddingRight: 48 },
-  messageBody: { maxWidth: '100%', flexShrink: 1 },
-  bubble: { maxWidth: '100%', borderRadius: 12, paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 8, boxShadow: '0 1px 1px rgba(15,23,42,0.12)' },
-  bubbleOwn: { alignSelf: 'flex-end', marginRight: TAIL },
-  bubbleOther: { alignSelf: 'flex-start', marginLeft: TAIL },
-  bubbleOwnFirst: { borderTopRightRadius: 0 },
-  bubbleOtherFirst: { borderTopLeftRadius: 0 },
-  tail: { position: 'absolute', top: 0, width: 0, height: 0, borderTopWidth: 0, borderBottomWidth: 10, borderBottomColor: 'transparent' },
-  tailOwn: { right: -TAIL, borderLeftWidth: TAIL },
-  tailOther: { left: -TAIL, borderRightWidth: TAIL },
-  messageText: { ...textSize.md, fontFamily: fontFamily.regular },
-  spacer: { color: 'transparent', ...textSize.xs },
-  meta: { position: 'absolute', right: 8, bottom: 5, flexDirection: 'row', alignItems: 'center', gap: 3 },
-  time: { ...textSize.xs, fontFamily: fontFamily.regular, fontVariant: ['tabular-nums'] },
-  failedText: { ...textSize.xs, fontFamily: fontFamily.medium, textAlign: 'right', marginTop: 3, marginRight: TAIL },
-  dayRow: { alignItems: 'center', marginVertical: 10 },
-  dayPill: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 4, boxShadow: cardShadow },
-  dayText: { ...textSize.xs, fontFamily: fontFamily.medium },
+  dayPill: { borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4 },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 16, paddingHorizontal: 16 },
   emptyText: { ...textSize.sm, fontFamily: fontFamily.regular, textAlign: 'center' },
   scrollDown: { position: 'absolute', right: 14, bottom: 12, width: controlHeight.sm, height: controlHeight.sm, borderRadius: radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.22)' },

@@ -174,16 +174,18 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
           </Text>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={!onFavoriteChange ? `${t('saveProperty')}. ${t('signIn')}` : isSaved ? t('removeFavorite') : t('saveProperty')}
-        accessibilityState={{ selected: isSaved }}
-        android_ripple={iconRipple(48)}
-        onPress={toggleSaved}
-        style={({ pressed }) => [styles.favorite, horizontal ? { right: undefined, left: compact ? 70 : 90 } : { top: overlayInset, right: overlayInset }, { backgroundColor: palette.surface, opacity: pressed && !usesRipple ? 0.7 : 1 }]}
-      >
-        <Heart color={isSaved ? colors.favorite : palette.brandIcon} fill={isSaved ? colors.favorite : 'transparent'} filled={isSaved} size={22} strokeWidth={2} />
-      </Pressable>
+      <View style={[styles.favorite, horizontal ? { right: undefined, left: compact ? 70 : 90 } : { top: overlayInset, right: overlayInset }, { backgroundColor: palette.surface }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={!onFavoriteChange ? `${t('saveProperty')}. ${t('signIn')}` : isSaved ? t('removeFavorite') : t('saveProperty')}
+          accessibilityState={{ selected: isSaved }}
+          android_ripple={{ ...iconRipple(44), borderless: false }}
+          onPress={toggleSaved}
+          style={({ pressed }) => [styles.favoriteButton, { opacity: pressed && !usesRipple ? 0.7 : 1 }]}
+        >
+          <Heart color={isSaved ? colors.favorite : palette.brandIcon} fill={isSaved ? colors.favorite : 'transparent'} filled={isSaved} size={22} strokeWidth={2} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -207,7 +209,8 @@ const styles = StyleSheet.create({
   featuredText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: 'white' },
   occupiedPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.92)' },
   occupiedText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: '#92400E' },
-  favorite: { position: 'absolute', right: 12, top: 12, width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 9px rgba(13,46,73,0.13)' },
+  favorite: { position: 'absolute', right: 12, top: 12, width: 44, height: 44, borderRadius: 22, boxShadow: '0 3px 9px rgba(13,46,73,0.13)' },
+  favoriteButton: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   verificationBadge: { position: 'absolute', width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', alignSelf: 'center', bottom: 12, flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },

@@ -31,7 +31,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingBottom: 4, gap: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { ...typography.display },
-  count: { minWidth: 22, minHeight: 22, borderRadius: 11, paddingHorizontal: 6, ...textSize.xs, lineHeight: 22, textAlign: 'center', fontFamily: fontFamily.semibold },
+  count: { minWidth: 22, minHeight: 22, borderRadius: 11, paddingHorizontal: 6, ...textSize.xs, lineHeight: 22, includeFontPadding: false, textAlign: 'center', fontFamily: fontFamily.semibold },
   description: { ...typography.bodySmall },
   toolbar: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionLabel: { ...textSize.xs, fontFamily: fontFamily.semibold },
