@@ -17,12 +17,18 @@ export class NativeModuleUnavailableError extends Error {
 const isNativeModuleAvailable = (name: string): boolean =>
   Platform.OS === 'web' || requireOptionalNativeModule(name) != null;
 
+// Se usa `require` y no `import()`: Metro convierte `import()` en un bundle
+// asíncrono aparte que, si no coincide con el grafo del servidor, revienta con
+// "Requiring unknown module". `require` deja el módulo en el bundle principal
+// y solo lo evalúa aquí, después de comprobar que el nativo existe.
+/* eslint-disable @typescript-eslint/no-require-imports */
 export async function loadPrint(): Promise<typeof import('expo-print')> {
   if (!isNativeModuleAvailable('ExpoPrint')) throw new NativeModuleUnavailableError();
-  return import('expo-print');
+  return require('expo-print') as typeof import('expo-print');
 }
 
 export async function loadDocumentPicker(): Promise<typeof import('expo-document-picker')> {
   if (!isNativeModuleAvailable('ExpoDocumentPicker')) throw new NativeModuleUnavailableError();
-  return import('expo-document-picker');
+  return require('expo-document-picker') as typeof import('expo-document-picker');
 }
+/* eslint-enable @typescript-eslint/no-require-imports */
