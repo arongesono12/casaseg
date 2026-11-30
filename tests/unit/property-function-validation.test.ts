@@ -75,6 +75,18 @@ describe('property Edge Function validation', () => {
     expect(error instanceof InputError).toBe(true);
   });
 
+  test('conserva los campos omitidos y valida los cambios de clasificación y licencia', () => {
+    const base = { title: validCreate.title, description: validCreate.description, price: validCreate.price, property_id: 'property-id' };
+    expect(parseUpdatePropertyInput(base).details.tourist_license_number).toBeUndefined();
+    expect(parseUpdatePropertyInput({ ...base, category: 'Casas', features: ['Internet'], tourist_license_number: ' ab-123 ' }).details)
+      .toEqual({ category: 'Casas', features: ['Internet'], tourist_license_number: 'AB-123' });
+    expect(parseUpdatePropertyInput({ ...base, features: [], tourist_license_number: ' ' }).details)
+      .toEqual({ features: [], tourist_license_number: null });
+    expect(() => parseUpdatePropertyInput({ ...base, category: 'Hotel' })).toThrow('tipo de vivienda');
+    expect(() => parseUpdatePropertyInput({ ...base, features: [''] })).toThrow('Servicios');
+    expect(parseCreatePropertyInput({ ...validCreate, tourist_license_number: ' ab-123 ' }).licenseNumber).toBe('AB-123');
+  });
+
   test('la actualización antigua no borra cargos y la nueva acepta importes', () => {
     const base = { property_id: 'property-id', title: 'Título válido', description: 'Descripción suficientemente larga.', price: 450000 };
     expect(parseUpdatePropertyInput(base).fees).toEqual({});

@@ -4,6 +4,16 @@ type PropertyPatch = {
   title: string;
   price: number;
   description: string;
+  location?: string;
+  coordinates?: { latitude: number; longitude: number };
+  bedrooms?: number;
+  bathrooms?: number;
+  manuallyOccupied?: boolean;
+  category?: string;
+  amenities?: string[];
+  touristLicenseNumber?: string;
+  touristLicenseAuthority?: string;
+  licenseJurisdiction?: string;
   serviceFeeAmount: number;
   cleaningFeeAmount: number;
   taxAmount: number;
@@ -20,6 +30,16 @@ export async function updateProperty(propertyId: string, patch: PropertyPatch) {
       title: patch.title,
       price: patch.price,
       description: patch.description,
+      location: patch.location,
+      coordinates: patch.coordinates,
+      bedrooms: patch.bedrooms,
+      bathrooms: patch.bathrooms,
+      manually_occupied: patch.manuallyOccupied,
+      category: patch.category,
+      features: patch.amenities,
+      tourist_license_number: patch.touristLicenseNumber,
+      tourist_license_authority: patch.touristLicenseAuthority,
+      regulatory_jurisdiction: patch.licenseJurisdiction,
       service_fee_amount: patch.serviceFeeAmount,
       cleaning_fee_amount: patch.cleaningFeeAmount,
       tax_amount: patch.taxAmount,

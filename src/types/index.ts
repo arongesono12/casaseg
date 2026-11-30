@@ -40,6 +40,12 @@ export type Property = {
   category: string;
   isNew?: boolean;
   isOccupied?: boolean;
+  manuallyOccupied?: boolean;
+  contractOccupied?: boolean;
+  touristLicenseNumber?: string;
+  touristLicenseAuthority?: string;
+  licenseJurisdiction?: string;
+  touristLicenseStatus?: string;
   /** Destacada con el cupo del plan del propietario. */
   isFeatured?: boolean;
   amenities: string[];

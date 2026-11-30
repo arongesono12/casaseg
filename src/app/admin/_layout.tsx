@@ -17,6 +17,12 @@ export default function AdminLayout() {
         <Stack.Screen name="owner-requests" />
         <Stack.Screen name="bank-transfers" />
         <Stack.Screen name="rental-payments" />
+        <Stack.Screen name="payouts" />
+        <Stack.Screen name="contracts" />
+      </Stack.Protected>
+      <Stack.Protected guard={adminAccess && role === 'superadmin'}>
+        <Stack.Screen name="revenue" />
+        <Stack.Screen name="audit" />
       </Stack.Protected>
     </Stack>
   );

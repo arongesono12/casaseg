@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { VerifyTouristLicense } from '@/components/owner/tourist-license';
 import { RouteScreen } from '@/components/route-screen';
 import { ArrowRight, Building2, CheckCircle2, Clock, MapPin, ShieldCheck, XCircle } from '@/components/ui/icons';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
@@ -75,6 +76,7 @@ export default function AdminProperties() {
               </View>
               <ArrowRight color={palette.muted} size={20} />
             </Pressable>
+            <VerifyTouristLicense propertyId={property.id} status={property.touristLicenseStatus} disabled={moderation.isPending} hasNumber={Boolean(property.hasLicenseNumber)} />
             <View style={styles.actions}>
               {property.status !== 'active' ? <PremiumButton label={copy.publish} icon={CheckCircle2} loading={moderation.isPending && moderation.variables?.id === property.id && moderation.variables.status === 'active'} disabled={moderation.isPending} onPress={() => moderation.mutate({ id: property.id, status: 'active' })} style={styles.action} /> : null}
               {property.status !== 'suspended' ? <PremiumButton variant="secondary" label={copy.suspend} icon={XCircle} loading={moderation.isPending && moderation.variables?.id === property.id && moderation.variables.status === 'suspended'} disabled={moderation.isPending} onPress={() => moderation.mutate({ id: property.id, status: 'suspended' })} style={styles.action} /> : null}

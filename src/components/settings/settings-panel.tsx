@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { AppReviewCard } from '@/components/settings/app-review-card';
 import { Sun, Moon, Monitor } from '@/components/ui/icons';
 import { PremiumButton, type IconComponent } from '@/components/ui/premium';
 import { controlHeight, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
@@ -80,6 +81,7 @@ export function SettingsPanel() {
       ) : null}
       {syncError && <Text selectable accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{syncError}</Text>}
       <Text selectable style={{ fontFamily: fontFamily.regular, color: palette.textSecondary, fontSize: textSize.sm.fontSize, lineHeight: textSize.sm.lineHeight }}>{t('settingsSecurityNote')}</Text>
+      {user && profileId ? <AppReviewCard key={profileId} profileId={profileId} /> : null}
       {user ? <AccountDeletion onScheduled={signOut} /> : null}
     </View>
   );

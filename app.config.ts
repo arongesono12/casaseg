@@ -21,8 +21,19 @@ function requireBuildEnv(name: string, hint: string) {
 }
 
 if (isRemoteBuild) {
-  requireBuildEnv('EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY', 'Sin ella no se puede inicializar Clerk.');
-  requireBuildEnv('EXPO_PUBLIC_SUPABASE_URL', 'Sin ella el cliente apunta a un host inexistente.');
+  const clerkKey = requireBuildEnv('EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY', 'Sin ella no se puede inicializar Clerk.');
+  const supabaseUrl = requireBuildEnv('EXPO_PUBLIC_SUPABASE_URL', 'Sin ella el cliente apunta a un host inexistente.');
+  const profile = process.env.EAS_BUILD_PROFILE;
+  const productionHost = 'oxyvtdmlkkirsjntttod.supabase.co';
+  const usesProductionBackend = new URL(supabaseUrl).hostname === productionHost;
+
+  if (profile === 'production' && !clerkKey.startsWith('pk_live_')) {
+    throw new Error('[casaseg] El perfil production requiere la clave publicable de Clerk Production.');
+  }
+
+  if ((profile === 'preview' || profile === 'development') && (usesProductionBackend || !clerkKey.startsWith('pk_test_'))) {
+    throw new Error('[casaseg] Preview y development requieren Clerk de pruebas y un Supabase separado de producción.');
+  }
   requireBuildEnv('EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'Sin ella no hay sesión posible.');
   requireBuildEnv('EXPO_PUBLIC_GOOGLE_OAUTH_CLIENT_ID', 'Debe ser el client ID de tipo "Web application".');
   requireBuildEnv('EXPO_PUBLIC_GOOGLE_MAPS_API_KEY', 'Sin ella el mapa nativo se renderiza en blanco.');

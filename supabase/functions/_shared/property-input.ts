@@ -19,7 +19,20 @@ function feeAmount(value: unknown, label: string): number {
   return amount;
 }
 
+function propertyCategory(value: unknown): CreatePropertyInput['category'] {
+  const category = text(value, 'Tipo de vivienda', 1, 60);
+  if (!propertyCategories.has(category)) throw new InputError('El tipo de vivienda no es válido.');
+  return category as CreatePropertyInput['category'];
+}
+
+function optionalLicenseNumber(value: unknown) {
+  return text(value, 'Número de licencia', 0, 120).toUpperCase() || null;
+}
+
 export type CreatePropertyInput = {
+  licenseNumber?: string | null;
+  licenseAuthority?: string | null;
+  licenseJurisdiction?: string | null;
   title: string;
   description: string;
   category: 'Apartamentos' | 'Casas' | 'Estudios';
@@ -38,15 +51,10 @@ export type CreatePropertyInput = {
 export type UpdatePropertyInput = Pick<CreatePropertyInput, 'title' | 'description' | 'price'> & {
   propertyId: string;
   fees: Partial<FeeAmounts>;
+  details: { location?: string; coordinates?: CreatePropertyInput['coordinates']; bedrooms?: number; bathrooms?: number; manually_occupied?: boolean; category?: CreatePropertyInput['category']; features?: string[]; tourist_license_number?: string | null; tourist_license_authority?: string | null; regulatory_jurisdiction?: string | null };
 };
 
-export function parseCreatePropertyInput(body: Record<string, unknown>): CreatePropertyInput {
-  const priceType = text(body.price_type, 'Modalidad de precio', 1, 30);
-  if (!priceTypes.has(priceType)) throw new InputError('La modalidad de precio no es válida.');
-  // Los clientes anteriores no envían categoría; mantienen el valor histórico.
-  const category = body.category === undefined ? 'Apartamentos' : text(body.category, 'Tipo de vivienda', 1, 60);
-  if (!propertyCategories.has(category)) throw new InputError('El tipo de vivienda no es válido.');
-  const coordinates = body.coordinates;
+function propertyCoordinates(coordinates: unknown) {
   if (!coordinates || typeof coordinates !== 'object' || Array.isArray(coordinates)) {
     throw new InputError('Selecciona la ubicación de la vivienda en el mapa.');
   }
@@ -59,13 +67,25 @@ export function parseCreatePropertyInput(body: Record<string, unknown>): CreateP
     || typeof lng !== 'number' || !Number.isFinite(lng) || lng < -180 || lng > 180) {
     throw new InputError('Las coordenadas de la vivienda no son válidas.');
   }
+  return { lat, lng };
+}
+
+export function parseCreatePropertyInput(body: Record<string, unknown>): CreatePropertyInput {
+  const priceType = text(body.price_type, 'Modalidad de precio', 1, 30);
+  if (!priceTypes.has(priceType)) throw new InputError('La modalidad de precio no es válida.');
+  // Los clientes anteriores no envían categoría; mantienen el valor histórico.
+  const category = propertyCategory(body.category ?? 'Apartamentos');
+  const coordinates = propertyCoordinates(body.coordinates);
 
   return {
     title: text(body.title, 'Título', 3, 140),
     description: text(body.description, 'Descripción', 10, 5000),
-    category: category as CreatePropertyInput['category'],
+    category,
+    ...(body.tourist_license_number !== undefined && { licenseNumber: optionalLicenseNumber(body.tourist_license_number) }),
+    ...(body.tourist_license_authority !== undefined && { licenseAuthority: text(body.tourist_license_authority, 'Autoridad emisora', 0, 160) || null }),
+    ...(body.regulatory_jurisdiction !== undefined && { licenseJurisdiction: text(body.regulatory_jurisdiction, 'Jurisdicción', 0, 160) || null }),
     location: text(body.location, 'Ubicación', 2, 240),
-    coordinates: { lat, lng },
+    coordinates,
     price: number(body.price, 'Precio', 1, 10_000_000_000),
     fees: {
       serviceFeeAmount: feeAmount(body.service_fee_amount ?? 0, 'Servicio'),
@@ -83,8 +103,27 @@ export function parseCreatePropertyInput(body: Record<string, unknown>): CreateP
   };
 }
 
+function propertyCount(value: unknown, field: string) {
+  if (typeof value !== 'number' || !Number.isInteger(value)) throw new InputError(`${field} debe ser un número entero.`);
+  return number(value, field, 0, 50);
+}
+
 export function parseUpdatePropertyInput(body: Record<string, unknown>): UpdatePropertyInput {
+  const occupied = body.manually_occupied;
+  if (occupied !== undefined && typeof occupied !== 'boolean') throw new InputError('El estado de ocupación no es válido.');
   return {
+    details: {
+      ...(body.category !== undefined && { category: propertyCategory(body.category) }),
+      ...(body.features !== undefined && { features: stringArray(body.features, 'Servicios', 50, 80) }),
+      ...(body.tourist_license_number !== undefined && { tourist_license_number: optionalLicenseNumber(body.tourist_license_number) }),
+      ...(body.tourist_license_authority !== undefined && { tourist_license_authority: text(body.tourist_license_authority, 'Autoridad emisora', 0, 160) || null }),
+      ...(body.regulatory_jurisdiction !== undefined && { regulatory_jurisdiction: text(body.regulatory_jurisdiction, 'Jurisdicción', 0, 160) || null }),
+      ...(body.location !== undefined && { location: text(body.location, 'Ubicación', 2, 240) }),
+      ...(body.coordinates !== undefined && { coordinates: propertyCoordinates(body.coordinates) }),
+      ...(body.bedrooms !== undefined && { bedrooms: propertyCount(body.bedrooms, 'Dormitorios') }),
+      ...(body.bathrooms !== undefined && { bathrooms: propertyCount(body.bathrooms, 'Baños') }),
+      ...(occupied !== undefined && { manually_occupied: occupied }),
+    },
     propertyId: text(body.property_id, 'Identificador de propiedad', 1, 100),
     title: text(body.title, 'Título', 3, 140),
     description: text(body.description, 'Descripción', 10, 5000),

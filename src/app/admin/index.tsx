@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { operationsCopy } from '@/components/admin/operation-list';
 import { RouteScreen } from '@/components/route-screen';
 import { UserAvatar } from '@/components/user-avatar';
 import { AlertCircle, ArrowRight, Building2, Clock, Crown, RefreshCw, ShieldCheck, UsersRound, Wallet } from '@/components/ui/icons';
@@ -32,6 +33,7 @@ export default function AdminDashboard() {
   const { locale } = useI18n();
   const copy = useCopy(dashboardCopy);
   const queuesText = useCopy(reviewQueuesCopy);
+  const operations = useCopy(operationsCopy);
   const overview = useQuery({ queryKey: ['admin', 'overview'], queryFn: fetchAdminOverview });
   // Sin contadores los accesos siguen disponibles; solo se omite el aviso.
   const pendingCounts = useQuery({ queryKey: adminReviewKeys.pendingCounts(), queryFn: fetchAdminPendingCounts });
@@ -54,6 +56,12 @@ export default function AdminDashboard() {
         <AdminAction icon={Crown} title={queuesText.ownerRequestsTitle} description={queuesText.ownerRequestsBody} tone={colors.warning} badge={pendingBadge(pendingCounts.data?.ownerRequests)} onPress={() => router.push('/admin/owner-requests' as Href)} />
         <AdminAction icon={Wallet} title={queuesText.transfersTitle} description={queuesText.transfersBody} tone={colors.success} badge={pendingBadge(pendingCounts.data?.bankProofs)} onPress={() => router.push('/admin/bank-transfers' as Href)} />
         <AdminAction icon={Wallet} title={queuesText.rentalPaymentsTitle} description={queuesText.rentalPaymentsBody} tone={colors.primary} onPress={() => router.push('/admin/rental-payments' as Href)} />
+        <AdminAction icon={Wallet} title={operations.payouts} description={operations.payoutsBody} tone={colors.success} onPress={() => router.push('/admin/payouts' as Href)} />
+        <AdminAction icon={ShieldCheck} title={operations.contracts} description={operations.contractsBody} tone={colors.primary} onPress={() => router.push('/admin/contracts' as Href)} />
+        {role === 'superadmin' ? <>
+          <AdminAction icon={Wallet} title={operations.revenue} description={operations.revenueBody} tone={colors.success} onPress={() => router.push('/admin/revenue' as Href)} />
+          <AdminAction icon={ShieldCheck} title={operations.audit} description={operations.auditBody} tone={colors.brand} onPress={() => router.push('/admin/audit' as Href)} />
+        </> : null}
         <AdminAction icon={UsersRound} title={copy.usersTitle} description={copy.usersBody} tone={colors.brand} onPress={() => router.push('/admin/users')} />
         <AdminAction icon={Building2} title={copy.propertiesTitle} description={copy.propertiesBody} tone={colors.primary} onPress={() => router.push('/admin/properties')} />
         {role === 'superadmin' ? <AdminAction icon={ShieldCheck} title={copy.ownershipTitle} description={copy.ownershipBody} tone={colors.success} onPress={() => router.push('/admin/ownership' as Href)} /> : null}

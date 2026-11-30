@@ -25,6 +25,8 @@ export type AdminProperty = {
   location: string;
   status: string;
   legalStatus: AdminPropertyReviewStatus;
+  hasLicenseNumber?: boolean;
+  touristLicenseStatus?: string;
   imageUrl?: string;
   createdAt?: string;
 };
@@ -108,7 +110,7 @@ export async function fetchAdminUsers() {
   } satisfies AdminUser));
 }
 
-export async function fetchAdminProperties() {
+export async function fetchAdminProperties(): Promise<AdminProperty[]> {
   if (!isSupabaseConfigured) {
     return fallbackProperties.map((property, index) => ({
       id: property.id,
@@ -122,7 +124,7 @@ export async function fetchAdminProperties() {
   }
   const { data, error } = await supabase
     .from('properties')
-    .select('id,title,owner_id,location,status,tourist_license_status,image_urls,created_at')
+    .select('id,title,owner_id,location,status,tourist_license_status,tourist_license_number,image_urls,created_at')
     .order('created_at', { ascending: false })
     .limit(100);
   if (error) throw error;
@@ -133,6 +135,8 @@ export async function fetchAdminProperties() {
     location: String(row.location ?? ''),
     status: String(row.status ?? 'draft'),
     legalStatus: derivePropertyReviewStatus(row.status, row.tourist_license_status),
+    hasLicenseNumber: Boolean(row.tourist_license_number),
+    touristLicenseStatus: row.tourist_license_status ?? undefined,
     imageUrl: Array.isArray(row.image_urls) && row.image_urls[0] ? String(row.image_urls[0]) : undefined,
     createdAt: row.created_at ? String(row.created_at) : undefined,
   } satisfies AdminProperty));
