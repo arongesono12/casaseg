@@ -46,6 +46,7 @@ import {
   type PaymentProvider,
 } from '@/features/payments/payments.api';
 import { PAYMENT_TICKET_LOCALES, paymentTicketLabels } from '@/features/payments/payment-ticket';
+import type { PdfAction } from '@/lib/pdf-export';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatXaf } from '@/utils/formatters';
@@ -59,9 +60,9 @@ const paymentsCopy = defineCopy({
 type PaymentsCopy = (typeof paymentsCopy)['es'];
 // Mismos textos que rentalPayments.downloadTicket/downloadingTicket/ticketError de la web.
 const ticketCopy = defineCopy({
-  es: { download: 'Descargar ticket', downloading: 'Generando ticket…', error: 'No se pudo generar el ticket de pago.' },
-  fr: { download: 'Télécharger le reçu', downloading: 'Génération du reçu…', error: 'Impossible de générer le reçu de paiement.' },
-  en: { download: 'Download receipt', downloading: 'Generating receipt…', error: 'The payment receipt could not be generated.' },
+  es: { view: 'Ver PDF', download: 'Descargar ticket', downloading: 'Generando ticket…', error: 'No se pudo generar el ticket de pago.' },
+  fr: { view: 'Voir le PDF', download: 'Télécharger le reçu', downloading: 'Génération du reçu…', error: 'Impossible de générer le reçu de paiement.' },
+  en: { view: 'View PDF', download: 'Download receipt', downloading: 'Generating receipt…', error: 'The payment receipt could not be generated.' },
 });
 const taxCopy = defineCopy({ es: { export: 'Exportar informe fiscal CSV', error: 'No se pudo generar el informe fiscal.' }, fr: { export: 'Exporter le rapport fiscal CSV', error: 'Impossible de générer le rapport fiscal.' }, en: { export: 'Export tax report CSV', error: 'Could not generate the tax report.' } });
 
@@ -201,11 +202,12 @@ export function PaymentsPanel() {
   // El contrato aporta las partes y la vivienda; sin él el ticket sigue saliendo con lo que tiene la orden.
   const downloadTicket = useMutation({
     retry: false,
-    mutationFn: (order: PaymentOrder) => openPaymentTicket(
+    mutationFn: ({ order, action }: { order: PaymentOrder; action: PdfAction }) => openPaymentTicket(
       order,
       contracts.data?.find((contract) => contract.id === order.contractId) ?? null,
       paymentTicketLabels[locale],
       { methodLabel: paymentProviderLabels[order.provider as PaymentProvider] ?? order.provider, locale: PAYMENT_TICKET_LOCALES[locale] },
+      action,
     ),
   });
 
@@ -387,7 +389,8 @@ export function PaymentsPanel() {
               ) : null}
               {canDownloadPaymentTicket(order) ? (
                 <View style={styles.orderActions}>
-                  <PremiumButton variant="secondary" label={downloadTicket.isPending && downloadTicket.variables?.id === order.id ? ticket.downloading : ticket.download} icon={Download} loading={downloadTicket.isPending && downloadTicket.variables?.id === order.id} disabled={downloadTicket.isPending} onPress={() => downloadTicket.mutate(order)} style={styles.orderAction} />
+                  <PremiumButton variant="secondary" label={ticket.view} icon={ExternalLink} loading={downloadTicket.isPending && downloadTicket.variables?.order.id === order.id && downloadTicket.variables.action === 'view'} disabled={downloadTicket.isPending} onPress={() => downloadTicket.mutate({ order, action: 'view' })} style={styles.orderAction} />
+                  <PremiumButton variant="secondary" label={downloadTicket.isPending && downloadTicket.variables?.order.id === order.id && downloadTicket.variables.action === 'download' ? ticket.downloading : ticket.download} icon={Download} loading={downloadTicket.isPending && downloadTicket.variables?.order.id === order.id && downloadTicket.variables.action === 'download'} disabled={downloadTicket.isPending} onPress={() => downloadTicket.mutate({ order, action: 'download' })} style={styles.orderAction} />
                 </View>
               ) : null}
               {canTenantHidePayment(order, profileId) ? (

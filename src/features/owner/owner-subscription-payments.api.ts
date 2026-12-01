@@ -7,7 +7,7 @@ import {
   type SubscriptionTicketLabels,
 } from '@/features/owner/owner-upgrade-ticket';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import { loadPrint } from '@/lib/optional-native-modules';
+import { exportPdf, pdfFileName, type PdfAction } from '@/lib/pdf-export';
 
 // Pagos confirmados de la suscripción de propietario (alta y cambios de plan),
 // los mismos que lista «Pagos de tu suscripción» en la web.
@@ -58,12 +58,14 @@ export async function openSubscriptionTicket(
   payment: SubscriptionPayment,
   labels: SubscriptionTicketLabels,
   locale: string,
+  action: PdfAction = 'view',
 ): Promise<void> {
   if (!canDownloadSubscriptionTicket(payment)) throw new Error('El ticket solo está disponible para pagos completados.');
   const amount = resolveSubscriptionAmount(payment, null) ?? resolveSubscriptionAmount(payment, await fetchPlanPrice(payment));
   if (!amount) throw new Error('No se pudo determinar el importe pagado.');
-  const Print = await loadPrint();
-  await Print.printAsync({
-    html: buildSubscriptionTicketHtml(payment, amount, labels, { methodLabel: subscriptionProviderLabel(payment.paymentMethod), locale }),
-  });
+  await exportPdf(
+    buildSubscriptionTicketHtml(payment, amount, labels, { methodLabel: subscriptionProviderLabel(payment.paymentMethod), locale }),
+    action,
+    pdfFileName('ticket-suscripcion', payment.id.slice(0, 8)),
+  );
 }

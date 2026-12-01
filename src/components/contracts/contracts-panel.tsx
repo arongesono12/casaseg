@@ -4,7 +4,7 @@ import { router, type Href } from 'expo-router';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { StayReviewForm } from '@/components/contracts/stay-review-form';
-import { CheckCircle2, ExternalLink, FileText, Inbox, Lock } from '@/components/ui/icons';
+import { CheckCircle2, Download, ExternalLink, FileText, Inbox, Lock } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
@@ -13,6 +13,7 @@ import { fetchReviewedContractIds, getReviewEligibility } from '@/features/compl
 import { ContractCancellation } from '@/components/contracts/contract-cancellation';
 import { ContractMoveInDate } from '@/components/contracts/contract-move-in-date';
 import { contractKeys, fetchContracts, fetchPendingCancellationRequests, openContractDocument, signContract, type LeaseContract } from '@/features/contracts/contracts.api';
+import type { PdfAction } from '@/lib/pdf-export';
 import { canSetMoveInDate, needsSignatureFrom } from '@/features/contracts/lease-contract.model';
 import { fetchPaymentOrders, paymentKeys } from '@/features/payments/payments.api';
 import { useAuth } from '@/providers/auth-context';
@@ -74,18 +75,18 @@ export function ContractsPanel() {
   });
   const cancellationByContract = new Map((cancellations.data ?? []).map((request) => [request.contractId, request]));
   const sign = useMutation({ mutationFn: (contract: LeaseContract) => signContract(contract.id, profile.data?.name ?? user?.name), onSuccess: () => client.invalidateQueries({ queryKey: contractKeys.all }) });
-  const [openingContractId, setOpeningContractId] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState<{ id: string; action: PdfAction } | null>(null);
   const [pdfError, setPdfError] = useState<Error | null>(null);
   const confirm = (contract: LeaseContract) => Alert.alert(t('confirm'), `${t('version', { count: String(contract.templateVersion) })} · ${copy.signConfirm}`, [{ text: t('cancel'), style: 'cancel' }, { text: t('confirm'), onPress: () => sign.mutate(contract) }]);
-  const handleOpenPdf = async (contract: LeaseContract) => {
+  const handlePdf = async (contract: LeaseContract, action: PdfAction) => {
     try {
       setPdfError(null);
-      setOpeningContractId(contract.id);
-      await openContractDocument(contract, profileId);
+      setPdfBusy({ id: contract.id, action });
+      await openContractDocument(contract, profileId, action);
     } catch (error) {
       setPdfError(error instanceof Error ? error : new Error(t('connectionError')));
     } finally {
-      setOpeningContractId(null);
+      setPdfBusy(null);
     }
   };
 
@@ -109,7 +110,8 @@ export function ContractsPanel() {
               {contract.signedAt ? <Text selectable style={[styles.signedAt, { color: palette.textSecondary }]}>{interpolate(copy.signedOn, { date: formatDate(contract.signedAt, locale) })}</Text> : null}
               {contract.status !== 'cancelled' ? <ContractMoveInDate key={`${contract.id}:${contract.contentHash}`} contract={contract} profileId={profileId} /> : null}
               <View style={styles.actions}>
-                <PremiumButton variant="secondary" label={t('openPdf')} icon={ExternalLink} loading={openingContractId === contract.id} onPress={() => void handleOpenPdf(contract)} style={styles.action} />
+                <PremiumButton variant="secondary" label={t('openPdf')} icon={ExternalLink} loading={pdfBusy?.id === contract.id && pdfBusy.action === 'view'} disabled={Boolean(pdfBusy)} onPress={() => void handlePdf(contract, 'view')} style={styles.action} />
+                <PremiumButton variant="secondary" label={t('downloadPdf')} icon={Download} loading={pdfBusy?.id === contract.id && pdfBusy.action === 'download'} disabled={Boolean(pdfBusy)} onPress={() => void handlePdf(contract, 'download')} style={styles.action} />
                 {/* El propietario firma después de fijar la entrada: el primer pago se retiene hasta 48 h después. */}
                 {needsSignatureFrom(contract, profileId) && !(canSetMoveInDate(contract, profileId) && !contract.snapshot?.agreement.moveInDate) ?<PremiumButton label={t('signMfa')} icon={Lock} loading={sign.isPending && sign.variables?.id === contract.id} onPress={() => confirm(contract)} style={styles.action} /> : null}
                 {role === 'owner' && profileId === contract.ownerId && contract.status === 'signed' ? <PremiumButton variant="secondary" label={travelerLabel} onPress={() => router.push({ pathname: '/owner/traveler-report/[contractId]', params: { contractId: contract.id } } as unknown as Href)} style={styles.action} /> : null}

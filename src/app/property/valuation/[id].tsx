@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { FormField } from '@/components/form-field';
-import { ArrowLeft, Download, TrendingUp } from '@/components/ui/icons';
+import { ArrowLeft, Download, ExternalLink, TrendingUp } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
 import { colors, fontFamily, radius, spacing, textSize, typography, type AppPalette } from '@/constants/theme';
 import { fetchValuationComparables } from '@/features/properties/api/valuation.api';
@@ -33,6 +33,7 @@ import {
 } from '@/features/properties/valuation-copy';
 import { toValuationInput, valuationFormFromProperty, type ValuationFormState } from '@/features/properties/valuation-form';
 import { openValuationReport } from '@/features/properties/valuation-report';
+import type { PdfAction } from '@/lib/pdf-export';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, pressRipple } from '@/lib/press-feedback';
 import { useCopy, useI18n } from '@/providers/i18n-context';
@@ -109,8 +110,8 @@ function ValuationContent({ property, copy, palette }: { property: Property; cop
     onError: () => haptics.error(),
   });
   const report = useMutation({
-    mutationFn: ({ input, result }: { input: ValuationInput; result: ValuationResult }) =>
-      openValuationReport(input, result, copy, { locale: numberLocale, propertyTitle: property.title, listedPrice: property.price, priceSuffix }),
+    mutationFn: ({ input, result, action }: { input: ValuationInput; result: ValuationResult; action: PdfAction }) =>
+      openValuationReport(input, result, copy, { locale: numberLocale, propertyTitle: property.title, listedPrice: property.price, priceSuffix }, action),
   });
 
   const update = (patch: Partial<ValuationFormState>) => {
@@ -140,9 +141,9 @@ function ValuationContent({ property, copy, palette }: { property: Property; cop
         palette={palette}
         money={money}
         priceSuffix={priceSuffix}
-        downloading={report.isPending}
+        downloading={report.isPending ? report.variables.action : null}
         downloadFailed={report.isError}
-        onDownload={() => report.mutate({ input, result })}
+        onDownload={(action) => report.mutate({ input, result, action })}
         onEdit={() => {
           report.reset();
           setOutcome(null);
@@ -225,9 +226,9 @@ type ResultProps = {
   palette: AppPalette;
   money: (value: number) => string;
   priceSuffix?: string;
-  downloading: boolean;
+  downloading: PdfAction | null;
   downloadFailed: boolean;
-  onDownload: () => void;
+  onDownload: (action: PdfAction) => void;
   onEdit: () => void;
 };
 
@@ -313,6 +314,7 @@ function ResultView({ result, property, copy, palette, money, priceSuffix, downl
           <Text style={[typography.bodySmall, { color: palette.text }]}>{formatAdjustments(result.adjustments, copy)}</Text>
         </Section>
 
+        <PremiumButton variant="secondary" label={copy.view} icon={ExternalLink} loading={downloading === 'view'} disabled={Boolean(downloading)} onPress={() => onDownload('view')} />
         {downloadFailed ? <Text accessibilityRole="alert" style={[typography.bodySmall, { color: palette.errorText }]}>{copy.downloadError}</Text> : null}
         <Text style={[typography.caption, { color: palette.muted }]}>{copy.disclaimer}</Text>
       </ScrollView>
@@ -320,7 +322,7 @@ function ResultView({ result, property, copy, palette, money, priceSuffix, downl
         <Pressable accessibilityRole="button" android_ripple={pressRipple} onPress={onEdit} style={styles.edit}>
           <Text style={[styles.editText, { color: palette.text }]}>{copy.recalculate}</Text>
         </Pressable>
-        <PremiumButton label={downloading ? copy.downloading : copy.download} icon={Download} loading={downloading} onPress={onDownload} style={styles.flex} />
+        <PremiumButton label={downloading === 'download' ? copy.downloading : copy.download} icon={Download} loading={downloading === 'download'} disabled={Boolean(downloading)} onPress={() => onDownload('download')} style={styles.flex} />
       </View>
     </>
   );

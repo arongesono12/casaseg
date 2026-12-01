@@ -1,5 +1,5 @@
 import { brand, colors } from '@/constants/brand';
-import { loadPrint } from '@/lib/optional-native-modules';
+import { exportPdf, pdfFileName, type PdfAction } from '@/lib/pdf-export';
 import type { ValuationInput, ValuationResult } from '@/features/properties/valuation';
 import { compareListedPrice } from '@/features/properties/valuation';
 import {
@@ -206,7 +206,7 @@ export async function openValuationReport(
   result: ValuationResult,
   copy: ValuationCopy,
   options: ValuationReportOptions,
+  action: PdfAction = 'view',
 ): Promise<void> {
-  const Print = await loadPrint();
-  await Print.printAsync({ html: buildValuationReportHtml(input, result, copy, options) });
+  await exportPdf(buildValuationReportHtml(input, result, copy, options), action, pdfFileName('informe-valoracion', options.propertyTitle));
 }

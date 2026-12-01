@@ -31,4 +31,9 @@ export async function loadDocumentPicker(): Promise<typeof import('expo-document
   if (!isNativeModuleAvailable('ExpoDocumentPicker')) throw new NativeModuleUnavailableError();
   return require('expo-document-picker') as typeof import('expo-document-picker');
 }
+
+export async function loadSharing(): Promise<typeof import('expo-sharing')> {
+  if (!isNativeModuleAvailable('ExpoSharing')) throw new NativeModuleUnavailableError();
+  return require('expo-sharing') as typeof import('expo-sharing');
+}
 /* eslint-enable @typescript-eslint/no-require-imports */

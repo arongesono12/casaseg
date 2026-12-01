@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { CheckCircle2, Download, FileText } from '@/components/ui/icons';
+import { CheckCircle2, Download, ExternalLink, FileText } from '@/components/ui/icons';
+import type { PdfAction } from '@/lib/pdf-export';
 import { IconTile, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize } from '@/constants/theme';
 import {
@@ -22,9 +23,9 @@ import { useAppTheme } from '@/providers/theme-context';
 
 // Mismos textos que ownerUpgradeTicket.history*/download* de la web.
 const paymentsCopy = defineCopy({
-  es: { title: 'Pagos de tu suscripción', description: 'Descarga el ticket en PDF de cada pago confirmado de tu plan.', empty: 'Todavía no tienes pagos de suscripción confirmados.', error: 'No pudimos cargar tus pagos de suscripción.', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', download: 'Descargar ticket', downloading: 'Generando ticket…', downloadError: 'No se pudo generar el ticket.' },
-  fr: { title: 'Paiements de votre abonnement', description: 'Téléchargez le reçu PDF de chaque paiement confirmé de votre formule.', empty: 'Aucun paiement d’abonnement confirmé pour le moment.', error: 'Impossible de charger vos paiements d’abonnement.', errorBody: 'Vérifiez la connexion et réessayez.', download: 'Télécharger le reçu', downloading: 'Génération du reçu…', downloadError: 'Impossible de générer le reçu.' },
-  en: { title: 'Subscription payments', description: 'Download the PDF receipt for each confirmed payment of your plan.', empty: 'You have no confirmed subscription payments yet.', error: 'We could not load your subscription payments.', errorBody: 'Check your connection and try again.', download: 'Download receipt', downloading: 'Generating receipt…', downloadError: 'The receipt could not be generated.' },
+  es: { title: 'Pagos de tu suscripción', description: 'Descarga el ticket en PDF de cada pago confirmado de tu plan.', empty: 'Todavía no tienes pagos de suscripción confirmados.', error: 'No pudimos cargar tus pagos de suscripción.', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', view: 'Ver PDF', download: 'Descargar ticket', downloading: 'Generando ticket…', downloadError: 'No se pudo generar el ticket.' },
+  fr: { title: 'Paiements de votre abonnement', description: 'Téléchargez le reçu PDF de chaque paiement confirmé de votre formule.', empty: 'Aucun paiement d’abonnement confirmé pour le moment.', error: 'Impossible de charger vos paiements d’abonnement.', errorBody: 'Vérifiez la connexion et réessayez.', view: 'Voir le PDF', download: 'Télécharger le reçu', downloading: 'Génération du reçu…', downloadError: 'Impossible de générer le reçu.' },
+  en: { title: 'Subscription payments', description: 'Download the PDF receipt for each confirmed payment of your plan.', empty: 'You have no confirmed subscription payments yet.', error: 'We could not load your subscription payments.', errorBody: 'Check your connection and try again.', view: 'View PDF', download: 'Download receipt', downloading: 'Generating receipt…', downloadError: 'The receipt could not be generated.' },
 });
 
 type SubscriptionPaymentsCardProps = { profileId: string };
@@ -42,7 +43,7 @@ export function SubscriptionPaymentsCard({ profileId }: SubscriptionPaymentsCard
   });
   const download = useMutation({
     retry: false,
-    mutationFn: (payment: SubscriptionPayment) => openSubscriptionTicket(payment, labels, formatLocale),
+    mutationFn: ({ payment, action }: { payment: SubscriptionPayment; action: PdfAction }) => openSubscriptionTicket(payment, labels, formatLocale, action),
   });
 
   const formatAmount = (payment: SubscriptionPayment) => {
@@ -62,7 +63,7 @@ export function SubscriptionPaymentsCard({ profileId }: SubscriptionPaymentsCard
       {payments.isError ? <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void payments.refetch()} /> : null}
       {payments.data && payments.data.length === 0 ? <Text style={[styles.description, { color: palette.textSecondary }]}>{copy.empty}</Text> : null}
       {payments.data?.map((payment) => {
-        const busy = download.isPending && download.variables?.id === payment.id;
+        const busy = (action: PdfAction) => download.isPending && download.variables?.payment.id === payment.id && download.variables.action === action;
         const kind = payment.metadata.requestType === 'plan_change' ? labels.planChange : labels.upgrade;
         const billing = payment.isYearly ? labels.billing.yearly : labels.billing.monthly;
         const amount = formatAmount(payment);
@@ -77,7 +78,10 @@ export function SubscriptionPaymentsCard({ profileId }: SubscriptionPaymentsCard
               </View>
               {amount ? <Text selectable style={[styles.amount, { color: palette.text }]}>{amount}</Text> : null}
             </View>
-            <PremiumButton variant="secondary" label={busy ? copy.downloading : copy.download} icon={Download} loading={busy} disabled={download.isPending} onPress={() => download.mutate(payment)} />
+            <View style={styles.actions}>
+              <PremiumButton variant="secondary" label={copy.view} icon={ExternalLink} loading={busy('view')} disabled={download.isPending} onPress={() => download.mutate({ payment, action: 'view' })} style={styles.action} />
+              <PremiumButton variant="secondary" label={busy('download') ? copy.downloading : copy.download} icon={Download} loading={busy('download')} disabled={download.isPending} onPress={() => download.mutate({ payment, action: 'download' })} style={styles.action} />
+            </View>
           </View>
         );
       })}
@@ -90,6 +94,8 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   description: { fontFamily: fontFamily.regular, ...textSize.sm },
   payment: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 16, gap: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  action: { flexGrow: 1, flexBasis: 150, maxWidth: '100%', minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 3 },
   plan: { ...textSize.md, fontFamily: fontFamily.bold },

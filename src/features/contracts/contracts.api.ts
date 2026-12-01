@@ -14,7 +14,7 @@ import {
   type LeaseContractRow,
   type LeaseContractTerms,
 } from '@/features/contracts/lease-contract.model';
-import { loadPrint } from '@/lib/optional-native-modules';
+import { exportPdf, pdfFileName, type PdfAction } from '@/lib/pdf-export';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 export type { LeaseContract, LeaseContractCancellationRequest, LeaseContractStatus } from '@/features/contracts/lease-contract.model';
@@ -75,9 +75,8 @@ export async function setContractMoveInDate(contractId: string, moveInDate: stri
  * y deja constancia en contract_audit_events. El registro de auditoría no debe
  * impedir ver el contrato: si falla, se informa al llamante después de abrirlo.
  */
-export async function openContractDocument(contract: LeaseContract, actorId: string | undefined): Promise<void> {
-  const Print = await loadPrint();
-  await Print.printAsync({ html: buildLeaseContractHtml(contract) });
+export async function openContractDocument(contract: LeaseContract, actorId: string | undefined, action: PdfAction = 'view'): Promise<void> {
+  await exportPdf(buildLeaseContractHtml(contract), action, pdfFileName('contrato', contract.contractNumber || contract.id.slice(0, 8)), contract.propertyTitle);
   if (!isSupabaseConfigured || !actorId) return;
   const { error } = await supabase.from('contract_audit_events').insert({
     contract_id: contract.id,
