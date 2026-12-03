@@ -1,3 +1,4 @@
+import { canUseStripeCheckout } from '@/features/payments/stripe-checkout-access';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
@@ -35,7 +36,7 @@ export {
  */
 export type PaymentProvider = 'fondoseg' | 'stripe' | 'muni_dinero' | 'bank_transfer' | 'ecobank' | 'visa';
 export const paymentProviders: readonly PaymentProvider[] = ['fondoseg', 'stripe', 'muni_dinero', 'ecobank'];
-export const stripeRentalPaymentsEnabled = process.env.EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED === 'true';
+export const stripeRentalPaymentsEnabled = canUseStripeCheckout(process.env.EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED);
 
 export const paymentProviderLabels: Record<PaymentProvider, string> = {
   fondoseg: 'FondosEG',

@@ -106,9 +106,9 @@ describe('métodos ofrecidos', () => {
       .toEqual(['fondoseg', 'stripe', 'muni_dinero', 'ecobank']);
   });
 
-  test('Stripe solo se activa con true, igual que VITE_STRIPE_PAYMENTS_ENABLED', () => {
+  test('Stripe en el panel de propietario usa la misma comprobación de acceso', () => {
     const source = readFileSync(join(SOURCE_ROOT, 'features/owner/owner-plan-change.api.ts'), 'utf8');
-    expect(source).toContain("process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED === 'true'");
+    expect(source).toContain("canUseStripeCheckout(process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED)");
     const screen = readFileSync(join(SOURCE_ROOT, 'app/owner/subscription.tsx'), 'utf8');
     expect(screen).not.toContain("EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED !== 'false'");
   });

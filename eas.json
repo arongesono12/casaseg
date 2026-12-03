@@ -11,7 +11,8 @@
       "environment": "development",
       "env": {
         "EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED": "true",
-        "EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED": "true"
+        "EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED": "true",
+        "EXPO_PUBLIC_ALLOW_STRIPE_TEST_CHECKOUT": "true"
       }
     },
     "preview": {
@@ -20,7 +21,8 @@
       "environment": "preview",
       "env": {
         "EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED": "true",
-        "EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED": "true"
+        "EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED": "true",
+        "EXPO_PUBLIC_ALLOW_STRIPE_TEST_CHECKOUT": "true"
       }
     },
     "production": {
@@ -29,7 +31,8 @@
       "environment": "production",
       "env": {
         "EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED": "true",
-        "EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED": "true"
+        "EXPO_PUBLIC_STRIPE_RENTAL_PAYMENTS_ENABLED": "true",
+        "EXPO_PUBLIC_ALLOW_STRIPE_TEST_CHECKOUT": "false"
       }
     }
   },

@@ -1,3 +1,4 @@
+import { canUseStripeCheckout } from '@/features/payments/stripe-checkout-access';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 
@@ -16,7 +17,7 @@ export type OwnerPlanChangeRequest = {
 
 // Solo deciden qué opciones se muestran: las Edge Functions validan cada pago.
 // Igual que en la web, cada proveedor se activa únicamente con `true`.
-export const stripePaymentsEnabled = process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED === 'true';
+export const stripePaymentsEnabled = canUseStripeCheckout(process.env.EXPO_PUBLIC_STRIPE_PAYMENTS_ENABLED);
 export const paypalPaymentsEnabled = process.env.EXPO_PUBLIC_PAYPAL_PAYMENTS_ENABLED === 'true';
 
 type Row = Record<string, unknown>;
