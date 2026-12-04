@@ -92,6 +92,8 @@ function RootNavigator() {
         <Stack.Screen name="legal/terms" />
         <Stack.Screen name="legal/privacy" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="reviews/index" />
+        <Stack.Screen name="reviews/write" />
         <Stack.Screen name="legal/help" />
         <Stack.Screen name="legal/refund-policy" />
         <Stack.Screen name="auth/callback" />

@@ -1,15 +1,16 @@
 import { Host, Switch } from '@expo/ui';
+import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { AppReviewCard } from '@/components/settings/app-review-card';
-import { Sun, Moon, Monitor } from '@/components/ui/icons';
+import { Sun, Moon, Monitor, Star } from '@/components/ui/icons';
 import { PremiumButton, type IconComponent } from '@/components/ui/premium';
 import { controlHeight, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
 import { ACCOUNT_DELETION_CONFIRMATION, isDeletionConfirmed, requestAccountDeletion } from '@/features/account/account-deletion.api';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchUserSettings, saveUserSettings, type UserSettings } from '@/features/auth/user-settings';
+import { reviewsCopy } from '@/features/reviews/app-reviews-copy';
 import { registerPushDevice, revokePushDevices } from '@/features/notifications/push-notifications';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n, type Locale } from '@/providers/i18n-context';
@@ -33,6 +34,7 @@ export function SettingsPanel() {
   const { mode, setMode, palette } = useAppTheme();
   const { locale, setLocale, t } = useI18n();
   const { user, signOut } = useAuth();
+  const reviewLabels = useCopy(reviewsCopy);
   // user_settings.user_id es el uuid de public.users; user.id es el id de Clerk.
   const profileId = useProfileId();
   const [syncError, setSyncError] = useState<string>();
@@ -81,7 +83,7 @@ export function SettingsPanel() {
       ) : null}
       {syncError && <Text selectable accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{syncError}</Text>}
       <Text selectable style={{ fontFamily: fontFamily.regular, color: palette.textSecondary, fontSize: textSize.sm.fontSize, lineHeight: textSize.sm.lineHeight }}>{t('settingsSecurityNote')}</Text>
-      {user && profileId ? <AppReviewCard key={profileId} profileId={profileId} /> : null}
+      <PremiumButton label={reviewLabels.title} icon={Star} variant="secondary" onPress={() => router.push('/reviews')} />
       {user ? <AccountDeletion onScheduled={signOut} /> : null}
     </View>
   );

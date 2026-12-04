@@ -26,6 +26,9 @@
       }
     },
     "production": {
+      "distribution": "store",
+      "android": { "buildType": "app-bundle" },
+      "ios": { "simulator": false },
       "autoIncrement": true,
       "channel": "production",
       "environment": "production",

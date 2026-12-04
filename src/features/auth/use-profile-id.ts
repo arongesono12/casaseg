@@ -29,9 +29,9 @@ async function fetchCurrentProfileId(): Promise<string | null> {
  * registro, el token se emite antes de que el webhook cree el perfil y escriba
  * `external_id` en Clerk.
  */
-export function useProfileId(): string | undefined {
+export function useProfileIdQuery() {
   const { user } = useAuth();
-  const query = useQuery({
+  return useQuery({
     queryKey: ['profile', 'current', user?.id ?? 'guest'],
     enabled: Boolean(user) && isSupabaseConfigured,
     staleTime: Infinity,
@@ -46,6 +46,8 @@ export function useProfileId(): string | undefined {
       throw new ProfileNotReadyError('El perfil de CasasEG todavía no está listo.');
     },
   });
+}
 
-  return query.data ?? undefined;
+export function useProfileId(): string | undefined {
+  return useProfileIdQuery().data ?? undefined;
 }
