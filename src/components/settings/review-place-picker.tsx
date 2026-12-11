@@ -23,7 +23,7 @@ async function loadCities(signal: AbortSignal): Promise<Cities> {
 
 // Rango de marcas diacríticas combinadas: no depende de \p{...}, que no todos
 // los motores JS móviles soportan.
-const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 export function ReviewPlacePicker({ value, onSelect, onClose }: { value: ReviewPlace | null; onSelect: (place: ReviewPlace) => void; onClose: () => void }) {
   const copy = useCopy(reviewsCopy);
