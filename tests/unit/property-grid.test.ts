@@ -3,8 +3,8 @@ import { PROPERTY_GRID, propertyGridLayout } from '../../src/lib/property-grid';
 
 describe('shared property grid', () => {
   test('phone cards keep the same two-column geometry in Explore and Saved', () => {
-    expect(propertyGridLayout(320, 1)).toEqual({ columns: 2, itemWidth: 138 });
-    expect(propertyGridLayout(390, 1)).toEqual({ columns: 2, itemWidth: 173 });
+    expect(propertyGridLayout(320, 1)).toEqual({ columns: 1, itemWidth: 288 });
+    expect(propertyGridLayout(390, 1)).toEqual({ columns: 1, itemWidth: 358 });
   });
   test('tablet layouts stay inside the container at different font scales', () => {
     for (const width of [600, 768, 1024, 1440]) {

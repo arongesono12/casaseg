@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "casaseg-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=.env",
+        "-e",
+        "require('node:child_process').spawn('npx', ['expo', 'start', '--web', '--port', '8081'], { stdio: 'inherit', env: { ...process.env, EXPO_NO_DOTENV: '1' } }).on('exit', (code) => process.exit(code ?? 0))"
+      ],
+      "port": 8081
+    }
+  ]
+}

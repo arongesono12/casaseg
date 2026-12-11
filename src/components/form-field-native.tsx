@@ -65,7 +65,7 @@ export function FormField({ error, inputRef, label, rightAccessory, ...inputProp
           onFocus={() => emitFocus(true)}
           onChangeText={inputProps.onChangeText}
           onSubmitEditing={(submittedValue) => inputProps.onSubmitEditing?.({ nativeEvent: { text: submittedValue } } as never)}
-          style={{ width: '100%', height: inputProps.multiline ? 88 : controlHeight.md, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderRadius: radius.md, borderColor: error ? colors.error : focused ? colors.brand : palette.border, backgroundColor: palette.surface }}
+          style={{ width: '100%', height: inputProps.multiline ? 88 : controlHeight.md, paddingHorizontal: inputProps.multiline ? 16 : 18, paddingVertical: 10, borderWidth: 1, borderRadius: inputProps.multiline ? radius.textArea : radius.input, borderColor: error ? colors.error : focused ? palette.brandIcon : palette.border, backgroundColor: palette.surface }}
           textStyle={{ fontFamily: fontFamily.regular, color: palette.text, fontSize: textSize.input.fontSize }}
         />
       </Host>

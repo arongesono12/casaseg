@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Star } from '@/components/ui/icons';
 import { CircleButton, LargeTitle, PremiumButton, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
-import { fontFamily, radius, typography } from '@/constants/theme';
+import { colors, fontFamily, radius, typography } from '@/constants/theme';
 import { regionName } from '@/features/auth/country-calling-codes';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchPublicReviews, publicReviewsKey, useHasPublishedReview, type PublicReview } from '@/features/reviews/app-reviews.api';
@@ -77,7 +77,7 @@ function ReviewRow({ review }: { review: PublicReview }) {
         </View>
       </View>
       <View style={styles.stars} accessible accessibilityRole="image" accessibilityLabel={interpolate(copy.stars, { rating: review.rating })}>
-        {[1, 2, 3, 4, 5].map((n) => <Star key={n} color={n <= review.rating ? palette.brandIcon : palette.border} size={18} />)}
+        {[1, 2, 3, 4, 5].map((n) => <Star key={n} color={n <= review.rating ? colors.warning : palette.border} fill={n <= review.rating ? colors.warning : 'transparent'} size={18} />)}
       </View>
       {!!review.comment && <Text selectable style={[typography.body, { color: palette.text }]}>{review.comment}</Text>}
     </View>

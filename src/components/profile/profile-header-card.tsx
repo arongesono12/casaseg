@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   editText: { flexShrink: 1, ...textSize.xs, fontFamily: fontFamily.semibold },
   nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   identity: { marginTop: 10, gap: 3 },
-  name: { maxWidth: '100%', flexShrink: 1, ...textSize.xxl, fontFamily: fontFamily.extrabold, letterSpacing: -0.4 },
+  name: { maxWidth: '100%', flexShrink: 1, ...textSize.display, fontFamily: fontFamily.semibold, letterSpacing: -0.4 },
   emailLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 7 },
   email: { minWidth: 0, flexShrink: 1, ...textSize.sm, fontFamily: fontFamily.medium },
   about: { marginTop: 5, ...textSize.sm, fontFamily: fontFamily.regular },

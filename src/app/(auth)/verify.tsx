@@ -79,8 +79,8 @@ export default function VerifyScreen() {
 
   return (
     <RouteScreen title={t('verifyTitle')} description={t('verifySubtitle')} maxWidth={620}>
-      <View style={[styles.notice, { backgroundColor: `${colors.brand}0D`, borderColor: `${colors.brand}24` }]}>
-        <View style={[styles.noticeIcon, { backgroundColor: `${colors.brand}14` }]}>
+      <View style={[styles.notice, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <View style={[styles.noticeIcon, { backgroundColor: palette.subtle }]}>
           <Mail color={palette.brandIcon} size={24} />
         </View>
         <View style={styles.noticeCopy}>

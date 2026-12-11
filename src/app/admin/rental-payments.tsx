@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AdminPaymentTicketSearch } from '@/components/admin-payment-ticket-search';
 import { RouteScreen } from '@/components/route-screen';
@@ -13,6 +13,7 @@ import type { PaymentOrderStatus } from '@/features/payments/payment-order-state
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate, formatXaf } from '@/utils/formatters';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 type StatusFilter = PaymentOrderStatus | 'all';
 const statuses: StatusFilter[] = ['all', 'pending', 'awaiting_review', 'processing', 'completed', 'failed', 'cancelled', 'expired'];
@@ -65,7 +66,7 @@ export default function AdminRentalPaymentsScreen() {
 
       <View style={[styles.searchField, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <Search color={palette.brandIcon} size={20} />
-        <TextInput accessibilityLabel={labels.search} value={search} onChangeText={setSearch} placeholder={labels.search} placeholderTextColor={palette.textSecondary} returnKeyType="search" style={[styles.searchInput, { color: palette.text }]} />
+        <AppTextInput accessibilityLabel={labels.search} value={search} onChangeText={setSearch} placeholder={labels.search} placeholderTextColor={palette.textSecondary} returnKeyType="search" style={[styles.searchInput, { color: palette.text }]} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
         {statuses.map((filter) => {

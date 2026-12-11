@@ -6,7 +6,7 @@ import { FormField } from '@/components/form-field';
 import { ReviewPlacePicker } from '@/components/settings/review-place-picker';
 import { MapPin, Star } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
-import { fontFamily, radius, typography } from '@/constants/theme';
+import { colors, fontFamily, radius, typography } from '@/constants/theme';
 import { regionName } from '@/features/auth/country-calling-codes';
 import { personalReviewKey, publicReviewsKey, publishReview, type ReviewDraft } from '@/features/reviews/app-reviews.api';
 import { reviewsCopy } from '@/features/reviews/app-reviews-copy';
@@ -58,7 +58,7 @@ export function AppReviewCard({ profileId }: { profileId: string }) {
             onPress={() => update({ rating })}
             style={[styles.rating, { backgroundColor: rating <= form.rating ? palette.brandSoft : palette.surface, borderColor: rating === form.rating ? palette.brandIcon : palette.border }]}
           >
-            <Star size={22} color={rating <= form.rating ? palette.brandIcon : palette.textSecondary} />
+            <Star size={22} color={rating <= form.rating ? colors.warning : palette.textSecondary} fill={rating <= form.rating ? colors.warning : 'transparent'} />
           </Pressable>
         ))}
       </View>

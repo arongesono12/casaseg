@@ -8,7 +8,11 @@ import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import * as Network from 'expo-network';
 import { Stack } from 'expo-router';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type PropsWithChildren, useEffect } from 'react';
@@ -62,9 +66,13 @@ onlineManager.setEventListener((setOnline) => {
 
 function RootNavigator() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  // Inter es la tipografía de toda la interfaz: el splash nativo se mantiene
-  // hasta tenerla, para no pintar un primer fotograma con la fuente del sistema.
-  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  // Mantiene el splash hasta cargar la tipografía de la interfaz.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
   const isLoading = isAuthLoading || (!fontsLoaded && !fontError);
   const { resolvedMode, palette } = useAppTheme();
 
@@ -112,7 +120,6 @@ function RootNavigator() {
           <Stack.Screen name="chat/[conversationId]" />
           <Stack.Screen name="encounters/[conversationId]" />
           <Stack.Screen name="visit/[propertyId]" />
-          <Stack.Screen name="visits/index" />
           <Stack.Screen name="payment/success" />
           <Stack.Screen name="payment/failed" />
         </Stack.Protected>

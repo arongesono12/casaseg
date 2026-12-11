@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { PropertyCoordinates, PropertyLocationPickerProps } from './property-location-picker';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 export function PropertyLocationPicker({ value, onChange }: PropertyLocationPickerProps) {
   const { palette } = useAppTheme();
@@ -24,8 +25,8 @@ export function PropertyLocationPicker({ value, onChange }: PropertyLocationPick
     <View style={styles.container}>
       <Text style={[styles.hint, { color: palette.textSecondary }]}>{t('coordinatesHint')}</Text>
       <View style={styles.row}>
-        <TextInput accessibilityLabel={t('latitudeLabel')} keyboardType="numbers-and-punctuation" placeholder={t('latitude')} placeholderTextColor={palette.muted} value={latitude} onChangeText={(text) => { setLatitude(text); update(text, longitude); }} style={[styles.input, { borderColor: palette.border, color: palette.text, backgroundColor: palette.surface }]} />
-        <TextInput accessibilityLabel={t('longitudeLabel')} keyboardType="numbers-and-punctuation" placeholder={t('longitude')} placeholderTextColor={palette.muted} value={longitude} onChangeText={(text) => { setLongitude(text); update(latitude, text); }} style={[styles.input, { borderColor: palette.border, color: palette.text, backgroundColor: palette.surface }]} />
+        <AppTextInput accessibilityLabel={t('latitudeLabel')} keyboardType="numbers-and-punctuation" placeholder={t('latitude')} placeholderTextColor={palette.muted} value={latitude} onChangeText={(text) => { setLatitude(text); update(text, longitude); }} style={[styles.input, { borderColor: palette.border, color: palette.text, backgroundColor: palette.surface }]} />
+        <AppTextInput accessibilityLabel={t('longitudeLabel')} keyboardType="numbers-and-punctuation" placeholder={t('longitude')} placeholderTextColor={palette.muted} value={longitude} onChangeText={(text) => { setLongitude(text); update(latitude, text); }} style={[styles.input, { borderColor: palette.border, color: palette.text, backgroundColor: palette.surface }]} />
       </View>
       <Text style={[styles.status, { color: palette.brandText }]}>{value ? t('coordinatesValid') : t('coordinatesPending')}</Text>
     </View>

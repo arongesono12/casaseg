@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, t
 
 import { CasasegLogo } from '@/components/ui/casaseg-logo';
 import { ArrowLeft, ArrowRight, Clock, RefreshCw, type IconProps } from '@/components/ui/icons';
-import { actionGradient, brand, cardShadow, colors, controlHeight, fontFamily, radius, screenGutter, textSize, typography, uiDensity, withAlpha } from '@/constants/theme';
+import { actionGradient, cardShadow, colors, controlHeight, fontFamily, radius, screenGutter, textSize, typography, uiDensity, withAlpha } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, onBrandRipple, pressRipple, usesRipple } from '@/lib/press-feedback';
 import { useI18n } from '@/providers/i18n-context';
@@ -56,9 +56,9 @@ export function PremiumHero({ title, description, accessory, bleed }: HeroProps)
 export function HeroBadge({ label, icon: Icon }: { label: string; icon?: IconComponent }) {
   const { palette } = useAppTheme();
   return (
-    <View style={[styles.heroBadge, { backgroundColor: palette.brandSoft }]}>
-      {Icon ? <Icon color={palette.brandIcon} size={14} /> : null}
-      <Text style={[styles.heroBadgeText, { color: palette.brandText }]}>{label}</Text>
+    <View style={[styles.heroBadge, { backgroundColor: palette.subtle }]}>
+      {Icon ? <Icon color={palette.text} size={14} /> : null}
+      <Text style={[styles.heroBadgeText, { color: palette.text }]}>{label}</Text>
     </View>
   );
 }
@@ -83,12 +83,12 @@ const buttonSizes = {
 } as const;
 
 export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, trailingIcon: TrailingIcon, loading = false, disabled = false, variant = 'primary', size = 'md', style }: ButtonProps) {
-  const { palette, resolvedMode } = useAppTheme();
+  const { palette } = useAppTheme();
   const [focused, setFocused] = useState(false);
   const inactive = disabled || loading;
   const metrics = buttonSizes[size];
   const lightText = variant === 'primary' || variant === 'brand' || variant === 'danger';
-  const foreground = lightText ? colors.onBrand : palette.text;
+  const foreground = lightText ? colors.onBrand : variant === 'secondary' ? palette.brandText : palette.text;
   const content = (
     <>
       {loading ? <ActivityIndicator color={foreground} /> : Icon ? <Icon color={foreground} size={uiDensity.iconSize} /> : null}
@@ -115,7 +115,7 @@ export function PremiumButton({ label, accessibilityLabel, onPress, icon: Icon, 
       style={({ pressed }) => [
         styles.buttonShell,
         { minHeight: metrics.minHeight, opacity: inactive ? 0.5 : pressed && !usesRipple ? 0.9 : 1 },
-        variant === 'secondary' && { backgroundColor: palette.surface, borderColor: resolvedMode === 'dark' ? palette.border : brand.neutral[300], borderWidth: 1, boxShadow: 'none' },
+        variant === 'secondary' && { backgroundColor: pressed ? palette.subtle : palette.surface, borderColor: palette.brandIcon, borderWidth: 1, boxShadow: 'none' },
         variant === 'ghost' && { backgroundColor: pressed ? palette.subtle : 'transparent', boxShadow: 'none' },
         variant === 'primary' && { backgroundColor: pressed ? colors.brandDark : colors.brand },
         variant === 'danger' && { backgroundColor: pressed ? colors.errorDark : colors.error },
@@ -145,9 +145,9 @@ export function PremiumEmptyState({ icon: Icon, title, description, actionLabel,
   const { palette } = useAppTheme();
   return (
     <View accessibilityLiveRegion={loading ? 'polite' : 'none'} style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <LinearGradient accessibilityLabel={loading ? title : undefined} accessibilityRole={loading ? 'progressbar' : undefined} colors={[withAlpha(colors.brand, 0.16), withAlpha(brand.logo.sky, 0.06)]} style={styles.emptyIcon}>
-        {loading ? <ActivityIndicator color={palette.brandIcon} /> : <Icon color={palette.brandIcon} size={22} />}
-      </LinearGradient>
+      <View accessibilityLabel={loading ? title : undefined} accessibilityRole={loading ? 'progressbar' : undefined} style={styles.emptyIcon}>
+        {loading ? <ActivityIndicator color={palette.brandIcon} /> : <Icon color={palette.brandIcon} size={32} strokeWidth={1.4} />}
+      </View>
       <Text style={[styles.emptyTitle, { color: palette.text }]}>{title}</Text>
       <Text style={[styles.emptyDescription, { color: palette.textSecondary }]}>{description}</Text>
       {actionLabel && onAction ? <PremiumButton label={actionLabel} onPress={onAction} trailingIcon={ArrowRight} style={styles.emptyAction} /> : null}
@@ -177,48 +177,51 @@ export function MetricCard({ label, value, icon: Icon, tone = colors.brand }: { 
   const { palette } = useAppTheme();
   return (
     <View style={[styles.metric, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <View style={styles.metricHeading}>
-        <Icon color={tone} size={16} />
-        <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
-      </View>
+      {/* Icono, cifra y etiqueta apilados: en tres columnas de 375 px la etiqueta no cabe junto al icono. */}
+      <Icon color={tone === colors.brand ? palette.brandIcon : tone} size={20} />
       <Text selectable numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.metricValue, { color: palette.text }]}>{value}</Text>
+      <Text numberOfLines={2} style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
     </View>
   );
 }
 
 export function StatusPill({ label, tone = colors.brand, icon: Icon }: { label: string; tone?: string; icon?: IconComponent }) {
+  const { palette } = useAppTheme();
   return (
-    <View style={[styles.status, { backgroundColor: `${tone}14`, borderColor: `${tone}2B` }]}>
+    <View style={[styles.status, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       {Icon ? <Icon color={tone} size={14} /> : <View style={[styles.statusDot, { backgroundColor: tone }]} />}
-      <Text style={[styles.statusLabel, { color: tone }]}>{label}</Text>
+      <Text style={[styles.statusLabel, { color: palette.text }]}>{label}</Text>
     </View>
   );
 }
 
 export function IconTile({ icon: Icon, tone = colors.brand, size = 32 }: { icon: IconComponent; tone?: string; size?: number }) {
-  return <View style={[styles.iconTile, { width: size, height: size, borderRadius: size / 2, backgroundColor: `${tone}14` }]}><Icon color={tone} size={Math.min(20, Math.round(size * 0.5))} /></View>;
+  const { palette } = useAppTheme();
+  return <View style={[styles.iconTile, { width: size, height: size, borderRadius: size / 2, backgroundColor: palette.brandSoft }]}><Icon color={tone === colors.brand ? palette.brandIcon : tone} size={Math.min(22, Math.round(size * 0.55))} /></View>;
 }
 
 /** Cabecera de pantalla del rediseño B: título grande sobre el fondo, sin banda de degradado. */
 export function LargeTitle({ title, description, accessory, leading }: { title: string; description?: string; accessory?: ReactNode; leading?: ReactNode }) {
   const { palette } = useAppTheme();
   return (
-    <View style={styles.pageHeading}>
-      {leading}
-      <View style={styles.headingCopy}>
-        <Text accessibilityRole="header" style={[typography.display, { color: palette.text }]}>{title}</Text>
-        {description ? <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>{description}</Text> : null}
+    <View style={styles.pageStack}>
+      {/* Como en la referencia: la flecha va sola en la barra y el título debajo. */}
+      {leading ? <View style={styles.pageBar}>{leading}</View> : null}
+      <View style={styles.pageHeading}>
+        <View style={styles.headingCopy}>
+          <Text accessibilityRole="header" style={[typography.display, { color: palette.text }]}>{title}</Text>
+          {description ? <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>{description}</Text> : null}
+        </View>
+        {accessory ? <View style={styles.headingAccessory}>{accessory}</View> : null}
       </View>
-      {accessory ? <View style={styles.headingAccessory}>{accessory}</View> : null}
     </View>
   );
 }
 
 /** Botón circular flotante (volver, guardar, compartir) sobre fotos o cabeceras. */
 export function CircleButton({ label, onPress, children, disabled }: { label: string; onPress: () => void; children: ReactNode; disabled?: boolean }) {
-  const { palette } = useAppTheme();
   return (
-    <Pressable accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ disabled }} android_ripple={iconRipple(40)} disabled={disabled} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.circle, { backgroundColor: palette.surface }, (disabled || (pressed && !usesRipple)) && styles.buttonPressed]}>
+    <Pressable accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ disabled }} android_ripple={iconRipple(40)} disabled={disabled} hitSlop={4} onPress={onPress} style={({ pressed }) => [styles.circle, (disabled || (pressed && !usesRipple)) && styles.buttonPressed]}>
       {children}
     </Pressable>
   );
@@ -245,34 +248,35 @@ const styles = StyleSheet.create({
   heroBleedContent: { width: '100%', alignSelf: 'center' },
   heroBadge: { maxWidth: '100%', minHeight: 30, flexShrink: 1, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   heroBadgeText: { minWidth: 0, flexShrink: 1, ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
-  buttonShell: { maxWidth: '100%', minHeight: controlHeight.lg, flexShrink: 1, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden', boxShadow: 'none' },
+  buttonShell: { maxWidth: '100%', minHeight: controlHeight.lg, flexShrink: 1, borderRadius: radius.pill, borderCurve: 'continuous', overflow: 'hidden', boxShadow: 'none' },
   buttonContent: { minWidth: 0, minHeight: controlHeight.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   buttonPressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
   buttonFocused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.38)}` },
   buttonLabel: { color: 'white', ...textSize.md, fontFamily: fontFamily.semibold, flexShrink: 1, textAlign: 'center' },
-  emptyCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: uiDensity.cardPadding, alignItems: 'flex-start', justifyContent: 'center', gap: 8, boxShadow: cardShadow },
-  emptyIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  emptyTitle: { ...textSize.lg, fontFamily: fontFamily.bold, textAlign: 'left' },
+  emptyCard: { borderWidth: 0, paddingVertical: 24, alignItems: 'flex-start', justifyContent: 'center', gap: 8 },
+  emptyIcon: { minWidth: 32, minHeight: 32, alignItems: 'flex-start', justifyContent: 'center', marginBottom: 6 },
+  emptyTitle: { ...textSize.xl, fontFamily: fontFamily.semibold, textAlign: 'left' },
   emptyDescription: { fontFamily: fontFamily.regular, maxWidth: 480, ...textSize.sm, textAlign: 'left' },
   emptyAction: { alignSelf: 'flex-start', maxWidth: '100%', marginTop: 4 },
   sectionHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
   sectionCopy: { flex: 1, gap: 3 },
-  sectionTitle: { ...textSize.lg, fontFamily: fontFamily.bold, letterSpacing: -0.3 },
+  sectionTitle: { ...textSize.xxl, fontFamily: fontFamily.semibold, letterSpacing: -0.2 },
   sectionDetail: { fontFamily: fontFamily.regular, ...textSize.sm },
-  metric: { flex: 1, minWidth: 104, minHeight: 80, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 12, gap: 4, justifyContent: 'flex-start', boxShadow: cardShadow },
-  metricHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metricValue: { ...textSize.xxl, fontFamily: fontFamily.extrabold, fontVariant: ['tabular-nums'] },
-  metricLabel: { flex: 1, minWidth: 0, ...textSize.xs, fontFamily: fontFamily.semibold },
-  status: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 28, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metric: { flex: 1, minWidth: 96, minHeight: 88, borderWidth: 1, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, gap: 6, justifyContent: 'flex-start', boxShadow: cardShadow },
+  metricValue: { ...textSize.xxl, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
+  metricLabel: { ...textSize.sm, fontFamily: fontFamily.regular },
+  status: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 28, borderRadius: radius.sm, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusLabel: { ...textSize.xs, fontFamily: fontFamily.semibold, flexShrink: 1 },
   iconTile: { alignItems: 'center', justifyContent: 'center' },
-  pageHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  pageStack: { gap: 8 },
+  pageBar: { minHeight: 44, flexDirection: 'row', alignItems: 'center', marginLeft: -10 },
+  pageHeading: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   headingCopy: { flex: 1, minWidth: 0, gap: 4 },
   headingAccessory: { maxWidth: '45%', flexShrink: 1, alignItems: 'flex-end' },
-  circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.16)' },
+  circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   legalPill: { maxWidth: '100%', minHeight: 30, borderRadius: radius.pill, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, boxShadow: '0 2px 6px rgba(15,23,42,0.14)' },
   legalPillMuted: { backgroundColor: 'rgba(255,255,255,0.92)' },
   legalPillText: { color: colors.text, ...textSize.sm, fontFamily: fontFamily.semibold, flexShrink: 1 },
-  surface: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', boxShadow: cardShadow },
+  surface: { borderWidth: 1, borderRadius: radius.lg, borderCurve: 'continuous', boxShadow: cardShadow },
 });

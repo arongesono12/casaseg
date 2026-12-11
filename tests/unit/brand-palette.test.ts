@@ -16,10 +16,12 @@ describe('sistema visual premium', () => {
     expect(brand.logo.sky).toBe('#36A9E1');
     expect(colors.brand).toBe('#1769AA');
     expect(colors.brandDark).toBe('#102D4A');
-    expect(colors.background).toBe('#F7F9FC');
+    expect(colors.background).toBe('#FFFFFF');
+    expect(colors.text).toBe('#0A0A0A');
+    expect(colors.border).toBe('#D8DCE0');
     expect(colors.surface).toBe('#FFFFFF');
-    expect(radius.lg).toBe(18);
-    expect(radius.xl).toBe(20);
+    expect(radius.lg).toBe(12);
+    expect(radius.xl).toBe(16);
     expect(controlHeight.md).toBe(44);
     expect(controlHeight.lg).toBe(48);
     expect(screenGutter.regular).toBe(16);

@@ -2,7 +2,7 @@ import { Host, Switch } from '@expo/ui';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Sun, Moon, Monitor, Star } from '@/components/ui/icons';
 import { PremiumButton, type IconComponent } from '@/components/ui/premium';
@@ -16,6 +16,7 @@ import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n, type Locale } from '@/providers/i18n-context';
 import { useAppTheme, type ThemeMode } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const deletionCopy = defineCopy({
   es: { title: 'Eliminar cuenta', body: 'Tu cuenta y tus publicaciones se suspenden de inmediato y se eliminan al terminar el plazo de recuperación. Escribe {word} para confirmar.', action: 'Eliminar mi cuenta', scheduled: 'Eliminación programada para el {date}. Contacta con soporte si cambias de opinión.' },
@@ -163,7 +164,7 @@ function AccountDeletion({ onScheduled }: { onScheduled: () => Promise<void> }) 
     <View style={styles.group}>
       <Text style={[styles.label, { color: palette.text }]}>{copy.title}</Text>
       <Text style={[styles.body, { color: palette.textSecondary }]}>{interpolate(copy.body, { word: ACCOUNT_DELETION_CONFIRMATION })}</Text>
-      <TextInput
+      <AppTextInput
         accessibilityLabel={copy.title}
         value={confirmation}
         onChangeText={setConfirmation}
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   label: { ...textSize.md, fontFamily: fontFamily.bold },
   body: { ...typography.body },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: { flexGrow: 1, flexBasis: 80, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, borderRadius: radius.md, borderWidth: 1 },
+  option: { flexGrow: 1, flexBasis: 80, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1 },
   optionText: { flexShrink: 1, textAlign: 'center', fontFamily: fontFamily.semibold, ...textSize.sm },
   input: { fontFamily: fontFamily.regular, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: 12, fontSize: textSize.input.fontSize },
   error: { ...textSize.sm, fontFamily: fontFamily.semibold },

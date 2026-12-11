@@ -17,7 +17,7 @@ export const brand = {
   ui: {
     primary: '#1769AA',
     dark: '#102D4A',
-    background: '#F7F9FC',
+    background: '#FFFFFF',
     surface: '#FFFFFF',
   },
   /** Escala de azules de la interfaz, de más claro a más oscuro. */
@@ -34,16 +34,20 @@ export const brand = {
     900: '#102D4A',
   },
   /** Neutros con el matiz del gris del logo. */
+  /**
+   * Neutros puros del sistema de la referencia de Figma (Neutral/10…100):
+   * la página es blanca, el texto casi negro y el azul queda para la acción.
+   */
   neutral: {
     0: '#FFFFFF',
-    50: '#F7F9FC',
-    100: '#EDF3F8',
-    200: '#DCE5EC',
-    300: '#C3CDD5',
-    400: '#7A8084',
-    500: '#61676A',
+    50: '#F7F7F7',
+    100: '#F2F2F2',
+    200: '#EBEBEB',
+    300: '#D8DCE0',
+    400: '#717375',
+    500: '#5D5F61',
     700: '#3C3F3F',
-    900: '#1F2224',
+    900: '#0A0A0A',
   },
   dark: {
     background: '#0B131B',
@@ -75,13 +79,16 @@ export const colors = {
   /** Texto e iconos sobre superficies de marca (botones, cabeceras). */
   onBrand: '#FFFFFF',
   onBrandMuted: brand.blue[100],
-  background: brand.neutral[50],
+  background: brand.ui.background,
   surface: brand.neutral[0],
   subtle: brand.neutral[100],
   text: brand.neutral[900],
   textSecondary: brand.neutral[500],
   muted: brand.neutral[400],
-  border: 'rgba(23,105,170,0.15)',
+  /** Separadores y contornos finos (Neutral/40). */
+  border: brand.neutral[300],
+  /** Casi negro de la referencia: botón flotante del mapa y contornos de botón secundario. */
+  ink: brand.neutral[900],
   darkBackground: brand.dark.background,
   darkSurface: brand.dark.surface,
   darkElevated: brand.dark.elevated,
@@ -95,12 +102,13 @@ export const colors = {
   favorite: '#F43F5E',
 } as const;
 
-// El degradado usa el azul primario y termina en un azul de alto contraste.
-export const actionGradient = [brand.ui.primary, brand.blue[700]] as const;
+// Relleno plano, como los botones de la referencia de Figma. Se conserva la forma de
+// degradado (dos paradas iguales) para no tocar cada LinearGradient de las pantallas.
+export const actionGradient = [brand.ui.primary, brand.ui.primary] as const;
 export const brandGradient = actionGradient;
 export const exploreGradient = actionGradient;
-/** Fondo frío de la referencia: blanco arriba, azul tenue al terminar el scroll. */
-export const premiumScreenGradient = [brand.neutral[0], brand.neutral[50], brand.blue[100]] as const;
+/** Fondo de página: blanco liso, como en la referencia de Figma. */
+export const premiumScreenGradient = [brand.neutral[0], brand.neutral[0], brand.neutral[0]] as const;
 /** Cabeceras grandes: del azul más profundo al de acción. */
 export const heroGradient = [brand.ui.dark, brand.blue[800], brand.ui.primary] as const;
 /** Brillos decorativos sobre superficies de marca (no llevan texto). */

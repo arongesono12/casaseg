@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AlertCircle, CheckCircle2, XCircle } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
@@ -7,6 +7,7 @@ import { colors, fontFamily, radius, textSize, touchTarget } from '@/constants/t
 import { rejectionNotesRequired, type ReviewDecision } from '@/features/admin/admin-reviews';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const NOTES_MAX_LENGTH = 1000;
 
@@ -46,7 +47,7 @@ export function ReviewDecisionPanel({ approveLabel, confirmMessage, approveDisab
 
   return (
     <View style={styles.panel}>
-      <TextInput
+      <AppTextInput
         accessibilityLabel={copy.notesLabel}
         placeholder={copy.notes}
         placeholderTextColor={palette.muted}

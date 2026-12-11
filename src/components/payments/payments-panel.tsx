@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Crypto from 'expo-crypto';
 import { router, type Href } from 'expo-router';
-import { Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { AlertCircle, Building2, CheckCircle2, Clock, CreditCard, Download, ExternalLink, Inbox, Wallet, XCircle } from '@/components/ui/icons';
 import { MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
@@ -50,6 +50,7 @@ import type { PdfAction } from '@/lib/pdf-export';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatXaf } from '@/utils/formatters';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 // Los textos de anulación, retorno y saldo insuficiente son los de la web (rentalPayments.*).
 const paymentsCopy = defineCopy({
@@ -284,7 +285,7 @@ export function PaymentsPanel() {
           <Text style={[styles.hint, { color: palette.textSecondary }]}>{locale === 'fr' ? 'Ecobank Pay traite le paiement lors de la confirmation. Saisissez le numéro associé à votre compte.' : locale === 'en' ? 'Ecobank Pay processes the charge when you confirm. Enter the phone number linked to your account.' : 'Ecobank Pay procesa el cobro al confirmar. Introduce el número asociado a tu cuenta.'}</Text>
         ) : null}
         {providerRequiresPhone(provider) ? (
-          <TextInput
+          <AppTextInput
             accessibilityLabel={copy.phoneLabel}
             value={phone}
             onChangeText={setPhone}

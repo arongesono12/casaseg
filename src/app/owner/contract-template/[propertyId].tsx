@@ -2,7 +2,7 @@ import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { CheckCircle2, FileText } from '@/components/ui/icons';
@@ -15,6 +15,7 @@ import { fetchLeaseTemplate, saveLeaseTemplate, type LeaseTemplate } from '@/fea
 import { DEFAULT_LEASE_TERMS, validLeaseTerms, type LeaseContractTerms } from '@/features/contracts/lease-contract.model';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const templateCopy = defineCopy({
   es: { title: 'Plantilla de contrato', subtitle: 'Estos términos se copian en cada contrato nuevo de esta vivienda. Los contratos ya generados no cambian.', loading: 'Cargando plantilla', name: 'Título del contrato', duration: 'Duración (meses)', deposit: 'Fianza (FCFA)', paymentDay: 'Día de pago del mes', notice: 'Preaviso (días)', occupants: 'Ocupantes permitidos', pets: 'Se permiten mascotas', maintenance: 'Conservación y averías', rules: 'Normas de la vivienda', inventory: 'Inventario y estado de entrega', clauses: 'Cláusulas adicionales', save: 'Guardar y activar', saved: 'Plantilla activa · versión {version}', active: 'Activa', draft: 'Borrador', invalid: 'Revisa los números: deben ser enteros positivos y el día de pago entre 1 y 28.', done: 'Volver' },
@@ -76,13 +77,13 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
   const numberField = (field: NumericField, label: string) => (
     <View style={styles.field}>
       <Text style={[styles.label, { color: palette.textSecondary }]}>{label}</Text>
-      <TextInput accessibilityLabel={label} value={String(terms[field])} onChangeText={setNumber(field)} keyboardType="number-pad" style={inputStyle} />
+      <AppTextInput accessibilityLabel={label} value={String(terms[field])} onChangeText={setNumber(field)} keyboardType="number-pad" style={inputStyle} />
     </View>
   );
   const textField = (field: TextField, label: string) => (
     <View style={styles.field}>
       <Text style={[styles.label, { color: palette.textSecondary }]}>{label}</Text>
-      <TextInput accessibilityLabel={label} value={terms[field]} onChangeText={setText(field)} multiline style={[inputStyle, styles.multiline]} />
+      <AppTextInput accessibilityLabel={label} value={terms[field]} onChangeText={setText(field)} multiline style={[inputStyle, styles.multiline]} />
     </View>
   );
 
@@ -91,7 +92,7 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
       {current ? <StatusPill label={current.status === 'active' ? `${copy.active} · v${current.version}` : copy.draft} tone={current.status === 'active' ? colors.success : colors.muted} icon={current.status === 'active' ? CheckCircle2 : FileText} /> : null}
       <View style={styles.field}>
         <Text style={[styles.label, { color: palette.textSecondary }]}>{copy.name}</Text>
-        <TextInput accessibilityLabel={copy.name} value={title} onChangeText={setTitle} style={inputStyle} />
+        <AppTextInput accessibilityLabel={copy.name} value={title} onChangeText={setTitle} style={inputStyle} />
       </View>
       {numberField('durationMonths', copy.duration)}
       {numberField('depositAmount', copy.deposit)}
@@ -126,8 +127,8 @@ function TemplateForm({ propertyId, initial }: { propertyId: string; initial: Le
       </View>
       {cleaningProviderId ? (
         <>
-          <View style={styles.field}><Text style={[styles.label, { color: palette.textSecondary }]}>Qué incluye</Text><TextInput accessibilityLabel="Qué incluye la limpieza" value={cleaningScope} onChangeText={setCleaningScope} multiline style={[inputStyle, styles.multiline]} /></View>
-          <View style={styles.field}><Text style={[styles.label, { color: palette.textSecondary }]}>Cuándo se presta</Text><TextInput accessibilityLabel="Cuándo se presta la limpieza" value={cleaningTiming} onChangeText={setCleaningTiming} multiline style={[inputStyle, styles.multiline]} /></View>
+          <View style={styles.field}><Text style={[styles.label, { color: palette.textSecondary }]}>Qué incluye</Text><AppTextInput accessibilityLabel="Qué incluye la limpieza" value={cleaningScope} onChangeText={setCleaningScope} multiline style={[inputStyle, styles.multiline]} /></View>
+          <View style={styles.field}><Text style={[styles.label, { color: palette.textSecondary }]}>Cuándo se presta</Text><AppTextInput accessibilityLabel="Cuándo se presta la limpieza" value={cleaningTiming} onChangeText={setCleaningTiming} multiline style={[inputStyle, styles.multiline]} /></View>
         </>
       ) : null}
       <PremiumButton label={copy.save} loading={save.isPending} onPress={() => save.mutate()} />

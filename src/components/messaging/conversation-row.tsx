@@ -115,7 +115,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
           <UserAvatar
             name={conversation.title}
             uri={conversation.avatar}
-            size={36}
+            size={56}
             onPress={partnerId ? () => router.push({ pathname: '/users/[id]', params: { id: partnerId } }) : undefined}
           />
       <Pressable
@@ -155,21 +155,21 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
 });
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: 16 },
-  rowContent: { minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  row: { paddingHorizontal: 24 },
+  rowContent: { minHeight: 88, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 16 },
   copy: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
-  nameUnread: { fontFamily: fontFamily.bold },
+  name: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.medium },
+  nameUnread: { fontFamily: fontFamily.semibold },
   unreadCount: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: 10, textAlign: 'center', ...textSize.xs, lineHeight: 20, includeFontPadding: false, fontFamily: fontFamily.semibold },
   time: { maxWidth: '40%', ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
   propertyRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   property: { flex: 1, ...textSize.xs, fontFamily: fontFamily.semibold },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  preview: { fontFamily: fontFamily.regular, flex: 1, ...textSize.sm },
+  preview: { fontFamily: fontFamily.regular, flex: 1, ...textSize.md },
   previewUnread: { fontFamily: fontFamily.semibold },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingLeft: 6, paddingRight: 12 },
-  action: { width: ACTION_WIDTH, height: 44, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  action: { width: ACTION_WIDTH, height: 44, borderRadius: radius.pill, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   actionPressed: { opacity: 0.8 },
   actionContent: { alignItems: 'center', gap: 6, paddingHorizontal: 4 },
 });

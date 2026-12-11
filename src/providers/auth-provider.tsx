@@ -16,7 +16,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { revokePushDevices } from '@/features/notifications/push-notifications';
 import { appStorage } from '@/lib/local-storage';
 import type { AppUser, UserRole } from '@/types';
-import { AuthContext, type AuthContextValue, type OAuthResult } from '@/providers/auth-context';
+import { AuthContext, type AuthContextValue, type OAuthOptions, type OAuthResult } from '@/providers/auth-context';
 
 const DEMO_KEY = 'casaseg.demo-session';
 
@@ -345,8 +345,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const signInWithOAuth = useCallback(async (
     provider: 'google' | 'apple',
-    options?: { browser?: boolean },
+    options?: OAuthOptions,
   ): Promise<OAuthResult> => {
+    // Como en el registro por correo, unsafeMetadata solo deja constancia de
+    // lo que se pidió: el webhook crea la cuenta como `client` y, si pidió
+    // `owner`, abre la solicitud. Clerk lo ignora si la cuenta ya existe.
+    const unsafeMetadata = options?.requestedRole ? { requestedRole: options.requestedRole } : undefined;
     const abrirSesion = async (
       resultado: { createdSessionId: string | null; setActive?: (params: { session: string }) => Promise<unknown> },
       sinSesion: OAuthResult,
@@ -369,7 +373,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         // Sin sesión no siempre es un cierre del usuario: en Android un rechazo
         // de Google (app sin registrar) llega igual. La pantalla ofrece reintentar
         // por el navegador en vez de quedarse callada.
-        return await abrirSesion(await flujoNativo(), 'nativeIncomplete');
+        return await abrirSesion(await flujoNativo({ unsafeMetadata }), 'nativeIncomplete');
       } catch (error) {
         // El OAuth de navegador usa la conexión de Google configurada en Clerk
         // y permite continuar si Clerk rechaza el token de One Tap.
@@ -385,6 +389,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return abrirSesion(await startSSOFlow({
       strategy: provider === 'google' ? 'oauth_google' : 'oauth_apple',
       redirectUrl: Linking.createURL('/'),
+      unsafeMetadata,
     }), 'cancelled');
   }, [startAppleAuthenticationFlow, startGoogleAuthenticationFlow, startSSOFlow]);
 

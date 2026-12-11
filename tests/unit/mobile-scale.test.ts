@@ -34,8 +34,12 @@ describe('mobile scale', () => {
     }
   });
 
-  test('reading text stays at 16 so it needs no zoom on a phone', () => {
-    expect(textSize.md.fontSize).toBe(16);
+  test('reading text stays at least 15, the iOS subheadline size', () => {
+    expect(textSize.md.fontSize).toBeGreaterThanOrEqual(15);
+  });
+
+  test('text fields stay at 16 so mobile Safari does not zoom on focus', () => {
+    expect(textSize.input.fontSize).toBeGreaterThanOrEqual(16);
   });
 
   test('every control height reaches the minimum touch target', () => {

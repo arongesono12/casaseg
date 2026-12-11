@@ -7,7 +7,7 @@ import { AppErrorScreen } from '@/components/app-error-screen';
 import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton } from '@/components/ui/premium';
-import { colors, fontFamily } from '@/constants/theme';
+import { fontFamily } from '@/constants/theme';
 import { codigoDeClerk, comoError } from '@/features/auth/clerk-errors';
 import type { PasswordResetChannel } from '@/features/auth/password-reset';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
@@ -128,5 +128,5 @@ export default function ResetPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  link: { color: colors.brandDark, fontFamily: fontFamily.extrabold },
+  link: { fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
 });

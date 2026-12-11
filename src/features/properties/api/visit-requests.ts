@@ -19,6 +19,9 @@ export type VisitRequest = {
   note: string;
   clientId: string;
   ownerId: string;
+  /** Foto y ubicación de la vivienda para la tarjeta de «Mis visitas». */
+  propertyImage?: string;
+  propertyLocation?: string;
 };
 
 export const visitRequestKeys = {
@@ -27,7 +30,9 @@ export const visitRequestKeys = {
   mine: (profileId: string) => ['visit-requests', 'mine', profileId] as const,
 };
 
-const AGREEMENT_COLUMNS = 'id,property_id,client_id,owner_id,meeting_date,meeting_time,notes,status,client_confirmed,owner_confirmed,client_confirmed_at,owner_confirmed_at,updated_at,properties(title)';
+const AGREEMENT_COLUMNS = 'id,property_id,client_id,owner_id,meeting_date,meeting_time,notes,status,client_confirmed,owner_confirmed,client_confirmed_at,owner_confirmed_at,updated_at,properties(title,location,image_urls)';
+
+type AgreementProperty = { title?: unknown; location?: unknown; image_urls?: unknown };
 
 export type AgreementRow = {
   id: unknown;
@@ -43,7 +48,7 @@ export type AgreementRow = {
   client_confirmed_at?: unknown;
   owner_confirmed_at?: unknown;
   updated_at?: unknown;
-  properties?: { title?: unknown } | { title?: unknown }[] | null;
+  properties?: AgreementProperty | AgreementProperty[] | null;
 };
 
 export function mapAgreementToVisit(row: AgreementRow): VisitRequest {
@@ -59,6 +64,8 @@ export function mapAgreementToVisit(row: AgreementRow): VisitRequest {
     note: typeof row.notes === 'string' ? row.notes : '',
     clientId: String(row.client_id),
     ownerId: String(row.owner_id),
+    ...(Array.isArray(property?.image_urls) && typeof property.image_urls[0] === 'string' ? { propertyImage: property.image_urls[0] } : {}),
+    ...(typeof property?.location === 'string' && property.location ? { propertyLocation: property.location } : {}),
   };
 }
 

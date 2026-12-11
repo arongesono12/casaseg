@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { PaymentProviderLogo } from '@/components/payments/payment-provider-logo';
 import { CheckCircle2, Clock, XCircle } from '@/components/ui/icons';
@@ -9,6 +9,7 @@ import { colors, fontFamily, radius, textSize, touchTarget, typography } from '@
 import { fetchOwnerPaymentAccounts, payoutKeys, saveEcobankAccount, saveFondosEgAccount, type OwnerPaymentAccount } from '@/features/payments/owner-payouts.api';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const payoutCopy = defineCopy({
   es: { title: 'Cuenta de cobro FondosEG', body: 'Aquí recibirás los alquileres cobrados. Administración verifica la cuenta antes de la primera liquidación.', name: 'Titular de la cuenta', phone: 'Teléfono del monedero', city: 'Ciudad', save: 'Guardar cuenta', verified: 'Verificada', pending: 'En verificación', rejected: 'Rechazada' },
@@ -44,7 +45,7 @@ export function OwnerPayoutAccountCard({ ownerId }: { ownerId: string }) {
   });
 
   const field = (value: string, onChange: (text: string) => void, label: string, keyboardType: 'default' | 'phone-pad' = 'default') => (
-    <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
+    <AppTextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
   );
 
   return (
@@ -88,7 +89,7 @@ export function OwnerEcobankAccountCard({ ownerId }: { ownerId: string }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: payoutKeys.accounts(ownerId) }),
   });
   const field = (value: string, onChange: (text: string) => void, label: string, keyboardType: 'default' | 'phone-pad' = 'default') =>
-    <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />;
+    <AppTextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />;
   return (
     <View style={[styles.card, { backgroundColor: palette.subtle }]}>
       <View style={styles.header}>

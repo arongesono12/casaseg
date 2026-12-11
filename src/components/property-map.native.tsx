@@ -1,13 +1,14 @@
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontFamily } from '@/constants/theme';
+import { colors, fontFamily, textSize } from "@/constants/theme";
 import type { Property } from '@/types';
 
 type Props = { properties: Property[]; onSelect?: (property: Property) => void; userLocation?: { latitude: number; longitude: number } | null };
 export function PropertyMap({ properties, onSelect, userLocation }: Props) {
   const mapRef = useRef<MapView>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [region, setRegion] = useState<Region>({ latitude: 3.7504, longitude: 8.7371, latitudeDelta: 0.35, longitudeDelta: 0.35 });
   const groups = useMemo(() => {
     const byCity = new Map<string, Property[]>();
@@ -39,7 +40,18 @@ export function PropertyMap({ properties, onSelect, userLocation }: Props) {
       };
       return [<Marker key={`cluster-${city}`} coordinate={coordinates} onPress={() => mapRef.current?.animateToRegion({ ...coordinates, latitudeDelta: 0.08, longitudeDelta: 0.08 }, 250)}><View style={styles.cluster}><Text style={styles.clusterText}>{items.length}</Text></View></Marker>];
     }
-    return items.map((property) => <Marker key={property.id} coordinate={property.coordinates!} title={property.title} onPress={() => onSelect?.(property)} />);
+    // Etiqueta de precio de la referencia: píldora blanca; la elegida, en negro.
+    return items.map((property) => {
+      const selected = property.id === selectedId;
+      return <Marker key={property.id} coordinate={property.coordinates!} title={property.title} tracksViewChanges={false} onPress={() => { setSelectedId(property.id); onSelect?.(property); }}><View style={[styles.pricePin, selected && styles.pricePinSelected]}><Text style={[styles.pricePinText, selected && styles.pricePinTextSelected]}>{compactXaf(property.price)}</Text></View></Marker>;
+    });
   })}</MapView>;
 }
-const styles = StyleSheet.create({ map: { flex: 1 }, cluster: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand, borderWidth: 3, borderColor: 'white', alignItems: 'center', justifyContent: 'center' }, clusterText: { color: 'white', fontFamily: fontFamily.bold } });
+/** «95 k», «1,2 M»: la etiqueta del mapa tiene que caber en una píldora. */
+function compactXaf(price: number) {
+  if (price >= 1_000_000) return `${(price / 1_000_000).toFixed(price >= 10_000_000 ? 0 : 1).replace('.0', '')} M`;
+  if (price >= 1_000) return `${Math.round(price / 1_000)} k`;
+  return String(price);
+}
+
+const styles = StyleSheet.create({ map: { flex: 1 }, pricePin: { minHeight: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.22)' }, pricePinSelected: { backgroundColor: colors.brand }, pricePinText: { color: colors.ink, fontFamily: fontFamily.semibold, ...textSize.xs }, pricePinTextSelected: { color: 'white' }, cluster: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand, borderWidth: 3, borderColor: 'white', alignItems: 'center', justifyContent: 'center' }, clusterText: { color: 'white', fontFamily: fontFamily.bold } });

@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { UserAvatar } from '@/components/user-avatar';
@@ -15,6 +15,7 @@ import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-cont
 import { useAppTheme } from '@/providers/theme-context';
 import { useAuth } from '@/providers/auth-context';
 import type { UserRole } from '@/types';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 type RoleFilter = 'all' | UserRole;
 type AccountStatus = 'active' | 'inactive' | 'banned';
@@ -84,7 +85,7 @@ export default function AdminUsers() {
     >
       <View style={[styles.search, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <Search color={palette.textSecondary} size={21} />
-        <TextInput accessibilityLabel={copy.search} value={search} onChangeText={setSearch} placeholder={copy.searchPlaceholder} placeholderTextColor={palette.muted} style={[styles.searchInput, { color: palette.text }]} />
+        <AppTextInput accessibilityLabel={copy.search} value={search} onChangeText={setSearch} placeholder={copy.searchPlaceholder} placeholderTextColor={palette.muted} style={[styles.searchInput, { color: palette.text }]} />
       </View>
       <View style={styles.filters}>
         {roleFilters.map((filter) => {

@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   time: { ...textSize.xs, fontFamily: fontFamily.regular, includeFontPadding: false, fontVariant: ['tabular-nums'] },
   failedText: { ...textSize.xs, fontFamily: fontFamily.medium, textAlign: 'right', marginTop: 3 },
   dayRow: { alignItems: 'center', marginVertical: 8 },
-  dayPill: { borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 3 },
+  dayPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   dayText: { ...textSize.xs, fontFamily: fontFamily.medium, includeFontPadding: false },
   visitRow: { alignItems: 'center', marginVertical: 6 },
   visitCard: { width: '100%', maxWidth: 360, minHeight: 44, padding: 12, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, gap: 5, overflow: 'hidden' },

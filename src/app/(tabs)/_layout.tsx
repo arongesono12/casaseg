@@ -24,11 +24,12 @@ export default function TabsLayout() {
       blurEffect={resolvedMode === 'dark' ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
       disableTransparentOnScrollEdge={false}
       iconColor={{ default: palette.muted, selected: palette.brandIcon }}
-      indicatorColor={palette.brandSoft}
+      // Sin píldora de selección: como en la referencia, la pestaña activa solo cambia de color.
+      indicatorColor="transparent"
       labelStyle={{
-        default: { color: palette.textSecondary, fontSize: textSize.xs.fontSize, fontFamily: fontFamily.semibold },
+        default: { color: palette.textSecondary, fontSize: textSize.xs.fontSize, fontFamily: fontFamily.regular },
         // Como en las apps del sistema, la pestaña activa se distingue por color, no por grosor.
-        selected: { color: palette.brandText, fontSize: textSize.xs.fontSize, fontFamily: fontFamily.semibold },
+        selected: { color: palette.brandText, fontSize: textSize.xs.fontSize, fontFamily: fontFamily.medium },
       }}
       labelVisibilityMode="labeled"
       minimizeBehavior="never"
@@ -50,6 +51,14 @@ export default function TabsLayout() {
           renderingMode="template"
         />
         <NativeTabs.Trigger.Label>{t('saved')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="visits">
+        <NativeTabs.Trigger.Icon
+          src={{ default: require('../../../assets/icons/hugeicons/visits.png'), selected: require('../../../assets/icons/hugeicons/visits-selected.png') }}
+          renderingMode="template"
+        />
+        <NativeTabs.Trigger.Label>{t('visitsTab')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="messages">

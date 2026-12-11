@@ -1,7 +1,7 @@
 import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Star } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
@@ -9,6 +9,7 @@ import { colors, fontFamily, radius, textSize, typography } from '@/constants/th
 import { createVerifiedPropertyReview } from '@/features/compliance/compliance.api';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const reviewCopy = defineCopy({
   es: { title: 'Valora tu estancia', comment: 'Cuéntanos cómo fue (opcional)', submit: 'Publicar reseña', star: '{count} estrellas', thanks: 'Gracias. Tu reseña verificada ya es visible en la vivienda.' },
@@ -46,7 +47,7 @@ export function StayReviewForm({ contractId, reviewQueryKey }: { contractId: str
           </Pressable>
         ))}
       </View>
-      <TextInput accessibilityLabel={copy.comment} value={comment} onChangeText={setComment} placeholder={copy.comment} placeholderTextColor={palette.muted} multiline maxLength={1000} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
+      <AppTextInput accessibilityLabel={copy.comment} value={comment} onChangeText={setComment} placeholder={copy.comment} placeholderTextColor={palette.muted} multiline maxLength={1000} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
       <PremiumButton label={copy.submit} loading={submit.isPending} disabled={rating === 0} onPress={() => submit.mutate()} />
       {submit.error ? <Text accessibilityRole="alert" style={[styles.body, { color: palette.errorText }]}>{submit.error.message}</Text> : null}
     </View>

@@ -1,9 +1,10 @@
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { ALL_PAYMENTS, emptyPaymentHistoryFilters, hasPaymentHistoryFilters, paymentHistoryStatuses, type PaymentHistoryFilters as Filters } from '@/features/payments/payment-history-filter';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const filtersCopy = defineCopy({
   es: {
@@ -67,7 +68,7 @@ export function PaymentHistoryFilters({ filters, onChange, methods, methodLabel,
     <View style={styles.panel}>
       <View style={styles.group}>
         <Text style={[styles.label, { color: palette.text }]}>{copy.search}</Text>
-        <TextInput
+        <AppTextInput
           accessibilityLabel={copy.search}
           value={filters.search}
           onChangeText={(search) => onChange({ ...filters, search })}

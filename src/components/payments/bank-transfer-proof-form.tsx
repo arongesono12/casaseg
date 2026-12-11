@@ -2,7 +2,7 @@ import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocumentPickerResult } from 'expo-document-picker';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { CheckCircle2, FileText } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
@@ -12,6 +12,7 @@ import { paymentKeys, type PaymentOrder } from '@/features/payments/payments.api
 import { loadDocumentPicker } from '@/lib/optional-native-modules';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const proofCopy = defineCopy({
   es: { title: 'Transferencia bancaria', reference: 'Referencia del pago: {reference}', noAccount: 'Administración todavía no ha publicado la cuenta de destino. Inténtalo más tarde.', bank: 'Banco', holder: 'Titular', account: 'Cuenta', sender: 'Nombre del ordenante', bankReference: 'Referencia del banco', pick: 'Elegir comprobante (PDF o imagen)', submit: 'Enviar comprobante', sent: 'Comprobante enviado. Administración lo revisará y confirmará el pago.' },
@@ -56,7 +57,7 @@ export function BankTransferProofForm({ order, tenantId }: { order: PaymentOrder
   };
 
   const field = (value: string, onChange: (text: string) => void, label: string) => (
-    <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
+    <AppTextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
   );
 
   if (submit.isSuccess) return null;

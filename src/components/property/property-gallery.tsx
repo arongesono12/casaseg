@@ -13,8 +13,10 @@ import { uniquePropertyImages } from '@/features/properties/property-images';
 type GalleryItem = { id: string; uri: string };
 type PropertyGalleryProps = { visible: boolean; images: string[]; title: string; initialIndex?: number; onClose: () => void };
 
-const GalleryImage = memo(function GalleryImage({ item, width, title, index, total }: { item: GalleryItem; width: number; title: string; index: number; total: number }) {
-  return <Image source={{ uri: item.uri }} cachePolicy="disk" contentFit="contain" style={[styles.image, { width }]} accessibilityLabel={`${title}, ${index + 1} / ${total}`} />;
+// Alto explícito: en una lista horizontal `flex: 1` reparte el ancho, no el alto,
+// y la foto se quedaba en 0 px (solo se veía el fondo negro).
+const GalleryImage = memo(function GalleryImage({ item, width, height, title, index, total }: { item: GalleryItem; width: number; height: number; title: string; index: number; total: number }) {
+  return <Image source={{ uri: item.uri }} cachePolicy="disk" contentFit="contain" transition={150} style={{ width, height }} accessibilityLabel={`${title}, ${index + 1} / ${total}`} />;
 });
 
 export function PropertyGallery({ visible, images, title, initialIndex = 0, onClose }: PropertyGalleryProps) {
@@ -25,6 +27,7 @@ export function PropertyGallery({ visible, images, title, initialIndex = 0, onCl
   const galleryItems = useMemo<GalleryItem[]>(() => uniquePropertyImages(images).map((uri) => ({ id: uri, uri })), [images]);
   const safeInitialIndex = Math.min(Math.max(initialIndex, 0), Math.max(galleryItems.length - 1, 0));
   const [index, setIndex] = useState(safeInitialIndex);
+  const [stageHeight, setStageHeight] = useState(0);
   // Cada vez que la galería se abre (o cambia la foto de partida) el contador
   // vuelve a esa foto. Se ajusta durante el render para no pintar antes el
   // índice anterior, como ocurría con el efecto.
@@ -35,8 +38,8 @@ export function PropertyGallery({ visible, images, title, initialIndex = 0, onCl
     if (openedAt !== null) setIndex(openedAt);
   }
   const renderImage = useCallback<ListRenderItem<GalleryItem>>(
-    ({ item, index: itemIndex }) => <GalleryImage item={item} width={width} title={title} index={itemIndex} total={galleryItems.length} />,
-    [galleryItems.length, title, width],
+    ({ item, index: itemIndex }) => <GalleryImage item={item} width={width} height={stageHeight} title={title} index={itemIndex} total={galleryItems.length} />,
+    [galleryItems.length, stageHeight, title, width],
   );
   const getItemLayout = useCallback(
     (_: ArrayLike<GalleryItem> | null | undefined, itemIndex: number) => ({ length: width, offset: width * itemIndex, index: itemIndex }),
@@ -61,7 +64,7 @@ export function PropertyGallery({ visible, images, title, initialIndex = 0, onCl
             <X color="white" size={24} />
           </Pressable>
         </View>
-        {galleryItems.length ? <FlatList
+        {galleryItems.length ? <View style={styles.stage} onLayout={(event) => setStageHeight(Math.round(event.nativeEvent.layout.height))}>{stageHeight > 0 ? <FlatList
           ref={listRef}
           key={`${visible}-${safeInitialIndex}-${Math.round(width)}`}
           data={galleryItems}
@@ -77,7 +80,8 @@ export function PropertyGallery({ visible, images, title, initialIndex = 0, onCl
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={(event) => syncIndex(Math.min(Math.round(event.nativeEvent.contentOffset.x / width), galleryItems.length - 1))}
           renderItem={renderImage}
-        /> : <View style={styles.empty}><Text style={styles.emptyText}>{t('noPhotos')}</Text></View>}
+          extraData={stageHeight}
+        /> : null}</View> : <View style={styles.empty}><Text style={styles.emptyText}>{t('noPhotos')}</Text></View>}
         <View style={styles.footer}>
           <Text selectable accessibilityLiveRegion="polite" style={styles.counter}>{galleryItems.length ? index + 1 : 0} / {galleryItems.length}</Text>
           {galleryItems.length > 1 ? <FlatList
@@ -109,7 +113,7 @@ const styles = StyleSheet.create({
   header: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 },
   title: { flex: 1, color: 'white', ...textSize.md, fontFamily: fontFamily.bold },
   close: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
-  image: { flex: 1 },
+  stage: { flex: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: 'white', ...textSize.md, fontFamily: fontFamily.medium },
   footer: { paddingBottom: 12, gap: 12 },

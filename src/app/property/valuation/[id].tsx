@@ -320,7 +320,7 @@ function ResultView({ result, property, copy, palette, money, priceSuffix, downl
       </ScrollView>
       <View style={[styles.footer, { borderTopColor: palette.border }]}>
         <Pressable accessibilityRole="button" android_ripple={pressRipple} onPress={onEdit} style={styles.edit}>
-          <Text style={[styles.editText, { color: palette.text }]}>{copy.recalculate}</Text>
+          <Text style={[styles.editText, { color: palette.brandText }]}>{copy.recalculate}</Text>
         </Pressable>
         <PremiumButton label={downloading === 'download' ? copy.downloading : copy.download} icon={Download} loading={downloading === 'download'} disabled={Boolean(downloading)} onPress={() => onDownload('download')} style={styles.flex} />
       </View>

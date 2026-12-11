@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -11,7 +10,7 @@ import { RouteScreen } from '@/components/route-screen';
 import { Building2, UserRound } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
-import { actionGradient, fontFamily, radius, textSize } from '@/constants/theme';
+import { fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchVisibleUserProfile, fetchVisibleUserProperties } from '@/features/profile/public-profile.api';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -55,12 +54,8 @@ export default function VisibleUserProfileScreen() {
       ) : (
         <>
           <View style={[styles.profileCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <View style={[styles.cover, { backgroundColor: palette.brandSoft }]}>
-              {coverImage ? (
-                <Image source={{ uri: coverImage }} contentFit="cover" cachePolicy="disk" style={StyleSheet.absoluteFill} />
-              ) : (
-                <LinearGradient colors={actionGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-              )}
+            <View style={[styles.cover, { backgroundColor: palette.subtle }]}>
+              {coverImage ? <Image source={{ uri: coverImage }} contentFit="cover" cachePolicy="disk" style={StyleSheet.absoluteFill} /> : null}
               <CoverSocialLinks links={user.socialLinks} />
             </View>
             <View style={styles.identity}>

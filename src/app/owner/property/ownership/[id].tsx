@@ -2,7 +2,7 @@ import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { RouteScreen } from '@/components/route-screen';
@@ -31,6 +31,7 @@ import { loadDocumentPicker } from '@/lib/optional-native-modules';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property, PropertyOwnershipDocumentKind, PropertyOwnershipRoute, PropertyOwnershipVerification } from '@/types';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const screenCopy = defineCopy({
   es: { title: 'Verificar la propiedad', route: '¿Cómo acreditas la propiedad?', documents: 'Documentos', pick: 'Elegir archivo', replace: 'Cambiar archivo', issuedOn: 'Fecha de expedición (DD/MM/AAAA)', formats: 'JPG, PNG, WebP o PDF de 10 MB como máximo.', missingFile: 'Adjunta todos los documentos de esta vía.', submit: 'Enviar documentos', sent: 'Documentos enviados. Te avisaremos cuando los revisemos.', reviewNotes: 'Motivo del rechazo', loading: 'Cargando la vivienda' },
@@ -136,7 +137,7 @@ function OwnershipForm({ property }: { property: Property }) {
                   <Text style={[styles.hint, { color: palette.textSecondary }]}>{files[kind]?.name ?? labels[`doc_${kind}_hint`]}</Text>
                 </View>
               </View>
-              {kind === 'registry_certificate' ? <TextInput accessibilityLabel={copy.issuedOn} placeholder={copy.issuedOn} placeholderTextColor={palette.muted} value={issuedOn} onChangeText={setIssuedOn} keyboardType="numbers-and-punctuation" style={[styles.input, { borderColor: palette.border, color: palette.text }]} /> : null}
+              {kind === 'registry_certificate' ? <AppTextInput accessibilityLabel={copy.issuedOn} placeholder={copy.issuedOn} placeholderTextColor={palette.muted} value={issuedOn} onChangeText={setIssuedOn} keyboardType="numbers-and-punctuation" style={[styles.input, { borderColor: palette.border, color: palette.text }]} /> : null}
               <PremiumButton variant="secondary" size="md" label={files[kind] ? copy.replace : copy.pick} onPress={() => void pick(kind)} disabled={submit.isPending} />
             </View>
           ))}

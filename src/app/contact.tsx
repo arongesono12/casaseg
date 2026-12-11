@@ -1,7 +1,7 @@
 import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, StyleSheet, Text, TouchableWithoutFeedback, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton, SurfaceCard } from '@/components/ui/premium';
@@ -10,6 +10,7 @@ import { submitContactForm } from '@/features/contact/contact.api';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const contactCopy = defineCopy({
   es: { title: 'Contactar con CasasEG', subtitle: 'Cuéntanos en qué podemos ayudarte.', name: 'Nombre', email: 'Correo electrónico', message: 'Mensaje', send: 'Enviar mensaje', sent: 'Tu mensaje se ha enviado. Te responderemos por correo.', back: 'Volver al perfil' },
@@ -31,9 +32,9 @@ export default function ContactScreen() {
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View>
             <SurfaceCard style={styles.card}>
-                <TextInput accessibilityLabel={copy.name} value={name} onChangeText={setName} placeholder={copy.name} placeholderTextColor={palette.muted} autoComplete="name" style={[styles.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
-                <TextInput accessibilityLabel={copy.email} value={email} onChangeText={setEmail} placeholder={copy.email} placeholderTextColor={palette.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" style={[styles.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
-                <TextInput accessibilityLabel={copy.message} value={message} onChangeText={setMessage} placeholder={copy.message} placeholderTextColor={palette.muted} multiline maxLength={5000} style={[styles.input, styles.message, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
+                <AppTextInput accessibilityLabel={copy.name} value={name} onChangeText={setName} placeholder={copy.name} placeholderTextColor={palette.muted} autoComplete="name" style={[styles.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
+                <AppTextInput accessibilityLabel={copy.email} value={email} onChangeText={setEmail} placeholder={copy.email} placeholderTextColor={palette.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" style={[styles.input, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
+                <AppTextInput accessibilityLabel={copy.message} value={message} onChangeText={setMessage} placeholder={copy.message} placeholderTextColor={palette.muted} multiline maxLength={5000} style={[styles.input, styles.message, { color: palette.text, borderColor: palette.border, backgroundColor: palette.surface }]} />
                 {send.error ? <Text accessibilityRole="alert" style={[styles.body, { color: palette.errorText }]}>{send.error.message}</Text> : null}
                 <PremiumButton label={copy.send} loading={send.isPending} disabled={send.isPending || !name.trim() || !email.trim() || message.trim().length < 10} onPress={() => send.mutate()} />
             </SurfaceCard>

@@ -3,8 +3,7 @@ import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchOwnerEntitlements, ownerPlanKeys } from '@/features/owner/owner-plan.api';
 import { profileSubscriptionTier } from '@/features/profile/subscription-tier';
 import { showSuccessToast } from '@/stores/toast-store';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Redirect, router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -15,11 +14,12 @@ import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
 import { ActivityPanel } from '@/components/profile/activity-panel';
 import { ProfileHeaderCard } from '@/components/profile/profile-header-card';
-import { ProfileTabs, useProfileSectionLabel, type ProfileTab } from '@/components/profile/profile-tabs';
+import { ProfileMenu, ProfileSummaryHeader } from '@/components/profile/profile-menu';
+import { useProfileSectionLabel, type ProfileTab } from '@/components/profile/profile-tabs';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { ArrowLeft, Building2, Check, CheckCircle2, HomeCheck, Lock, LogOut, ShieldCheck } from '@/components/ui/icons';
 import { PremiumButton, SectionTitle, SurfaceCard } from '@/components/ui/premium';
-import { actionGradient, colors, controlHeight, fontFamily, radius, textSize, touchTarget, withAlpha, type AppPalette } from '@/constants/theme';
+import { colors, controlHeight, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
 import { useCurrentProfile, useUpdateProfileExtras, useUpdateProfilePhone } from '@/features/auth/use-current-profile';
 import { pickAndUploadProfileImage, removeUploadedProfileImage } from '@/features/auth/profile-media';
 import { PhoneNumberField, useDetectedCallingCountry } from '@/components/phone-number-field';
@@ -29,7 +29,7 @@ import { isValidProfilePhone, normalizeProfilePhone } from '@/features/auth/prof
 import { useRecoveryPhone } from '@/features/auth/use-recovery-phone';
 import { socialFormFromLinks, socialLinksFromForm, socialNetworks, socialUrlPrefix, type SocialLinksForm, type SocialNetworkKey } from '@/features/profile/social-links';
 import { isAdminRole, isOwnerRole } from '@/lib/access-control';
-import { onBrandRipple, pressRipple, usesRipple } from '@/lib/press-feedback';
+import { pressRipple, usesRipple } from '@/lib/press-feedback';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -78,6 +78,8 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const profileScrollRef = useRef<ScrollViewInstance>(null);
   const [editing, setEditing] = useState(false);
+  // Resumen de la referencia; «Mostrar perfil» abre la ficha completa con el formulario.
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [mediaSaving, setMediaSaving] = useState<'avatars' | 'covers' | null>(null);
   const [mediaError, setMediaError] = useState<string>();
   // `?tab=payments` llega desde las notificaciones de pago (notificationRoute).
@@ -149,7 +151,15 @@ export default function ProfileScreen() {
       showHero={false}
       maxWidth={PROFILE_MAX_WIDTH}
       bottomInsetHandled={Platform.OS === 'android'}
-      topContent={(
+      topContent={!detailsOpen && !editing ? (
+        <ProfileSummaryHeader
+          name={user.name}
+          avatar={profile.data?.avatar ?? user.avatar}
+          roleLabel={roleLabel}
+          topInset={Platform.OS === 'ios' ? 0 : insets.top}
+          onShowProfile={() => setDetailsOpen(true)}
+        />
+      ) : (
         <ProfileHeaderCard
           subscriptionTier={subscriptionTier}
           subscriptionLoading={subscriptionLoading}
@@ -189,50 +199,52 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
+      {!detailsOpen && !editing ? (
+        <ProfileMenu
+          isOwner={isOwnerRole(role)}
+          isAdmin={isAdminRole(role)}
+          onPersonalInfo={() => setDetailsOpen(true)}
+          onActivity={() => changeTab('activity')}
+          onSettings={() => changeTab('settings')}
+          onSignOut={() => void signOut()}
+        />
+      ) : (
         <>
-          <ProfileDetailsForm
-            key={user.id}
-            initialName={user.name}
-            email={user.email}
-            initialPhone={profile.data?.phone ?? ''}
-            initialAbout={profile.data?.about ?? ''}
-            initialSocialLinks={profile.data?.socialLinks ?? {}}
-            profileLoading={!profile.data && !profile.isError && !profile.isSuccess}
-            profileUnavailable={!profile.data && (profile.isError || profile.isSuccess)}
-            onRetry={() => void profile.refetch()}
-            onSave={saveProfile}
-            editing={editing}
-            onEditingChange={(next) => {
-              setEditing(next);
-              setMediaError(undefined);
-              if (next) requestAnimationFrame(() => profileScrollRef.current?.scrollTo({ y: 0, animated: true }));
-            }}
-            mediaSaving={Boolean(mediaSaving)}
-            palette={palette}
-            wide={wide}
-          />
-
-          <ProfileTabs onChange={changeTab} />
-
-          {/* Solo un número internacional (E.164) puede verificarse por SMS en Clerk. */}
-          {recovery && savedPhone && isValidProfilePhone(savedPhone) && !editing ? (
-            <RecoveryPhoneCard key={savedPhone} phone={savedPhone} recovery={recovery} palette={palette} />
-          ) : null}
-
-          {isAdminRole(role) ? (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/admin' as Href)} android_ripple={onBrandRipple} style={({ pressed }) => [styles.ownerCta, pressed && !usesRipple && styles.pressed]}>
-              <LinearGradient colors={actionGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ownerGradient}>
-                <View style={styles.ownerCopy}>
-                  <View style={styles.ownerEyebrow}><ShieldCheck color={colors.onBrandMuted} size={15} /><Text style={styles.ownerEyebrowText}>{copy.adminEyebrow}</Text></View>
-                  <Text style={styles.ownerTitle}>{copy.adminPanel}</Text>
-                  <Text style={styles.ownerDescription}>{copy.adminPanelBody}</Text>
-                </View>
-              </LinearGradient>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => { setEditing(false); setDetailsOpen(false); }} hitSlop={8} style={({ pressed }) => [styles.detailsBack, pressed && styles.pressed]}>
+              <ArrowLeft color={palette.text} size={20} />
+              <Text style={[styles.detailsBackText, { color: palette.text }]}>{t('profile')}</Text>
             </Pressable>
-          ) : null}
-
-          {signOutButton}
-        </>
+            <ProfileDetailsForm
+              key={user.id}
+              initialName={user.name}
+              email={user.email}
+              initialPhone={profile.data?.phone ?? ''}
+              initialAbout={profile.data?.about ?? ''}
+              initialSocialLinks={profile.data?.socialLinks ?? {}}
+              profileLoading={!profile.data && !profile.isError && !profile.isSuccess}
+              profileUnavailable={!profile.data && (profile.isError || profile.isSuccess)}
+              onRetry={() => void profile.refetch()}
+              onSave={saveProfile}
+              editing={editing}
+              onEditingChange={(next) => {
+                setEditing(next);
+                setMediaError(undefined);
+                if (next) requestAnimationFrame(() => profileScrollRef.current?.scrollTo({ y: 0, animated: true }));
+              }}
+              mediaSaving={Boolean(mediaSaving)}
+              palette={palette}
+              wide={wide}
+            />
+  
+            {/* Solo un número internacional (E.164) puede verificarse por SMS en Clerk. */}
+            {recovery && savedPhone && isValidProfilePhone(savedPhone) && !editing ? (
+              <RecoveryPhoneCard key={savedPhone} phone={savedPhone} recovery={recovery} palette={palette} />
+            ) : null}
+  
+  
+            {signOutButton}
+          </>
+      )}
 
       {Platform.OS !== 'android' && <View style={styles.tabSpacer} />}
       </RouteScreen>
@@ -492,13 +504,8 @@ const styles = StyleSheet.create({
   trustCopy: { flex: 1, gap: 3 },
   trustTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   trustDescription: { fontFamily: fontFamily.regular, ...textSize.sm },
-  ownerCta: { borderRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden', boxShadow: `0 14px 30px ${withAlpha(colors.brand, 0.20)}` },
-  ownerGradient: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  ownerCopy: { flex: 1, minWidth: 0, gap: 8 },
-  ownerEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ownerEyebrowText: { minWidth: 0, flexShrink: 1, color: colors.onBrandMuted, ...textSize.xs, fontFamily: fontFamily.semibold },
-  ownerTitle: { color: 'white', ...textSize.lg, fontFamily: fontFamily.extrabold },
-  ownerDescription: { fontFamily: fontFamily.regular, color: colors.onBrandMuted, ...textSize.sm },
+  detailsBack: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  detailsBackText: { ...textSize.md, fontFamily: fontFamily.semibold },
   signOut: { maxWidth: '100%', minHeight: controlHeight.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
   signOutText: { minWidth: 0, flexShrink: 1, textAlign: 'center', ...textSize.md, fontFamily: fontFamily.bold },
   pressed: { opacity: 0.76, transform: [{ scale: 0.992 }] },

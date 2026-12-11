@@ -14,7 +14,7 @@ export const ratingCopy = defineCopy({
     loginRequired: 'Inicia sesión para valorar esta vivienda.', loginAction: 'Iniciar sesión',
     notClient: 'Solo los clientes pueden valorar viviendas. Propietarios y administradores no votan.', isOwner: 'No puedes valorar tu propia vivienda.', inactiveProperty: 'Esta vivienda aún no está publicada.',
     selectRating: 'Elige de 1 a 5 estrellas para continuar.', loadError: 'No pudimos cargar tu valoración.', submitError: 'No se pudo guardar la valoración. Inténtalo de nuevo.', retry: 'Reintentar',
-    sectionTitle: 'Valoraciones', noRatings: 'Aún no hay valoraciones. ¡Sé el primero en opinar!', newListing: 'Nuevo',
+    sectionTitle: 'Valoraciones', showAllRatings: 'Mostrar las {count} reseñas', searchRatings: 'Buscar en las reseñas', noMatchingRatings: 'Ninguna reseña contiene ese texto.', noRatings: 'Aún no hay valoraciones. ¡Sé el primero en opinar!', newListing: 'Nuevo',
     ratingsCount: '{count} valoraciones', ratingsCountOne: '1 valoración', verifiedStay: 'Estancia verificada', loadRatingsError: 'No se pudieron cargar las valoraciones.', openRating: 'Valorar esta vivienda',
   },
   fr: {
@@ -28,7 +28,7 @@ export const ratingCopy = defineCopy({
     loginRequired: 'Connectez-vous pour évaluer ce logement.', loginAction: 'Se connecter',
     notClient: 'Seuls les clients peuvent évaluer les logements. Propriétaires et administrateurs ne votent pas.', isOwner: 'Vous ne pouvez pas évaluer votre propre logement.', inactiveProperty: 'Ce logement n’est pas encore publié.',
     selectRating: 'Choisissez de 1 à 5 étoiles pour continuer.', loadError: 'Impossible de charger votre note.', submitError: 'La note n’a pas pu être enregistrée. Réessayez.', retry: 'Réessayer',
-    sectionTitle: 'Évaluations', noRatings: 'Pas encore d’évaluation. Soyez le premier à donner votre avis !', newListing: 'Nouveau',
+    sectionTitle: 'Évaluations', showAllRatings: 'Afficher les {count} avis', searchRatings: 'Rechercher dans les avis', noMatchingRatings: 'Aucun avis ne contient ce texte.', noRatings: 'Pas encore d’évaluation. Soyez le premier à donner votre avis !', newListing: 'Nouveau',
     ratingsCount: '{count} évaluations', ratingsCountOne: '1 évaluation', verifiedStay: 'Séjour vérifié', loadRatingsError: 'Impossible de charger les évaluations.', openRating: 'Évaluer ce logement',
   },
   en: {
@@ -42,7 +42,7 @@ export const ratingCopy = defineCopy({
     loginRequired: 'Sign in to rate this home.', loginAction: 'Sign in',
     notClient: 'Only clients can rate homes. Owners and administrators cannot vote.', isOwner: 'You cannot rate your own home.', inactiveProperty: 'This home is not published yet.',
     selectRating: 'Choose 1 to 5 stars to continue.', loadError: 'We could not load your rating.', submitError: 'The rating could not be saved. Please try again.', retry: 'Retry',
-    sectionTitle: 'Ratings', noRatings: 'No ratings yet. Be the first to share your opinion!', newListing: 'New',
+    sectionTitle: 'Ratings', showAllRatings: 'Show all {count} reviews', searchRatings: 'Search reviews', noMatchingRatings: 'No review contains that text.', noRatings: 'No ratings yet. Be the first to share your opinion!', newListing: 'New',
     ratingsCount: '{count} ratings', ratingsCountOne: '1 rating', verifiedStay: 'Verified stay', loadRatingsError: 'The ratings could not be loaded.', openRating: 'Rate this home',
   },
 });

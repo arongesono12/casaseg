@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { PremiumButton } from '@/components/ui/premium';
 import { fontFamily, radius, textSize } from '@/constants/theme';
@@ -8,6 +8,7 @@ import { findAdminPaymentTickets } from '@/features/admin/admin-rental-payments.
 import { normalizePaymentTicketCode } from '@/features/payments/payment-ticket';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const copy = defineCopy({
   es: { title: 'Verificar ticket de pago', code: 'Código de verificación', search: 'Buscar ticket', loading: 'Buscando…', invalid: 'Introduce el código del ticket.', error: 'No se pudo consultar el ticket. Vuelve a intentarlo.', empty: 'No se encontraron pagos con ese código.', multiple: 'Varios pagos coinciden. Comprueba el titular y la referencia.', rental: 'Alquiler', subscription: 'Suscripción', pending: 'Pendiente', processing: 'En proceso', completed: 'Pagado', failed: 'Fallido', cancelled: 'Cancelado', expired: 'Vencido', refunded: 'Reembolsado', awaiting_review: 'En revisión', amountUnknown: 'Sin importe registrado' },
@@ -43,7 +44,7 @@ export function AdminPaymentTicketSearch() {
 
   return <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
     <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>{labels.title}</Text>
-    <TextInput
+    <AppTextInput
       accessibilityLabel={labels.code}
       placeholder={labels.code}
       placeholderTextColor={palette.textSecondary}

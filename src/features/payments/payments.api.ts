@@ -1,5 +1,6 @@
 import { canUseStripeCheckout } from '@/features/payments/stripe-checkout-access';
 import { FunctionsHttpError } from '@supabase/supabase-js';
+import { functionErrorMessage } from '@/lib/function-error';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -92,18 +93,6 @@ export async function fetchPaymentOrder(orderId: string): Promise<PaymentOrder> 
   if (error) throw error;
   if (!data) throw new Error('La orden de pago no existe.');
   return mapPaymentOrder(data as PaymentOrderRow);
-}
-
-async function functionErrorMessage(error: unknown, fallback: string): Promise<string> {
-  if (error instanceof FunctionsHttpError) {
-    try {
-      const body: unknown = await error.context.clone().json();
-      if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') return body.error;
-    } catch {
-      // Cuerpo no JSON: se usa el mensaje genérico.
-    }
-  }
-  return fallback;
 }
 
 function isUnauthorized(error: unknown): boolean {

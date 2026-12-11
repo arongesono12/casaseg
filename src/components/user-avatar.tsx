@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -29,12 +30,16 @@ export function UserAvatar({ name, uri, size = 52, onPress, accessibilityLabel }
   const imageUrl = normalizeAvatarUrl(uri);
   const { locale } = useI18n();
   const photoLabel = { es: 'Foto de perfil de', fr: 'Photo de profil de', en: 'Profile photo of' }[locale];
+  // Las iniciales solo se ven hasta que carga la foto: con fotos con transparencia se veían a través.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const photoShown = Boolean(imageUrl) && loadedUrl === imageUrl;
   const children = (
     <>
-      <Text style={[styles.initials, { fontFamily: fontFamily.regular, fontSize: Math.max(14, size * 0.34) }]}>{getInitials(name)}</Text>
+      {!photoShown ? <Text style={[styles.initials, { fontFamily: fontFamily.regular, fontSize: Math.max(14, size * 0.34) }]}>{getInitials(name)}</Text> : null}
       {imageUrl && (
         <Image
           source={{ uri: imageUrl }}
+          onLoad={() => setLoadedUrl(imageUrl)}
           cachePolicy="disk"
           contentFit="cover"
           transition={160}
@@ -43,7 +48,7 @@ export function UserAvatar({ name, uri, size = 52, onPress, accessibilityLabel }
       )}
     </>
   );
-  const style = [styles.avatar, { width: size, height: size, borderRadius: size / 2 }];
+  const style = [styles.avatar, { width: size, height: size, borderRadius: size / 2 }, photoShown && styles.photoBackground];
 
   if (onPress) return (
     <Pressable
@@ -75,6 +80,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.brand,
   },
+  photoBackground: { backgroundColor: colors.surface },
   initials: {
     color: 'white',
     fontFamily: fontFamily.bold,

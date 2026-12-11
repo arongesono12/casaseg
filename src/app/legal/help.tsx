@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
-import { ChevronDown, ChevronUp, HelpCircle, Mail, MessageCircle, ShieldCheck, Star } from '@/components/ui/icons';
+import { ChevronDown, ChevronUp, Mail, MessageCircle, ShieldCheck, Star } from '@/components/ui/icons';
 import { IconTile, PremiumButton, SectionTitle } from '@/components/ui/premium';
-import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
+import { cardShadow, fontFamily, radius, textSize } from '@/constants/theme';
 import { reviewsCopy } from '@/features/reviews/app-reviews-copy';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -58,8 +58,8 @@ export default function Help() {
         <PremiumButton label={copy.writeSupport} icon={Mail} onPress={() => contactSupport(copy.supportSubject)} style={styles.supportButton} />
       </View>
 
-      <View style={[styles.security, { backgroundColor: `${colors.success}0D`, borderColor: `${colors.success}25` }]}>
-        <ShieldCheck color={colors.success} size={23} />
+      <View style={[styles.security, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <ShieldCheck color={palette.text} size={23} />
         <Text style={[styles.securityText, { color: palette.textSecondary }]}>{copy.security}</Text>
       </View>
 
@@ -68,13 +68,12 @@ export default function Help() {
         {faqs.map((faq, index) => {
           const open = openIndex === index;
           return (
-            <Pressable key={faq.question} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpenIndex(open ? null : index)} style={({ pressed }) => [styles.faq, { backgroundColor: palette.surface, borderColor: open ? `${colors.brand}38` : palette.border }, pressed && styles.pressed]}>
+            <Pressable key={faq.question} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpenIndex(open ? null : index)} style={({ pressed }) => [styles.faq, { borderBottomColor: palette.border }, pressed && styles.pressed]}>
               <View style={styles.faqHeader}>
-                <View style={[styles.faqIcon, { backgroundColor: open ? `${colors.brand}14` : palette.subtle }]}><HelpCircle color={open ? colors.brand : palette.textSecondary} size={20} /></View>
                 <Text style={[styles.question, { color: palette.text }]}>{faq.question}</Text>
-                {open ? <ChevronUp color={palette.brandIcon} size={20} /> : <ChevronDown color={palette.muted} size={20} />}
+                {open ? <ChevronUp color={palette.text} size={20} /> : <ChevronDown color={palette.text} size={20} />}
               </View>
-              {open ? <Text style={[styles.answer, { color: palette.textSecondary, borderTopColor: palette.border }]}>{faq.answer}</Text> : null}
+              {open ? <Text style={[styles.answer, { color: palette.textSecondary }]}>{faq.answer}</Text> : null}
             </Pressable>
           );
         })}
@@ -88,16 +87,16 @@ export default function Help() {
 const styles = StyleSheet.create({
   supportCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 14, alignItems: 'center', gap: 10, boxShadow: cardShadow },
   supportCopy: { alignItems: 'center', gap: 5 },
-  supportTitle: { ...textSize.xl, fontFamily: fontFamily.bold, textAlign: 'center' },
+  supportTitle: { ...textSize.xl, fontFamily: fontFamily.semibold, textAlign: 'center' },
   supportText: { fontFamily: fontFamily.regular, maxWidth: 420, ...textSize.sm, textAlign: 'center' },
   supportButton: { width: '100%', maxWidth: 320, marginTop: 7 },
   security: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   securityText: { fontFamily: fontFamily.regular, flex: 1, ...textSize.xs },
-  faqList: { gap: 9 },
-  faq: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', paddingHorizontal: 16, overflow: 'hidden' },
-  faqHeader: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  faqIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  question: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
-  answer: { fontFamily: fontFamily.regular, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 12, ...textSize.sm },
+  // Filas plegables de la referencia: sin tarjeta, separadas por una línea fina.
+  faqList: {},
+  faq: { borderBottomWidth: StyleSheet.hairlineWidth },
+  faqHeader: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  question: { flex: 1, ...textSize.md, fontFamily: fontFamily.regular },
+  answer: { fontFamily: fontFamily.regular, paddingBottom: 16, ...textSize.sm },
   pressed: { opacity: 0.78 },
 });

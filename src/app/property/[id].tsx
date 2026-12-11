@@ -21,31 +21,26 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PropertyGallery } from "@/components/property/property-gallery";
-import {
-    AmenityChip,
-    Badge,
-    SecondaryButton,
-    Section,
-} from "@/components/property/detail/detail-parts";
+import { SecondaryButton } from "@/components/property/detail/detail-parts";
 import { detailCopy } from "@/components/property/detail/detail-copy";
 import { ReservationCard } from "@/components/property/detail/reservation-card";
 import { PropertyRatingSheet } from "@/components/property/detail/property-rating-sheet";
 import { PropertyRatings } from "@/components/property/detail/property-ratings";
 import { ratingCopy } from "@/components/property/detail/rating-copy";
-import { CasasegLogo } from "@/components/ui/casaseg-logo";
+import { AmenityList, Divider, ExpandableText, Highlights, HostSummary, LinkRow, PhotoGrid, ReportListing, SectionHeading, useSectionCopy } from "@/components/property/detail/listing-sections";
 import {
     ArrowLeft,
-    ChevronRight,
+    Calendar,
     Clock,
     Heart,
     Home,
     MapPin,
     Share2,
+    ShieldCheck,
+    Sparkles,
     Star,
-    TrendingUp,
 } from "@/components/ui/icons";
 import { PremiumButton } from "@/components/ui/premium";
-import { UserAvatar } from "@/components/user-avatar";
 import { colors, fontFamily, radius, textSize, touchTarget, typography, type AppPalette } from '@/constants/theme';
 import { propertyKeys } from "@/features/properties/api/property.keys";
 import { uniquePropertyImages } from "@/features/properties/property-images";
@@ -60,15 +55,14 @@ import { trackPropertyView } from "@/features/properties/property-views";
 import { haptics } from "@/lib/haptics";
 import { useAuth } from "@/providers/auth-context";
 import { valuationCopy } from "@/features/properties/valuation-copy";
-import { useCopy, useI18n } from "@/providers/i18n-context";
+import { interpolate, useCopy, useI18n } from "@/providers/i18n-context";
 import { useAppTheme } from "@/providers/theme-context";
 import { formatXaf } from "@/utils/formatters";
 
 // Escala de espaciado de la pantalla: un solo margen lateral y un solo ritmo
 // vertical entre bloques evitan que cada sección invente el suyo.
 const gutter = 16;
-const blockGap = 16;
-const sheetOverlap = 28;
+const sheetOverlap = 0;
 
 const blurhash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
 const HeroSlide = memo(function HeroSlide({
@@ -119,13 +113,14 @@ export default function PropertyDetailScreen() {
     id: string;
     conversationId?: string;
   }>();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { palette, resolvedMode } = useAppTheme();
+  const { palette } = useAppTheme();
   const { t, locale } = useI18n();
   const copy = detailCopy[locale];
   const ratingText = useCopy(ratingCopy);
   const valuationText = useCopy(valuationCopy);
+  const sectionText = useSectionCopy();
   const { isAuthenticated } = useAuth();
   // owner_id guarda el uuid de Supabase; user.id es el id de Clerk.
   const profileId = useProfileId();
@@ -138,7 +133,6 @@ export default function PropertyDetailScreen() {
     void trackPropertyView({ propertyId: id, ownerId: propertyOwnerId, viewerId: profileId });
   }, [id, profileId, propertyOwnerId]);
   const wide = width >= 900;
-  const stackTrust = width < 360 || fontScale >= 1.5;
   const [galleryVisible, setGalleryVisible] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [ratingOpen, setRatingOpen] = useState(false);
@@ -156,8 +150,17 @@ export default function PropertyDetailScreen() {
   const images = useMemo(() => {
     return uniquePropertyImages(property?.imageUrls ?? []);
   }, [property?.imageUrls]);
+  // Tocar la foto abre la rejilla de la referencia; desde ella, cada foto se ve a
+  // pantalla completa. Con una sola foto se salta la rejilla.
+  const [gridVisible, setGridVisible] = useState(false);
   const openGalleryAt = useCallback((index: number) => {
     setGalleryIndex(index);
+    if (images.length > 1) setGridVisible(true);
+    else setGalleryVisible(true);
+  }, [images.length]);
+  const openFullscreenAt = useCallback((index: number) => {
+    setGalleryIndex(index);
+    setGridVisible(false);
     setGalleryVisible(true);
   }, []);
   const renderHeroImage = useCallback<ListRenderItem<string>>(
@@ -402,170 +405,124 @@ export default function PropertyDetailScreen() {
                   <Text selectable style={[styles.title, { color: palette.text }]}>
                     {property.title}
                   </Text>
-                  <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-                    {t("entireHome", { location: property.location })}
-                  </Text>
-                  <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-                    {t("beds", { count: String(property.bedrooms) })} ·{" "}
-                    {t("baths", { count: String(property.bathrooms) })} ·{" "}
-                    {property.area ? `${property.area} m²` : "—"}
-                  </Text>
-                  <View style={styles.badgeRow}>
-                    <Badge
-                      label={category}
-                      backgroundColor={palette.brandSoft}
-                      textColor={palette.brandText}
-                    />
-                    {property.isNew && (
-                      <Badge
-                        label={t("newBadge")}
-                        backgroundColor={palette.brand}
-                        textColor={colors.onBrand}
-                      />
-                    )}
-                    <Badge
-                      label={property.isOccupied ? t("occupied") : t("available")}
-                      backgroundColor={
-                        property.isOccupied
-                          ? `${colors.warning}20`
-                          : `${colors.success}1C`
-                      }
-                      textColor={property.isOccupied
-                        ? (resolvedMode === 'dark' ? '#FCD34D' : '#92400E')
-                        : (resolvedMode === 'dark' ? '#6EE7B7' : '#047857')}
-                    />
+                  {/* Valoración, reseñas y ubicación en una línea, como la referencia. */}
+                  <View style={styles.metaRow}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={ratingText.openRating}
+                      onPress={() => setRatingOpen(true)}
+                      style={({ pressed }) => [styles.metaRating, pressed && styles.pressed]}
+                    >
+                      <Star color={colors.warning} fill={colors.warning} size={14} />
+                      <Text style={[styles.metaStrong, { color: palette.text }]}>
+                        {property.reviewCount > 0 ? property.rating.toFixed(2) : ratingText.newListing}
+                      </Text>
+                      {property.reviewCount > 0 && (
+                        <Text style={[styles.metaStrong, styles.underline, { color: palette.text }]}>
+                          · {property.reviewCount === 1 ? ratingText.ratingsCountOne : interpolate(ratingText.ratingsCount, { count: property.reviewCount })}
+                        </Text>
+                      )}
+                    </Pressable>
                   </View>
+                  <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
+                    {category} · {property.location}
+                  </Text>
                 </View>
+
+                <Divider palette={palette} />
+
+                <HostSummary
+                  title={t("ownerBy", { name: property.ownerName })}
+                  caption={`${t("beds", { count: String(property.bedrooms) })} · ${t("baths", { count: String(property.bathrooms) })}${property.area ? ` · ${property.area} m²` : ""}`}
+                  name={property.ownerName}
+                  avatar={property.ownerAvatar}
+                  palette={palette}
+                  onPress={contactHost}
+                  onAvatar={() => router.push({ pathname: '/users/[id]', params: { id: property.ownerId } })}
+                />
+
+                <Divider palette={palette} />
+
+                <Highlights
+                  palette={palette}
+                  items={[
+                    verified
+                      ? { icon: ShieldCheck, title: t("verifiedByCasaseg"), caption: copy.hostVerified }
+                      : { icon: Clock, title: t(property.legalStatus === "pending" ? "legalPending" : "legalRestricted") },
+                    { icon: MapPin, title: property.location, caption: copy.locationTitle },
+                    { icon: Calendar, title: property.isOccupied ? t("occupied") : t("available"), caption: copy.noCharge },
+                    ...(property.isNew ? [{ icon: Sparkles, title: t("newBadge") }] : []),
+                  ]}
+                />
+
+                <Divider palette={palette} />
+
+                <ExpandableText text={property.description || "—"} title={t("description")} palette={palette} />
 
                 {!wide && reservationCard}
 
-                {/* Bloque de confianza del rediseño B: verificación, valoración y reseñas. */}
-                <View style={[styles.trustSummary, stackTrust && styles.trustSummaryStacked, { borderColor: palette.border }]}>
-                  <View style={[styles.trustCell, styles.trustCellWide, stackTrust && styles.trustCellStacked]}>
-                    {verified ? (
-                      <CasasegLogo width={26} />
-                    ) : (
-                      <Clock color={palette.textSecondary} size={20} />
-                    )}
-                    <Text style={[styles.trustLabel, { color: palette.text }]}>
-                      {verified
-                        ? t("verifiedByCasaseg")
-                        : t(property.legalStatus === "pending" ? "legalPending" : "legalRestricted")}
-                    </Text>
-                  </View>
-                  <View style={[styles.trustDivider, stackTrust && styles.trustDividerStacked, { backgroundColor: palette.border }]} />
-                  {/* Tocar la estrella abre el formulario de valoración, como en la web. */}
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ratingText.openRating}
-                    onPress={() => setRatingOpen(true)}
-                    style={({ pressed }) => [styles.trustCell, stackTrust && styles.trustCellStacked, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.trustValue, { color: palette.text }]}>
-                      {property.reviewCount > 0 ? property.rating.toFixed(1) : ratingText.newListing}
-                    </Text>
-                    <View style={styles.stars}>
-                      {[0, 1, 2, 3, 4].map((star) => (
-                        <Star
-                          key={star}
-                          color={property.reviewCount > 0 ? colors.warning : palette.text}
-                          fill={property.reviewCount > 0 && star < Math.round(property.rating) ? colors.warning : "transparent"}
-                          size={11}
-                        />
-                      ))}
-                    </View>
-                  </Pressable>
-                  <View style={[styles.trustDivider, stackTrust && styles.trustDividerStacked, { backgroundColor: palette.border }]} />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ratingText.openRating}
-                    onPress={() => setRatingOpen(true)}
-                    style={({ pressed }) => [styles.trustCell, stackTrust && styles.trustCellStacked, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.trustValue, { color: palette.text }]}>
-                      {property.reviewCount}
-                    </Text>
-                    <Text style={[styles.trustLink, { color: palette.text }]}>
-                      {t("reviewsLabel")}
-                    </Text>
-                  </Pressable>
+                <Divider palette={palette} />
+
+                <View style={styles.block}>
+                  <SectionHeading title={copy.amenities} palette={palette} />
+                  <AmenityList
+                    amenities={property.amenities}
+                    labelFor={(amenity) => amenityLabel(amenity, locale)}
+                    title={copy.amenities}
+                    emptyLabel={copy.noAmenities}
+                    palette={palette}
+                  />
                 </View>
+
+                <Divider palette={palette} />
+
+                <View style={styles.block}>
+                  <SectionHeading title={copy.locationTitle} palette={palette} />
+                  <Text style={[styles.metaStrong, { color: palette.text }]}>{property.location}</Text>
+                  <PremiumButton
+                    variant="secondary"
+                    label={copy.maps}
+                    icon={MapPin}
+                    onPress={openMaps}
+                  />
+                </View>
+
+                <Divider palette={palette} />
 
                 <PropertyRatings propertyId={property.id} onRate={() => setRatingOpen(true)} />
 
-                {/* Sin sello de "verificado": la app no guarda la verificación del propietario. */}
-                <View style={[styles.hostRow, { borderBottomColor: palette.border }]}>
-                  <UserAvatar
-                    name={property.ownerName}
-                    uri={property.ownerAvatar}
-                    size={48}
-                    onPress={() => router.push({ pathname: '/users/[id]', params: { id: property.ownerId } })}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={contactLabel}
-                    onPress={contactHost}
-                    style={({ pressed }) => [styles.hostContact, pressed && styles.pressed]}
-                  >
-                    <View style={styles.flex}>
-                      <Text numberOfLines={1} style={[styles.hostName, { color: palette.text }]}>
-                        {t("ownerBy", { name: property.ownerName })}
-                      </Text>
-                      <Text style={[styles.hostCaption, { color: palette.textSecondary }]}>
-                        {contactLabel}
-                      </Text>
-                    </View>
-                    <ChevronRight color={palette.textSecondary} size={22} />
-                  </Pressable>
-                </View>
+                <Divider palette={palette} />
 
-                <Section title={t("description")} palette={palette}>
-                  <Text
-                    selectable
-                    style={[styles.body, { color: palette.textSecondary }]}
-                  >
-                    {property.description || "—"}
-                  </Text>
-                </Section>
+                <LinkRow
+                  title={property.isOccupied ? t("occupied") : t("available")}
+                  caption={contactLabel}
+                  onPress={contactHost}
+                  palette={palette}
+                />
+                <Divider palette={palette} />
+                <LinkRow
+                  title={valuationText.open}
+                  caption={valuationText.openHint}
+                  onPress={() => router.push({ pathname: "/property/valuation/[id]", params: { id: property.id } })}
+                  palette={palette}
+                />
+                <Divider palette={palette} />
+                <LinkRow
+                  title={sectionText.refundPolicy}
+                  caption={sectionText.refundCaption}
+                  onPress={() => router.push("/legal/refund-policy")}
+                  palette={palette}
+                />
+                <Divider palette={palette} />
+                <LinkRow
+                  title={sectionText.helpCenter}
+                  caption={sectionText.helpCaption}
+                  onPress={() => router.push("/legal/help")}
+                  palette={palette}
+                />
+                <Divider palette={palette} />
 
-                <Section title={copy.amenities} palette={palette}>
-                  {property.amenities.length ? (
-                    <View style={styles.amenitiesGrid}>
-                      {property.amenities.map((amenity) => (
-                        <AmenityChip
-                          key={amenity}
-                          amenity={amenity}
-                          label={amenityLabel(amenity, locale)}
-                          palette={palette}
-                        />
-                      ))}
-                    </View>
-                  ) : (
-                    <Text style={[styles.body, { color: palette.textSecondary }]}>
-                      {copy.noAmenities}
-                    </Text>
-                  )}
-                </Section>
-
-                {/* La dirección ya aparece bajo el título: aquí solo la acción. */}
-                <Section title={copy.locationTitle} palette={palette}>
-                  <SecondaryButton
-                    label={copy.maps}
-                    onPress={openMaps}
-                    palette={palette}
-                    icon={<MapPin color={palette.brandIcon} size={19} />}
-                  />
-                  {/* Valoración automática (AVM) con comparables de la zona, como en la web. */}
-                  <SecondaryButton
-                    label={valuationText.open}
-                    onPress={() => router.push({ pathname: "/property/valuation/[id]", params: { id: property.id } })}
-                    palette={palette}
-                    icon={<TrendingUp color={palette.brandIcon} size={19} />}
-                  />
-                  <Text style={[styles.valuationHint, { color: palette.textSecondary }]}>
-                    {valuationText.openHint}
-                  </Text>
-                </Section>
+                <ReportListing propertyId={property.id} propertyTitle={property.title} palette={palette} />
               </View>
             </View>
 
@@ -585,11 +542,24 @@ export default function PropertyDetailScreen() {
             },
           ]}
         >
+          {/* Barra de reserva de la referencia: precio a la izquierda y acción a la derecha. */}
+          <View style={styles.ctaPrice}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.ctaAmount, { color: palette.text }]}>{price}</Text>
+            <Text numberOfLines={1} style={[styles.ctaUnit, { color: palette.textSecondary }]}>{priceUnit}</Text>
+          </View>
           <View style={styles.ctaButtonWrap}>
-            <PremiumButton label={actionLabel} onPress={requestVisit} />
+            <PremiumButton label={actionLabel} onPress={requestVisit} size="lg" />
           </View>
         </View>
       )}
+
+      <PhotoGrid
+        visible={gridVisible}
+        images={images}
+        title={property.title}
+        onClose={() => setGridVisible(false)}
+        onOpen={openFullscreenAt}
+      />
 
       <PropertyGallery
         visible={galleryVisible}
@@ -788,17 +758,16 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "rgba(255,255,255,0.56)",
   },
-  dotActive: { width: 20, backgroundColor: "white" },
-  sheet: { paddingHorizontal: gutter, paddingTop: 16, gap: blockGap },
-  sheetOverlap: {
-    marginTop: -sheetOverlap,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderCurve: "continuous",
-  },
+  dotActive: { backgroundColor: "white" },
+  sheet: { paddingHorizontal: gutter + 8, paddingTop: 24, gap: 24 },
+  // La foto va a sangre y el contenido empieza debajo, sin hoja redondeada encima.
+  sheetOverlap: { marginTop: -sheetOverlap },
   intro: { alignItems: "flex-start", gap: 6 },
-  badgeRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-start", gap: 8, marginTop: 6 },
-  title: { ...typography.title, textAlign: "left" },
+  block: { gap: 16 },
+  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  metaRating: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28 },
+  metaStrong: { ...textSize.sm, fontFamily: fontFamily.medium },
+  title: { ...typography.title, ...textSize.headline, textAlign: "left" },
   subtitle: { ...typography.body, textAlign: "left" },
   trustSummary: {
     borderWidth: 1,
@@ -808,35 +777,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  trustSummaryStacked: { flexDirection: "column", alignItems: "stretch" },
-  trustCell: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 4 },
-  trustCellWide: { flex: 1.4 },
-  trustCellStacked: { flex: 0, minHeight: 56, flexDirection: "row", justifyContent: "center", gap: 8, paddingVertical: 8 },
-  trustDivider: { width: StyleSheet.hairlineWidth, height: 38 },
-  trustDividerStacked: { width: "100%", height: StyleSheet.hairlineWidth },
-  trustLabel: { ...textSize.sm, fontFamily: fontFamily.semibold, textAlign: "center" },
-  trustValue: { ...textSize.lg, fontFamily: fontFamily.bold, fontVariant: ["tabular-nums"] },
-  trustLink: { fontFamily: fontFamily.regular, ...textSize.xs, textDecorationLine: "underline" },
-  stars: { flexDirection: "row", gap: 1 },
-  hostRow: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 14, borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 12 },
-  hostContact: { flex: 1, minHeight: touchTarget, flexDirection: "row", alignItems: "center", gap: 8 },
-  hostName: { ...textSize.md, fontFamily: fontFamily.semibold },
-  hostCaption: { fontFamily: fontFamily.regular, ...textSize.sm },
   underline: { textDecorationLine: "underline" },
   pressed: { opacity: 0.72 },
-  valuationHint: { fontFamily: fontFamily.regular, ...textSize.sm },
-  locationRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  location: { flex: 1, ...textSize.sm, fontFamily: fontFamily.semibold },
-  priceRow: { flexDirection: "row", alignItems: "baseline", gap: 8, flexWrap: "wrap" },
   price: {
     ...textSize.xxl,
-    fontFamily: fontFamily.extrabold,
+    fontFamily: fontFamily.semibold,
     fontVariant: ["tabular-nums"],
   },
-  priceUnit: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  facts: { flexDirection: "row", gap: 10 },
   flex: { flex: 1, minWidth: 0 },
-  body: { ...typography.body },
   amenitiesGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -855,9 +803,12 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     flexDirection: "row",
     alignItems: "center",
-    boxShadow: "0 -8px 24px rgba(15,23,42,0.08)",
+    gap: 16,
   },
-  ctaButtonWrap: { flex: 1 },
+  ctaPrice: { flex: 1, minWidth: 0, gap: 2 },
+  ctaAmount: { ...textSize.md, fontFamily: fontFamily.semibold, fontVariant: ["tabular-nums"] },
+  ctaUnit: { ...textSize.xs, fontFamily: fontFamily.regular },
+  ctaButtonWrap: { flexShrink: 0, maxWidth: "55%" },
   center: {
     flex: 1,
     alignItems: "center",

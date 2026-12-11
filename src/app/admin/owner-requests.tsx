@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AdminBenefitQueue } from '@/components/admin/admin-benefit-queue';
 import { ReviewDecisionPanel } from '@/components/admin/review-decision-panel';
@@ -19,6 +19,7 @@ import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const requestsCopy = defineCopy({
   es: {
@@ -89,7 +90,7 @@ export default function AdminOwnerRequests() {
   return (
     <RouteScreen title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: visible.length })} icon={Crown} /> : undefined}>
       <AdminBenefitQueue />
-      <TextInput accessibilityLabel={copy.search} placeholder={copy.search} placeholderTextColor={palette.muted} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} style={[styles.search, { borderColor: palette.border, color: palette.text, backgroundColor: palette.surface }]} />
+      <AppTextInput accessibilityLabel={copy.search} placeholder={copy.search} placeholderTextColor={palette.muted} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} style={[styles.search, { borderColor: palette.border, color: palette.text, backgroundColor: palette.surface }]} />
       <ScrollView horizontal accessibilityLabel={copy.statusFilter} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
         {statusFilters.map((item) => {
           const selected = item === status;

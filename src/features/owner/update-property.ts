@@ -1,3 +1,4 @@
+import { functionErrorMessage } from '@/lib/function-error';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 type PropertyPatch = {
@@ -48,5 +49,5 @@ export async function updateProperty(propertyId: string, patch: PropertyPatch) {
       water_fee_amount: patch.waterFeeAmount,
     },
   });
-  if (error) throw error;
+  if (error) throw new Error(await functionErrorMessage(error, 'No se pudieron guardar los cambios. Inténtalo de nuevo.'));
 }

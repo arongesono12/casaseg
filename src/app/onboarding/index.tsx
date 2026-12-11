@@ -297,7 +297,7 @@ function CommunityContent({ active, community, error, loading, onRetry, planCoun
       <Pressable accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.communityState, pressed && styles.pressed]}>
         <UsersRound color={palette.brandIcon} size={40} />
         <Text style={[styles.stateTitle, { color: palette.text }]}>{t('onboardingCommunityLoadError')}</Text>
-        <Text style={[styles.stateText, styles.underline, { color: palette.text }]}>{t('onboardingTapToRetry')}</Text>
+        <Text style={[styles.stateText, styles.underline, { color: palette.brandText }]}>{t('onboardingTapToRetry')}</Text>
       </Pressable>
     );
   }

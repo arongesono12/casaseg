@@ -1,17 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ineligibleLabel, levelLabel, ratingCopy, type RatingCopy } from '@/components/property/detail/rating-copy';
@@ -33,6 +23,7 @@ import { useAuth } from '@/providers/auth-context';
 import { interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 type RatingProperty = Pick<Property, 'id' | 'ownerId' | 'status' | 'title'>;
 
@@ -192,7 +183,7 @@ function RatingBody({ property, copy, palette, onClose }: { property: RatingProp
         <View style={[styles.fill, { width: `${ratingProgress(selected)}%`, backgroundColor: accent }]} />
       </View>
       <Text style={[typography.caption, { color: palette.text }]}>{copy.commentLabel}</Text>
-      <TextInput
+      <AppTextInput
         accessibilityLabel={copy.commentLabel}
         placeholder={copy.commentPlaceholder}
         placeholderTextColor={palette.muted}

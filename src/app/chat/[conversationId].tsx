@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   flipped: { transform: [{ scaleY: -1 }] },
   messages: { paddingHorizontal: 12, paddingVertical: 10, flexGrow: 1 },
-  dayPill: { borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4 },
+  dayPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 16, paddingHorizontal: 16 },
   emptyText: { ...textSize.sm, fontFamily: fontFamily.regular, textAlign: 'center' },
   scrollDown: { position: 'absolute', right: 14, bottom: 12, width: controlHeight.sm, height: controlHeight.sm, borderRadius: radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(15,23,42,0.22)' },

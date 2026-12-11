@@ -1,5 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { fontFamily, radius, textSize } from '@/constants/theme';
 
 export type GoogleAuthButtonProps = {
@@ -9,6 +9,8 @@ export type GoogleAuthButtonProps = {
   colorScheme: 'light' | 'dark';
   disabled: boolean;
   label: string;
+  /** Sustituye el logo por un spinner del mismo tamaño mientras se abre la sesión. */
+  loading?: boolean;
   onPress: () => void;
   textColor: string;
 };
@@ -24,21 +26,24 @@ function GoogleLogo() {
   );
 }
 
-export function GoogleAuthButton({ accessibilityLabel, backgroundColor, borderColor, disabled, label, onPress, textColor }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({ accessibilityLabel, backgroundColor, borderColor, disabled, label, loading = false, onPress, textColor }: GoogleAuthButtonProps) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor, borderColor, opacity: disabled ? 0.5 : 1 },
+        // El botón que carga no se atenúa: es el que la persona está mirando.
+        { backgroundColor, borderColor, opacity: disabled && !loading ? 0.5 : 1 },
         pressed && { transform: [{ scale: 0.98 }] },
       ]}
     >
-      <GoogleLogo />
+      <View style={styles.icon}>
+        {loading ? <ActivityIndicator color={textColor} size="small" /> : <GoogleLogo />}
+      </View>
       <Text style={[styles.label, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
@@ -57,5 +62,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     width: '100%',
   },
+  icon: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
 });

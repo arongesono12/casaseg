@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { AlertCircle, CheckCircle2, XCircle } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
@@ -18,6 +18,7 @@ import { paymentKeys } from '@/features/payments/payments.api';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 // Mismo flujo que la web: una parte pide anular, la otra acepta o rechaza.
 const cancellationCopy = defineCopy({
@@ -66,7 +67,7 @@ export function ContractCancellation({ contract, request, profileId }: Props) {
 
   const errorText = error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{error}</Text> : null;
   const input = (value: string, onChange: (next: string) => void, label: string) => (
-    <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={palette.muted} value={value} onChangeText={onChange} multiline maxLength={CANCELLATION_REASON_MAX_LENGTH} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
+    <AppTextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={palette.muted} value={value} onChangeText={onChange} multiline maxLength={CANCELLATION_REASON_MAX_LENGTH} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
   );
 
   if (request?.status === 'pending') {

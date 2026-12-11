@@ -6,13 +6,14 @@ import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, type TextI
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { z } from 'zod';
 import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
-import { AppleAuthButton } from '@/components/apple-auth-button';
+import { AuthSessionOverlay } from '@/components/auth-session-overlay';
 import { FormField } from '@/components/form-field';
-import { GoogleAuthButton } from '@/components/google-auth-button';
 import { NativeActionButton } from '@/components/native-action-button';
+import { OAuthButtons } from '@/components/oauth-buttons';
 import { ArrowLeft, Check, Eye, EyeOff } from '@/components/ui/icons';
 import { colors, fontFamily, radius, screenGutter, textSize, touchTarget, typography } from '@/constants/theme';
 import { loginSchema } from '@/features/auth/auth.schemas';
+import { oauthProviderName, useOAuthSignIn } from '@/features/auth/use-oauth-sign-in';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { AccesoPendienteError } from '@/providers/auth-provider';
 import { useAuth } from '@/providers/auth-context';
@@ -32,15 +33,14 @@ function volver() {
 
 export default function LoginScreen() {
   const auth = useAuth();
-  const { palette, resolvedMode } = useAppTheme();
+  const { palette } = useAppTheme();
   const { t } = useI18n();
-  const [oauthProvider, setOauthProvider] = useState<'google' | 'apple' | null>(null);
   const [submitError, setSubmitError] = useState('');
   // El tipo sale de la propia excepción: así añadir una acción nueva allí no
   // deja esta pantalla sin actualizar en silencio.
   const [submitAccion, setSubmitAccion] = useState<AccesoPendienteError['accion']>('ninguna');
   const [correoIntentado, setCorreoIntentado] = useState('');
-  const [reintentoNavegador, setReintentoNavegador] = useState<'google' | 'apple' | null>(null);
+  const oauth = useOAuthSignIn({ onSignedIn: () => router.replace('/(tabs)/explore') });
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const passwordRef = useRef<TextInputInstance>(null);
@@ -56,7 +56,7 @@ export default function LoginScreen() {
       Keyboard.dismiss();
       setSubmitError('');
       setSubmitAccion('ninguna');
-      setReintentoNavegador(null);
+      oauth.clear();
       await auth.signIn(values.email, values.password);
       haptics.success();
       router.replace('/(tabs)/explore');
@@ -71,34 +71,14 @@ export default function LoginScreen() {
     }
   });
 
-  const oauth = async (provider: 'google' | 'apple', options?: { browser?: boolean }) => {
-    if (oauthProvider) return;
-
-    try {
-      Keyboard.dismiss();
-      setOauthProvider(provider);
-      setSubmitError('');
-      setSubmitAccion('ninguna');
-      setReintentoNavegador(null);
-      const resultado = await auth.signInWithOAuth(provider, options);
-      if (resultado === 'signedIn') {
-        router.replace('/(tabs)/explore');
-      } else if (resultado === 'nativeIncomplete') {
-        // El selector nativo volvió sin cuenta: puede ser un cierre o un rechazo
-        // de Google. Se explica y se ofrece el navegador, que no depende de él.
-        haptics.error();
-        const nombre = provider === 'google' ? 'Google' : 'Apple';
-        setSubmitError(t('oauthNativeIncomplete', { provider: nombre }));
-        setReintentoNavegador(provider);
-      }
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : t('connectionError'));
-    } finally {
-      setOauthProvider(null);
-    }
+  const iniciarOAuth = (provider: 'google' | 'apple', options?: { browser?: boolean }) => {
+    setSubmitError('');
+    setSubmitAccion('ninguna');
+    void oauth.start(provider, options);
   };
 
-  const oauthDisabled = isSubmitting || oauthProvider !== null;
+  const oauthBusy = oauth.pending !== null;
+  const errorVisible = submitError || oauth.error;
 
   // Cada acceso a medias tiene una salida distinta. La pantalla ofrece solo la
   // que corresponde, con el correo ya escrito, para no pedir dos veces el dato.
@@ -203,17 +183,17 @@ export default function LoginScreen() {
               onPress={() => setRememberMe((remember) => !remember)}
               style={styles.rememberControl}
             >
-              <View style={[styles.checkbox, { borderColor: rememberMe ? colors.brand : palette.border, backgroundColor: rememberMe ? colors.brand : 'transparent' }]}>
-                {rememberMe && <Check color="white" size={16} />}
+              <View style={[styles.checkbox, { borderColor: rememberMe ? palette.brandIcon : palette.border, backgroundColor: rememberMe ? palette.brandIcon : 'transparent' }]}>
+                {rememberMe && <Check color={colors.onBrand} size={16} />}
               </View>
               <Text style={[styles.optionText, { color: palette.text }]}>{t('rememberMe')}</Text>
             </Pressable>
             <Pressable accessibilityRole="link" onPress={() => router.push('/(auth)/forgot-password')} style={styles.inlineTarget}><Text style={[styles.forgotLink, compact && styles.forgotLinkCompact, { color: palette.brandText }]}>{t('forgotPassword')}</Text></Pressable>
           </View>
 
-          {submitError ? (
+          {errorVisible ? (
             <View style={styles.errorBlock}>
-              <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{submitError}</Text>
+              <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{submitError || oauth.error}</Text>
               {salida ? (
                 <Pressable
                   accessibilityRole="button"
@@ -223,54 +203,27 @@ export default function LoginScreen() {
                   <Text style={[styles.forgotLink, { color: palette.brandText }]}>{salida.etiqueta}</Text>
                 </Pressable>
               ) : null}
-              {reintentoNavegador ? (
+              {oauth.browserRetry ? (
                 <Pressable
                   accessibilityRole="button"
-                  disabled={oauthDisabled}
-                  onPress={() => void oauth(reintentoNavegador, { browser: true })}
+                  disabled={oauthBusy}
+                  onPress={() => iniciarOAuth(oauth.browserRetry!, { browser: true })}
                   style={styles.inlineTarget}
                 >
                   <Text style={[styles.forgotLink, { color: palette.brandText }]}>
-                    {t('oauthTryBrowser', { provider: reintentoNavegador === 'google' ? 'Google' : 'Apple' })}
+                    {t('oauthTryBrowser', { provider: oauthProviderName(oauth.browserRetry) })}
                   </Text>
                 </Pressable>
               ) : null}
             </View>
           ) : null}
           <NativeActionButton
-            disabled={isSubmitting}
+            disabled={isSubmitting || oauthBusy}
             label={isSubmitting ? t('signingIn') : t('signIn')}
             onPress={() => void submit()}
           />
 
-          <View style={[styles.oauthButtons, Platform.OS !== 'android' && styles.oauthButtonsRow]}>
-            <View style={Platform.OS !== 'android' && styles.oauthButtonCell}>
-              <GoogleAuthButton
-                accessibilityLabel={t('signInWithGoogle')}
-                backgroundColor={palette.surface}
-                borderColor={palette.border}
-                colorScheme={resolvedMode}
-                disabled={oauthDisabled}
-                label={Platform.OS === 'android' ? t('signInWithGoogle') : 'Google'}
-                onPress={() => void oauth('google')}
-                textColor={palette.text}
-              />
-            </View>
-            {Platform.OS !== 'android' ? (
-              <View style={styles.oauthButtonCell}>
-                <AppleAuthButton
-                  accessibilityLabel={t('signInWithApple')}
-                  backgroundColor={palette.surface}
-                  borderColor={palette.border}
-                  colorScheme={resolvedMode}
-                  disabled={oauthDisabled}
-                  label="Apple"
-                  onPress={() => void oauth('apple')}
-                  textColor={palette.text}
-                />
-              </View>
-            ) : null}
-          </View>
+          <OAuthButtons intent="signIn" pending={oauth.pending} disabled={isSubmitting} onPress={(provider) => iniciarOAuth(provider)} />
 
           {!isSupabaseConfigured && <View style={styles.demo}><Text style={[styles.demoTitle, { color: palette.textSecondary }]}>{t('devMode')}</Text><Pressable accessibilityRole="button" onPress={() => void auth.signInDemo('client')}><Text style={styles.link}>{t('clientDemo')}</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void auth.signInDemo('owner')}><Text style={styles.link}>{t('ownerDemo')}</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void auth.signInDemo('admin')}><Text style={styles.link}>{t('adminDemo')}</Text></Pressable></View>}
 
@@ -282,6 +235,7 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </AdaptiveKeyboardView>
+      <AuthSessionOverlay visible={oauthBusy} title={t('oauthSessionTitle')} detail={t('oauthSessionDetail')} />
     </SafeAreaView>
   );
 }
@@ -294,7 +248,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'flex-start', paddingHorizontal: screenGutter.regular, paddingVertical: 16, gap: 12 },
   contentCompact: { justifyContent: 'flex-start', paddingHorizontal: screenGutter.compact, paddingVertical: 12, gap: 9 },
   heading: { alignItems: 'flex-start', gap: 5, marginBottom: 5 },
-  title: { ...textSize.display, fontFamily: fontFamily.extrabold, textAlign: 'left' },
+  title: { ...textSize.display, fontFamily: fontFamily.semibold, textAlign: 'left' },
   titleCompact: { ...textSize.xxl },
   subtitle: { ...typography.body, textAlign: 'left' },
   eyeButton: { width: touchTarget, height: touchTarget, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
@@ -302,15 +256,12 @@ const styles = StyleSheet.create({
   rememberControl: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 9 },
   checkbox: { width: 22, height: 22, borderWidth: 1.5, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   optionText: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  forgotLink: { ...textSize.sm, fontFamily: fontFamily.semibold },
+  forgotLink: { ...textSize.sm, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
   forgotLinkCompact: { ...textSize.xs },
   inlineTarget: { minHeight: touchTarget, justifyContent: 'center' },
-  oauthButtons: { gap: 10 },
-  oauthButtonsRow: { flexDirection: 'row' },
-  oauthButtonCell: { flex: 1 },
   demo: { alignItems: 'center', gap: 2, paddingVertical: 8 },
   demoTitle: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  link: { minHeight: touchTarget, color: colors.brandDark, textAlign: 'center', textAlignVertical: 'center', ...textSize.md, fontFamily: fontFamily.bold, paddingHorizontal: 8, paddingVertical: 12 },
+  link: { minHeight: touchTarget, textAlign: 'center', textAlignVertical: 'center', ...textSize.md, fontFamily: fontFamily.semibold, textDecorationLine: 'underline', paddingHorizontal: 8, paddingVertical: 12 },
   legalLinks: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
   legalLink: { ...textSize.sm, fontFamily: fontFamily.semibold },
   errorBlock: { gap: 2 },

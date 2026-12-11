@@ -3,14 +3,14 @@ import type { DocumentPickerResult } from 'expo-document-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PlanCard } from '@/components/owner/plan-card';
 import { PaymentProviderLogo, type PaymentProviderWithLogo } from '@/components/payments/payment-provider-logo';
 import { RouteScreen } from '@/components/route-screen';
 import { Calendar, CheckCircle2, Clock, FileText } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { startKycVerification } from '@/features/compliance/compliance.api';
 import { IDENTITY_DOCUMENT_TYPES, parseDisplayDate } from '@/features/owner/identity-documents';
@@ -35,6 +35,7 @@ import { loadDocumentPicker } from '@/lib/optional-native-modules';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const onboardingCopy = defineCopy({
   es: { title: 'Hazte propietario', step: 'Paso {current} de {total}', plan: 'Elige tu plan', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} propiedades', payment: 'Método de pago', paymentNote: 'Administración confirma el pago antes de activar tu cuenta de propietario.', fondoseg: 'FondosEG · pago seguro', muni_dinero: 'Muni Dinero', bank_transfer: 'Transferencia bancaria', visa: 'Visa · pago con tarjeta', stripe: 'Tarjeta de Crédito', stripeUnavailable: 'Próximamente', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Teléfono de contacto', personal: 'Datos personales', ownerType: 'Tipo de propietario', individual: 'Particular', agency: 'Agencia inmobiliaria', fullName: 'Nombre completo', residence: 'Lugar de residencia', nationality: 'Nacionalidad', dni: 'DIP', passport: 'Pasaporte', residence_card: 'Tarjeta de residencia', documentNumber: 'Número de documento', documentExpiresAt: 'Fecha de caducidad (DD/MM/AAAA)', documentExpiresHint: 'No aceptamos documentos caducados.', titlePdf: 'Título de propiedad (PDF, máx. 10 MB)', pickPdf: 'Elegir PDF', terms: 'Términos', acceptTerms: 'Acepto los términos, la política de privacidad y las condiciones de suscripción.', readTerms: 'Leer los términos', back: 'Atrás', next: 'Continuar', submit: 'Enviar solicitud', sentTitle: 'Solicitud enviada', sentBody: 'Revisaremos tus datos y el pago. Te avisaremos cuando tu cuenta de propietario esté activa.', pendingTitle: 'Solicitud en revisión', pendingBody: 'Ya tienes una solicitud pendiente. Te avisaremos cuando administración la revise.', loading: 'Cargando planes', ownerOnly: 'Ya tienes una cuenta de propietario.', backToProfile: 'Volver al perfil' },
@@ -189,10 +190,10 @@ export default function OwnerOnboarding() {
 
   const index = steps.indexOf(step);
   const field = (value: string, onChange: (next: string) => void, label: string, keyboardType: 'default' | 'phone-pad' = 'default') => (
-    <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
+    <AppTextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={label} placeholderTextColor={palette.muted} keyboardType={keyboardType} style={[styles.input, { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text }]} />
   );
   const option = (selected: boolean, label: string, onPress: () => void, detail?: string, disabled = false, leading?: ReactNode) => (
-    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.option, leading ? styles.optionWithLeading : null, { borderColor: selected ? colors.brand : palette.border, backgroundColor: selected ? withAlpha(colors.brand, 0.1) : palette.surface }]}>
+    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.option, leading ? styles.optionWithLeading : null, { borderColor: selected ? palette.brandIcon : palette.border, backgroundColor: selected ? palette.brandSoft : palette.surface }, selected && styles.selectedBorder]}>
       {leading}
       <View style={styles.optionCopy}>
         <Text style={[styles.optionLabel, { color: palette.text }]}>{label}</Text>
@@ -249,9 +250,9 @@ export default function OwnerOnboarding() {
             [true, copy.yearly, frequency.yearly],
           ] as const).map(([yearly, label, detail]) => {
             const selected = isYearly === yearly;
-            return <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setIsYearly(yearly)} style={[styles.billingCard, { borderColor: selected ? colors.brand : palette.border, backgroundColor: palette.surface }]}>
+            return <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setIsYearly(yearly)} style={[styles.billingCard, selected && styles.selectedBorder, { borderColor: selected ? palette.brandIcon : palette.border, backgroundColor: palette.surface }]}>
               <View style={[styles.billingRadio, { borderColor: selected ? colors.brand : palette.muted }]}>{selected ? <View style={styles.billingRadioDot} /> : null}</View>
-              <View style={styles.billingIcon}><Calendar color={palette.brandIcon} size={21} /></View>
+              <View style={[styles.billingIcon, { backgroundColor: palette.subtle }]}><Calendar color={palette.text} size={21} /></View>
               <View style={styles.billingCopy}><Text style={[styles.optionLabel, { color: palette.text }]}>{label}</Text><Text style={[styles.billingDetail, { color: palette.textSecondary }]}>{detail}</Text></View>
             </Pressable>;
           })}</View>
@@ -357,10 +358,11 @@ const styles = StyleSheet.create({
   group: { gap: 10 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   billingChoices: { gap: 10 },
-  billingCard: { minHeight: 64, borderWidth: 1.2, borderRadius: radius.lg, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: '0 4px 12px rgba(17,59,94,0.08)' },
+  billingCard: { minHeight: 64, borderWidth: 1, borderRadius: radius.lg, padding: 13, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  selectedBorder: { borderWidth: 2 },
   billingRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   billingRadioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
-  billingIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(colors.brand, 0.10) },
+  billingIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   billingCopy: { flex: 1, minWidth: 0, gap: 4 },
   billingDetail: { ...textSize.xs, fontFamily: fontFamily.regular },
   label: { ...textSize.lg, fontFamily: fontFamily.bold },

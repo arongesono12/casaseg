@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton } from '@/components/ui/premium';
-import { colors, fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
+import { fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import type { PasswordResetChannel, PasswordResetOption } from '@/features/auth/password-reset';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
@@ -74,10 +74,10 @@ export default function ForgotPasswordScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
                 onPress={() => setChannel(option.channel)}
-                style={[styles.option, { borderColor: active ? palette.brand : palette.border, backgroundColor: active ? palette.subtle : palette.surface }]}
+                style={[styles.option, { borderColor: active ? palette.brandIcon : palette.border, backgroundColor: active ? palette.brandSoft : palette.surface }]}
               >
-                <View style={[styles.radio, { borderColor: active ? palette.brand : palette.muted }]}>
-                  {active ? <View style={[styles.radioDot, { backgroundColor: palette.brand }]} /> : null}
+                <View style={[styles.radio, { borderColor: active ? palette.brandIcon : palette.muted }]}>
+                  {active ? <View style={[styles.radioDot, { backgroundColor: palette.brandIcon }]} /> : null}
                 </View>
                 <View style={styles.optionCopy}>
                   <Text style={[styles.optionTitle, { color: palette.text }]}>{option.channel === 'phone' ? labels.phone : labels.email}</Text>
@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   optionDestination: { ...textSize.sm, fontFamily: fontFamily.regular },
   hint: { ...textSize.sm, fontFamily: fontFamily.regular },
   inlineTarget: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
-  link: { color: colors.brandDark, fontFamily: fontFamily.extrabold },
+  link: { fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
 });

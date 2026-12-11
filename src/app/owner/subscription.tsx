@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
@@ -10,7 +9,7 @@ import { SubscriptionPaymentsCard } from '@/components/payments/subscription-pay
 import { RouteScreen } from '@/components/route-screen';
 import { Check, Clock, CreditCard, Crown, ShieldCheck, Sparkles } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, heroGradient, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import {
   cancelOwnerPlanChangeCheckout,
@@ -158,17 +157,18 @@ export default function Subscription() {
 
   return (
     <RouteScreen title={t('subscription')} description={t('subscriptionSubtitle')}>
-      <LinearGradient colors={heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.plan}>
+      {/* Tarjeta plana de la referencia: borde fino, texto en tinta, sin degradado. */}
+      <View style={[styles.plan, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <View style={styles.planTop}>
-          <View style={styles.crown}><Crown color="#FDE68A" fill="#FDE68A" size={28} /></View>
-          {current ? <StatusPill label={current.canPublish ? copy.canPublish : copy.limitReached} tone="#FDE68A" icon={Sparkles} /> : null}
+          <View style={[styles.crown, { backgroundColor: palette.subtle }]}><Crown color={palette.text} size={26} /></View>
+          {current ? <StatusPill label={current.canPublish ? copy.canPublish : copy.limitReached} tone={current.canPublish ? colors.success : colors.warning} icon={Sparkles} /> : null}
         </View>
         <View style={styles.planCopy}>
-          <Text style={styles.eyebrow}>{copy.current}</Text>
-          <Text style={styles.name}>{currentPlan?.name ?? copy.noPlan}</Text>
-          {current ? <Text style={styles.planDescription}>{interpolate(copy.usage, { used: current.usedProperties, max: current.maxProperties })}</Text> : null}
+          <Text style={[styles.eyebrow, { color: palette.textSecondary }]}>{copy.current}</Text>
+          <Text style={[styles.name, { color: palette.text }]}>{currentPlan?.name ?? copy.noPlan}</Text>
+          {current ? <Text style={[styles.planDescription, { color: palette.textSecondary }]}>{interpolate(copy.usage, { used: current.usedProperties, max: current.maxProperties })}</Text> : null}
         </View>
-      </LinearGradient>
+      </View>
 
       {pending.isLoading ? <PremiumEmptyState icon={Clock} title={copy.loading} description="" loading /> : null}
       {pendingRequest ? (
@@ -237,13 +237,13 @@ export default function Subscription() {
 }
 
 const styles = StyleSheet.create({
-  plan: { borderRadius: radius.hero, borderCurve: 'continuous', padding: 14, gap: 16, overflow: 'hidden', boxShadow: `0 18px 38px ${withAlpha(colors.brand, 0.22)}` },
+  plan: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1, padding: 20, gap: 16, boxShadow: '0 2px 10px rgba(0,0,0,0.08)' },
   planTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  crown: { width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' },
+  crown: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
   planCopy: { gap: 6 },
-  eyebrow: { color: colors.onBrandMuted, ...textSize.xs, fontFamily: fontFamily.semibold },
-  name: { color: 'white', ...textSize.display, fontFamily: fontFamily.extrabold, letterSpacing: -0.6 },
-  planDescription: { ...typography.body, color: colors.onBrandMuted },
+  eyebrow: { ...textSize.xs, fontFamily: fontFamily.semibold },
+  name: { ...textSize.display, fontFamily: fontFamily.semibold, letterSpacing: -0.6 },
+  planDescription: { ...typography.body },
   benefits: { gap: 10 },
   option: { minHeight: touchTarget, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 10, justifyContent: 'center', gap: 3, flexGrow: 1, flexBasis: 145 },
   optionLabel: { ...textSize.sm, fontFamily: fontFamily.semibold },

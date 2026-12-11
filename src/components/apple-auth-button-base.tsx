@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Apple } from '@/components/ui/icons';
 import { fontFamily, radius, textSize } from '@/constants/theme';
 
@@ -9,6 +9,8 @@ export type AppleAuthButtonProps = {
   colorScheme: 'light' | 'dark';
   disabled: boolean;
   label: string;
+  /** Sustituye el logo por un spinner del mismo tamaño mientras se abre la sesión. */
+  loading?: boolean;
   onPress: () => void;
   textColor: string;
 };
@@ -18,21 +20,24 @@ export type AppleAuthButtonProps = {
  * del tema). Vive aparte para que la variante de iOS pueda reutilizarlo: desde
  * `apple-auth-button.ios.tsx`, importar `./apple-auth-button` se resolvería a sí mismo.
  */
-export function AppleAuthButtonBase({ accessibilityLabel, backgroundColor, borderColor, disabled, label, onPress, textColor }: AppleAuthButtonProps) {
+export function AppleAuthButtonBase({ accessibilityLabel, backgroundColor, borderColor, disabled, label, loading = false, onPress, textColor }: AppleAuthButtonProps) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor, borderColor, opacity: disabled ? 0.5 : 1 },
+        // El botón que carga no se atenúa: es el que la persona está mirando.
+        { backgroundColor, borderColor, opacity: disabled && !loading ? 0.5 : 1 },
         pressed && { transform: [{ scale: 0.98 }] },
       ]}
     >
-      <Apple color={textColor} fill={textColor} size={22} />
+      <View style={styles.icon}>
+        {loading ? <ActivityIndicator color={textColor} size="small" /> : <Apple color={textColor} fill={textColor} size={22} />}
+      </View>
       <Text style={[styles.label, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
@@ -51,5 +56,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     width: '100%',
   },
+  icon: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
 });

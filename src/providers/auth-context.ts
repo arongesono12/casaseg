@@ -11,6 +11,8 @@ import type { AppUser, UserRole } from '@/types';
  *   SHA-1 sin registrar): ambos llegan como SIGN_IN_CANCELLED.
  */
 export type OAuthResult = 'signedIn' | 'cancelled' | 'nativeIncomplete';
+export type OAuthProvider = 'google' | 'apple';
+export type OAuthOptions = { browser?: boolean; requestedRole?: 'client' | 'owner' };
 
 export type AuthContextValue = {
   /** Sesión de Clerk. Ningún consumidor la usa directamente; queda expuesta
@@ -26,8 +28,11 @@ export type AuthContextValue = {
   signUp: (input: { email: string; password: string; name: string; phone: string; role: 'client' | 'owner' }) => Promise<void>;
   verifyOtp: (email: string, token: string) => Promise<void>;
   resendSignupOtp: (email: string) => Promise<void>;
-  /** `browser: true` salta el selector nativo y usa el navegador interno. */
-  signInWithOAuth: (provider: 'google' | 'apple', options?: { browser?: boolean }) => Promise<OAuthResult>;
+  /**
+   * `browser: true` salta el selector nativo y usa el navegador interno.
+   * `requestedRole` solo cuenta si el acceso crea la cuenta (desde el registro).
+   */
+  signInWithOAuth: (provider: 'google' | 'apple', options?: OAuthOptions) => Promise<OAuthResult>;
   /** Busca la cuenta y devuelve por dónde puede recibir el código (correo y, si lo verificó, SMS). */
   startPasswordReset: (email: string) => Promise<PasswordResetOption[]>;
   /** Envía el código por la vía elegida; requiere `startPasswordReset` antes. */

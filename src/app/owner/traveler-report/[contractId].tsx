@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton, SurfaceCard } from '@/components/ui/premium';
@@ -9,6 +9,7 @@ import { fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import { submitTravelerReport } from '@/features/compliance/compliance.api';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 type Traveler = { fullName: string; documentType: string; documentNumber: string; nationality: string; birthDate: string; checkInDate: string };
 const emptyTraveler = (): Traveler => ({ fullName: '', documentType: 'dni', documentNumber: '', nationality: '', birthDate: '', checkInDate: '' });
@@ -33,7 +34,7 @@ export default function TravelerReportScreen() {
     setValidationError('');
     send.mutate();
   };
-  const field = (index: number, key: keyof Traveler, label: string) => <TextInput accessibilityLabel={`${copy.traveler} ${index + 1}: ${label}`} value={travelers[index][key]} onChangeText={(value) => update(index, key, value)} placeholder={label} placeholderTextColor={palette.muted} style={[styles.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]} />;
+  const field = (index: number, key: keyof Traveler, label: string) => <AppTextInput accessibilityLabel={`${copy.traveler} ${index + 1}: ${label}`} value={travelers[index][key]} onChangeText={(value) => update(index, key, value)} placeholder={label} placeholderTextColor={palette.muted} style={[styles.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]} />;
   const status = (send.data as { status?: 'queued' | 'submitted' | 'failed' } | undefined)?.status;
   return (
     <RouteScreen title={copy.title} description={copy.subtitle}>

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Calendar } from '@/components/ui/icons';
 import { PremiumButton } from '@/components/ui/premium';
@@ -10,6 +10,7 @@ import { canSetMoveInDate } from '@/features/contracts/lease-contract.model';
 import { formatMoveInDate, isValidMoveInDate, moveInDateBounds } from '@/features/contracts/move-in-date';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 // Igual que la web: el propietario fija la entrada antes de firmar y CasasEG
 // retiene el primer pago hasta 48 h después (política de reembolsos).
@@ -57,7 +58,7 @@ export function ContractMoveInDate({ contract, profileId }: Props) {
   return (
     <View style={styles.form}>
       <Text style={[styles.label, { color: palette.text }]}>{copy.label}</Text>
-      <TextInput
+      <AppTextInput
         accessibilityLabel={copy.label}
         placeholder={copy.placeholder}
         placeholderTextColor={palette.muted}

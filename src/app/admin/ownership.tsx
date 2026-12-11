@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { AlertCircle, CheckCircle2, ExternalLink, ShieldCheck, XCircle } from '@/components/ui/icons';
@@ -15,6 +15,7 @@ import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-cont
 import { useAppTheme } from '@/providers/theme-context';
 import type { PropertyOwnershipVerification } from '@/types';
 import { formatDate } from '@/utils/formatters';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 type QueueStatus = PropertyOwnershipVerification['status'];
 const NOTES_MAX_LENGTH = 1000;
@@ -121,14 +122,14 @@ function VerificationCard({ verification }: { verification: PropertyOwnershipVer
                   })}
                 </View>
                 {resolved ? (document.reviewNote ? <Text selectable style={[styles.meta, { color: palette.text }]}>{document.reviewNote}</Text> : null) : (
-                  <TextInput accessibilityLabel={interpolate(copy.noteFor, { label })} placeholder={interpolate(copy.noteFor, { label })} placeholderTextColor={palette.muted} value={notesByDocument[document.id] ?? ''} onChangeText={(value) => setNotesByDocument((current) => ({ ...current, [document.id]: value }))} maxLength={NOTES_MAX_LENGTH} style={[styles.input, { borderColor: palette.border, color: palette.text }]} />
+                  <AppTextInput accessibilityLabel={interpolate(copy.noteFor, { label })} placeholder={interpolate(copy.noteFor, { label })} placeholderTextColor={palette.muted} value={notesByDocument[document.id] ?? ''} onChangeText={(value) => setNotesByDocument((current) => ({ ...current, [document.id]: value }))} maxLength={NOTES_MAX_LENGTH} style={[styles.input, { borderColor: palette.border, color: palette.text }]} />
                 )}
               </View>
             );
           })}
           {resolved ? (verification.reviewNotes ? <Text selectable style={[styles.meta, { color: palette.text }]}>{verification.reviewNotes}</Text> : null) : (
             <>
-              <TextInput accessibilityLabel={copy.notes} placeholder={copy.notes} placeholderTextColor={palette.muted} value={notes} onChangeText={(value) => { setNotes(value); setFormError(null); }} multiline maxLength={NOTES_MAX_LENGTH} style={[styles.input, styles.notes, { borderColor: palette.border, color: palette.text }]} />
+              <AppTextInput accessibilityLabel={copy.notes} placeholder={copy.notes} placeholderTextColor={palette.muted} value={notes} onChangeText={(value) => { setNotes(value); setFormError(null); }} multiline maxLength={NOTES_MAX_LENGTH} style={[styles.input, styles.notes, { borderColor: palette.border, color: palette.text }]} />
               <View style={styles.actions}>
                 <PremiumButton label={copy.approve} icon={CheckCircle2} loading={review.isPending && review.variables === 'approved'} disabled={!allValid || review.isPending} onPress={() => decide('approved')} style={styles.action} />
                 <PremiumButton variant="danger" label={copy.reject} icon={XCircle} loading={review.isPending && review.variables === 'rejected'} disabled={review.isPending} onPress={() => decide('rejected')} style={styles.action} />

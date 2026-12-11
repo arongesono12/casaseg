@@ -1,6 +1,6 @@
 import { useCalendars } from 'expo-localization';
 import { useMemo, useState } from 'react';
-import { FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronDown, Search, X } from '@/components/ui/icons';
@@ -8,6 +8,7 @@ import { colors, controlHeight, fontFamily, radius, textSize, touchTarget } from
 import { callingCountryForTimeZone, countryCallingCodes, phoneWithCallingCode, splitPhoneNumber, type CountryCallingCode } from '@/features/auth/country-calling-codes';
 import { defineCopy, useCopy, useI18n, type Locale } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { AppTextInput } from '@/components/ui/app-text-input';
 
 const copy = defineCopy({
   es: { country: 'Prefijo de país', number: 'Número sin prefijo', search: 'Buscar país o prefijo', empty: 'No se encontró ningún país', close: 'Cerrar países' },
@@ -49,6 +50,7 @@ export function PhoneNumberField({ label, error, initialValue = '', onChange, on
   const [initial] = useState(() => splitPhoneNumber(initialValue, detectedCountry));
   const [country, setCountry] = useState<CountryCallingCode>(initial.country);
   const [nationalNumber, setNationalNumber] = useState(initial.nationalNumber);
+  const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState('');
   const countries = useMemo(() => {
@@ -68,7 +70,7 @@ export function PhoneNumberField({ label, error, initialValue = '', onChange, on
   return (
     <View style={styles.group}>
       <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
-      <View style={[styles.inputRow, { backgroundColor: palette.surface, borderColor: error ? colors.error : palette.border }]}>
+      <View style={[styles.inputRow, { backgroundColor: palette.surface, borderColor: error ? colors.error : focused ? palette.brandIcon : palette.border }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${labels.country}: ${countryName(country, locale)}, ${country[1]}`}
@@ -79,11 +81,12 @@ export function PhoneNumberField({ label, error, initialValue = '', onChange, on
           <Text style={[styles.callingCode, { color: palette.text }]}>{country[1]}</Text>
           <ChevronDown color={palette.textSecondary} size={16} />
         </Pressable>
-        <TextInput
+        <AppTextInput
           accessibilityLabel={labels.number}
           autoComplete="tel-national"
           keyboardType="phone-pad"
-          onBlur={onBlur}
+          onBlur={() => { setFocused(false); onBlur(); }}
+          onFocus={() => setFocused(true)}
           onChangeText={(value) => {
             const next = value.startsWith(country[1]) ? value.slice(country[1].length).trimStart() : value;
             setNationalNumber(next);
@@ -110,7 +113,7 @@ export function PhoneNumberField({ label, error, initialValue = '', onChange, on
             </View>
             <View style={[styles.searchRow, { borderColor: palette.border, backgroundColor: palette.background }]}>
               <Search color={palette.textSecondary} size={18} />
-              <TextInput
+              <AppTextInput
                 accessibilityLabel={labels.search}
                 autoCapitalize="none"
                 onChangeText={setSearch}
@@ -148,8 +151,8 @@ export function PhoneNumberField({ label, error, initialValue = '', onChange, on
 const styles = StyleSheet.create({
   group: { gap: 5 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  inputRow: { minHeight: controlHeight.md, borderWidth: 1, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
-  countryButton: { minHeight: controlHeight.md, minWidth: 88, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRightWidth: 1 },
+  inputRow: { minHeight: controlHeight.md, borderWidth: 1, borderRadius: radius.input, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
+  countryButton: { minHeight: controlHeight.md, minWidth: 92, paddingLeft: 16, paddingRight: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRightWidth: 1 },
   callingCode: { fontFamily: fontFamily.semibold, ...textSize.md },
   numberInput: { flex: 1, minWidth: 0, minHeight: controlHeight.md, paddingHorizontal: 12, fontFamily: fontFamily.regular, fontSize: textSize.input.fontSize },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },

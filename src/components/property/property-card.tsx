@@ -71,7 +71,7 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
 
   const isSaved = isFavorite ?? false;
   const isVerified = property.legalStatus === 'verified' && property.ownershipVerificationStatus === 'approved';
-  const imageRadius = radius.lg;
+  const imageRadius = compact ? radius.lg : radius.md;
   const overlayInset = Math.ceil(imageRadius * 0.3) + 4;
   const amount = formatXaf(property.price, undefined, locale);
   const rentalUnit = formatXaf(property.price, property.priceType, locale).slice(amount.length);
@@ -166,15 +166,21 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
           </View> : null}
         </View>
 
-        <View style={horizontal ? styles.summaryHorizontal : styles.summary}>
-          <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, horizontal ? styles.titleHorizontal : styles.titleMinimal, compact && styles.titleCompact, { color: palette.text }]}>{property.title.replace(/\s+/g, ' ').trim()}</Text>
+        <View style={horizontal ? styles.summaryHorizontal : [styles.summary, borderless && styles.summaryFlush]}>
+          <View style={styles.titleRow}>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, horizontal ? styles.titleHorizontal : styles.titleMinimal, compact && styles.titleCompact, { color: palette.text }]}>{property.title.replace(/\s+/g, ' ').trim()}</Text>
+            {!compact && property.reviewCount > 0 ? <View style={styles.rating} accessibilityLabel={t('ratingLabel', { rating: property.rating.toFixed(2), count: String(property.reviewCount) })}>
+              <Star color={colors.warning} fill={colors.warning} size={13} />
+              <Text style={[styles.ratingText, { color: palette.text }]}>{property.rating.toFixed(2)} ({property.reviewCount})</Text>
+            </View> : null}
+          </View>
           <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.meta, compact && styles.metaCompact, { color: palette.textSecondary }]}>{property.location.replace(/\s+/g, ' ').trim()}</Text>
           <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.meta, styles.price, compact && styles.priceCompact, { color: palette.text }]}>
             <Text style={styles.priceAmount}>{amount}</Text><Text style={{ color: palette.textSecondary }}>{unit}</Text>
           </Text>
         </View>
       </Pressable>
-      <View style={[styles.favorite, horizontal ? { right: undefined, left: compact ? 70 : 90 } : { top: overlayInset, right: overlayInset }, { backgroundColor: palette.surface }]}>
+      <View style={[styles.favorite, horizontal ? { right: undefined, left: compact ? 70 : 90 } : { top: overlayInset - 6, right: overlayInset - 6 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={!onFavoriteChange ? `${t('saveProperty')}. ${t('signIn')}` : isSaved ? t('removeFavorite') : t('saveProperty')}
@@ -183,7 +189,8 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
           onPress={toggleSaved}
           style={({ pressed }) => [styles.favoriteButton, { opacity: pressed && !usesRipple ? 0.7 : 1 }]}
         >
-          <Heart color={isSaved ? colors.favorite : palette.brandIcon} fill={isSaved ? colors.favorite : 'transparent'} filled={isSaved} size={22} strokeWidth={2} />
+          {/* Corazón sobre la foto, sin círculo: blanco con relleno translúcido para leerse en cualquier imagen. */}
+          <Heart color={isSaved ? colors.favorite : 'white'} fill={isSaved ? colors.favorite : 'rgba(0,0,0,0.35)'} filled={isSaved} size={26} strokeWidth={2} />
         </Pressable>
       </View>
     </View>
@@ -197,7 +204,7 @@ const styles = StyleSheet.create({
   cardShellBorderless: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   card: { gap: 8 },
   cardHorizontal: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
-  imageFrame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
+  imageFrame: { width: '100%', aspectRatio: 1.05, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
   imageFrameCompact: { aspectRatio: 1 },
   imageFrameShort: { aspectRatio: 1.6 },
   imageFrameHorizontal: { width: 124, height: 160, aspectRatio: undefined },
@@ -209,21 +216,25 @@ const styles = StyleSheet.create({
   featuredText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: 'white' },
   occupiedPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.92)' },
   occupiedText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: '#92400E' },
-  favorite: { position: 'absolute', right: 12, top: 12, width: 44, height: 44, borderRadius: 22, boxShadow: '0 3px 9px rgba(13,46,73,0.13)' },
+  favorite: { position: 'absolute', right: 12, top: 12, width: 44, height: 44, borderRadius: 22 },
   favoriteButton: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   verificationBadge: { position: 'absolute', width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', alignSelf: 'center', bottom: 12, flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { backgroundColor: 'white' },
   summary: { gap: 2, paddingHorizontal: 5, paddingBottom: 6 },
+  summaryFlush: { paddingHorizontal: 0, paddingTop: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rating: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
+  ratingText: { ...textSize.sm, fontFamily: fontFamily.regular, fontVariant: ['tabular-nums'] },
   summaryHorizontal: { flex: 1, minWidth: 0, justifyContent: 'center', paddingVertical: 7, paddingRight: 6, gap: 4 },
   titleHorizontal: { flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch', ...textSize.md },
-  title: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.semibold },
+  title: { flex: 1, minWidth: 0, ...textSize.base, fontFamily: fontFamily.semibold },
   titleCompact: { ...textSize.sm, flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch' },
   titleMinimal: { flexGrow: 0, flexBasis: 'auto' },
   meta: { fontFamily: fontFamily.regular, ...textSize.sm, fontVariant: ['tabular-nums'] },
   metaCompact: { ...textSize.xs },
-  price: { marginTop: 0, ...textSize.md },
+  price: { marginTop: 4, ...textSize.base },
   priceCompact: { ...textSize.sm },
-  priceAmount: { fontFamily: fontFamily.bold },
+  priceAmount: { fontFamily: fontFamily.semibold },
 });

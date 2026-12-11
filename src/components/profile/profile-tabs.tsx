@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ChartLine, UserRound } from '@/components/ui/icons';
+import { ChartLine, ChevronRight, UserRound } from '@/components/ui/icons';
 import type { IconComponent } from '@/components/ui/premium';
-import { fontFamily, radius, textSize } from '@/constants/theme';
+import { fontFamily, textSize } from '@/constants/theme';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
@@ -29,12 +29,13 @@ export function ProfileTabs({ onChange }: { onChange: (tab: ProfileTab) => void 
   const { palette } = useAppTheme();
   const labels = useCopy(tabCopy);
   return (
-    <View accessibilityLabel={labels.label} style={[styles.list, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      {tabs.filter(({ key }) => key !== 'profile').map(({ key, icon: Icon }, index) => (
+    <View accessibilityLabel={labels.label} style={styles.list}>
+      {tabs.filter(({ key }) => key !== 'profile').map(({ key, icon: Icon }) => (
         <Pressable key={key} accessibilityRole="button" accessibilityLabel={labels[key]} onPress={() => onChange(key)}
-          style={({ pressed }) => [styles.row, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }, pressed && { backgroundColor: palette.subtle }]}>
-          <Icon color={palette.brandIcon} size={17} />
+          style={({ pressed }) => [styles.row, { borderBottomColor: palette.border }, pressed && { opacity: 0.6 }]}>
+          <Icon color={palette.text} size={24} strokeWidth={1.6} />
           <Text style={[styles.label, { color: palette.text }]}>{labels[key]}</Text>
+          <ChevronRight color={palette.text} size={20} />
         </Pressable>
       ))}
     </View>
@@ -42,7 +43,8 @@ export function ProfileTabs({ onChange }: { onChange: (tab: ProfileTab) => void 
 }
 
 const styles = StyleSheet.create({
-  list: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, overflow: 'hidden' },
-  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  label: { flex: 1, ...textSize.md, fontFamily: fontFamily.semibold },
+  // Lista de ajustes de la referencia: filas a sangre con separador fino y flecha.
+  list: {},
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth },
+  label: { flex: 1, ...textSize.md, fontFamily: fontFamily.regular },
 });

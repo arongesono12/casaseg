@@ -36,7 +36,7 @@ export function ChatHeader({ name, avatar, subtitle, onBack, onOpenProfile, onOp
 }
 const styles = StyleSheet.create({
   header: { minHeight: 52, paddingHorizontal: 4, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  control: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, overflow: 'hidden' },
+  control: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, overflow: 'hidden' },
   contact: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   copy: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', gap: 1 },
   name: { ...textSize.md, fontFamily: fontFamily.semibold },

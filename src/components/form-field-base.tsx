@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 
 import type { FormFieldProps } from './form-field.types';
 import { colors, controlHeight, fontFamily, radius, textSize, touchTarget, withAlpha } from '@/constants/theme';
@@ -16,6 +16,8 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={palette.muted}
+          cursorColor={palette.brandIcon}
+          selectionColor={palette.brandIcon}
           ref={inputRef}
           {...inputProps}
           // Android dibuja un fondo nativo con padding propio; al quitarlo,
@@ -36,7 +38,7 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
             rightAccessory ? styles.inputWithAccessory : undefined,
             {
               backgroundColor: inputProps.editable === false ? palette.subtle : palette.surface,
-              borderColor: error ? colors.error : focused ? colors.brand : palette.border,
+              borderColor: error ? colors.error : focused ? palette.brandIcon : palette.border,
               color: inputProps.editable === false ? palette.textSecondary : palette.text,
             },
             focused && styles.focused,
@@ -50,15 +52,19 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
   );
 }
 
+// react-native-web acepta «none», aunque los tipos de React Native no lo declaren.
+const webNoOutline = { outlineStyle: 'none' } as unknown as TextStyle;
+
 const styles = StyleSheet.create({
   group: { gap: 5 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
   inputContainer: { position: 'relative' },
-  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.md, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: textSize.input.fontSize },
-  androidInput: { paddingLeft: 12, paddingRight: 12, textAlignVertical: 'center' },
-  multiline: { minHeight: 88, borderRadius: radius.md, paddingTop: 12, textAlignVertical: 'top' },
+  input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.md, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: 18, paddingVertical: 10, fontSize: textSize.input.fontSize },
+  androidInput: { paddingLeft: 18, paddingRight: 18, textAlignVertical: 'center' },
+  multiline: { minHeight: 88, borderRadius: radius.textArea, paddingHorizontal: 16, paddingTop: 12, textAlignVertical: 'top' },
   inputWithAccessory: { paddingRight: 48 },
-  rightAccessory: { position: 'absolute', right: 0, top: 0, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  rightAccessory: { position: 'absolute', right: 4, top: 0, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
-  focused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.30)}` },
+  // En la web se quita el contorno naranja del navegador: el foco lo marcan el borde y el halo azules.
+  focused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.20)}`, ...webNoOutline },
 });
