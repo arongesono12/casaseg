@@ -1,13 +1,10 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-/**
- * Retorno de OAuth heredado de Supabase.
- *
- * Clerk gestiona sus propias redirecciones nativas (esquema `clerk://`, que
- * registra el plugin de Expo), así que esta ruta ya no recibe ningún código.
- * Se mantiene para que los enlaces antiguos que sigan circulando no acaben en
- * una pantalla en blanco.
- */
+import { AppErrorScreen } from '@/components/app-error-screen';
+
 export default function AuthCallback() {
+  const { error, error_code } = useLocalSearchParams<{ error?: string; error_code?: string }>();
+  if (error_code === 'otp_expired') return <AppErrorScreen kind="recovery" />;
+  if (error || error_code) return <AppErrorScreen kind={error === 'oauth_error' || error === 'server_error' ? 'googleSignIn' : 'accountVerification'} />;
   return <Redirect href="/(auth)/login" />;
 }

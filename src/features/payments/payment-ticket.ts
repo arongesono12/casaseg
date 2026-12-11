@@ -163,10 +163,14 @@ export function toTicketCurrency(currency: string): string {
   return ISO_CURRENCY[code] ?? (code || 'XAF');
 }
 
-/** Código corto impreso que permite al soporte localizar la orden (igual que la web). */
-export function buildVerificationCode(orderId: string): string {
-  const compact = orderId.replace(/-/g, '').toUpperCase();
-  return `${compact.slice(0, 4)}-${compact.slice(4, 8)}-${compact.slice(-4)}`;
+// Formato de payment_tickets.code en el backend compartido.
+export function buildVerificationCode(paymentId: string, type: 'rental' | 'subscription'): string {
+  return `${type === 'rental' ? 'R' : 'S'}${paymentId.replace(/-/g, '').toUpperCase()}`;
+}
+
+export function normalizePaymentTicketCode(value: string): string | null {
+  const code = value.replace(/[\s-]/g, '').toUpperCase();
+  return /^(?:[A-F0-9]{12}|[RS][A-F0-9]{32})$/.test(code) ? code : null;
 }
 
 /** El alquiler siempre se imprime; el resto de cargos solo si se cobraron. */
@@ -188,7 +192,7 @@ export function buildPaymentTicketData(order: PaymentOrder, contract: LeaseContr
   const rentPeriod = (snapshot?.terms as { rentPeriod?: unknown } | undefined)?.rentPeriod;
   return {
     ticketNumber: order.paymentReference,
-    verificationCode: buildVerificationCode(order.id),
+    verificationCode: buildVerificationCode(order.id, 'rental'),
     orderId: order.id,
     providerReference: order.providerReference ?? '',
     paidAt: order.completedAt ?? order.updatedAt ?? '',

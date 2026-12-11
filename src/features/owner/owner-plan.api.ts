@@ -108,3 +108,9 @@ export async function fetchOwnerPlanCapabilities(): Promise<OwnerPlanCapabilitie
   if (error) throw error;
   return mapOwnerPlanCapabilities(data);
 }
+
+export async function startOwnerStarterPlan(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('start_owner_starter_plan');
+  if (error) throw error;
+  return data === true;
+}

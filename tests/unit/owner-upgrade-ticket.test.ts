@@ -52,7 +52,7 @@ describe('ticket de la suscripción de propietario', () => {
       'Alta como propietario',
       'Pago confirmado por FondosEG',
       'XAF',
-      '5B0D-2F7E-7C11',
+      'S5B0D2F7E8C414A7A9F432E1C0A9D7C11',
     ]) {
       expect(html).toContain(text);
     }

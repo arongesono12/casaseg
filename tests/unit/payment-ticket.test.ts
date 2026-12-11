@@ -5,6 +5,7 @@ import {
   buildPaymentTicketData,
   buildPaymentTicketHtml,
   buildVerificationCode,
+  normalizePaymentTicketCode,
   paymentTicketLabels,
 } from '../../src/features/payments/payment-ticket';
 
@@ -57,13 +58,13 @@ describe('ticket de pago', () => {
     expect(data.rentPeriod).toBe('monthly');
     expect(data.lines.map((line) => line.key)).toEqual(['rent', 'serviceFee', 'tax', 'electricity', 'water']);
     expect(data.lines.reduce((sum, line) => sum + line.amount, 0)).toBe(data.total);
-    expect(buildVerificationCode(order.id)).toBe('974C-F211-F102');
+    expect(buildVerificationCode(order.id, 'rental')).toBe('R974CF2111B744C49813F9BCEFB05F102');
   });
 
   test('genera el HTML del ticket con el detalle y escapa los datos', () => {
     const data = buildPaymentTicketData(order, contract, new Date('2026-10-28T10:00:00Z'));
     const html = buildPaymentTicketHtml(data, paymentTicketLabels.es, { methodLabel: 'FondosEG', locale: 'es-ES' });
-    for (const text of ['Ticket de pago', order.paymentReference, 'Apartamento en Malabo II', 'Mensual', 'Luz', 'Agua', '974C-F211-F102', '107.000 XAF', '5.000 XAF']) {
+    for (const text of ['Ticket de pago', order.paymentReference, 'Apartamento en Malabo II', 'Mensual', 'Luz', 'Agua', 'R974CF2111B744C49813F9BCEFB05F102', '107.000 XAF', '5.000 XAF']) {
       expect(html).toContain(text);
     }
     expect(html).toContain('Inquilino &lt;Ejemplo&gt;');
@@ -81,4 +82,10 @@ describe('ticket de pago', () => {
     expect(html).toContain('Payment receipt');
     expect(html).toContain('Not available');
   });
+});
+
+test('normaliza tickets nuevos y recibos antiguos sin aceptar búsquedas parciales', () => {
+  expect(normalizePaymentTicketCode(' 974c-f211-f102 ')).toBe('974CF211F102');
+  expect(normalizePaymentTicketCode(buildVerificationCode(order.id, 'rental'))).toBe('R974CF2111B744C49813F9BCEFB05F102');
+  expect(normalizePaymentTicketCode('974C')).toBeNull();
 });

@@ -40,6 +40,7 @@ export default function LoginScreen() {
   // deja esta pantalla sin actualizar en silencio.
   const [submitAccion, setSubmitAccion] = useState<AccesoPendienteError['accion']>('ninguna');
   const [correoIntentado, setCorreoIntentado] = useState('');
+  const [reintentoNavegador, setReintentoNavegador] = useState<'google' | 'apple' | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const passwordRef = useRef<TextInputInstance>(null);
@@ -55,6 +56,7 @@ export default function LoginScreen() {
       Keyboard.dismiss();
       setSubmitError('');
       setSubmitAccion('ninguna');
+      setReintentoNavegador(null);
       await auth.signIn(values.email, values.password);
       haptics.success();
       router.replace('/(tabs)/explore');
@@ -69,15 +71,26 @@ export default function LoginScreen() {
     }
   });
 
-  const oauth = async (provider: 'google' | 'apple') => {
+  const oauth = async (provider: 'google' | 'apple', options?: { browser?: boolean }) => {
     if (oauthProvider) return;
 
     try {
       Keyboard.dismiss();
       setOauthProvider(provider);
       setSubmitError('');
-      const authenticated = await auth.signInWithOAuth(provider);
-      if (authenticated) router.replace('/(tabs)/explore');
+      setSubmitAccion('ninguna');
+      setReintentoNavegador(null);
+      const resultado = await auth.signInWithOAuth(provider, options);
+      if (resultado === 'signedIn') {
+        router.replace('/(tabs)/explore');
+      } else if (resultado === 'nativeIncomplete') {
+        // El selector nativo volvió sin cuenta: puede ser un cierre o un rechazo
+        // de Google. Se explica y se ofrece el navegador, que no depende de él.
+        haptics.error();
+        const nombre = provider === 'google' ? 'Google' : 'Apple';
+        setSubmitError(t('oauthNativeIncomplete', { provider: nombre }));
+        setReintentoNavegador(provider);
+      }
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : t('connectionError'));
     } finally {
@@ -208,6 +221,18 @@ export default function LoginScreen() {
                   style={styles.inlineTarget}
                 >
                   <Text style={[styles.forgotLink, { color: palette.brandText }]}>{salida.etiqueta}</Text>
+                </Pressable>
+              ) : null}
+              {reintentoNavegador ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={oauthDisabled}
+                  onPress={() => void oauth(reintentoNavegador, { browser: true })}
+                  style={styles.inlineTarget}
+                >
+                  <Text style={[styles.forgotLink, { color: palette.brandText }]}>
+                    {t('oauthTryBrowser', { provider: reintentoNavegador === 'google' ? 'Google' : 'Apple' })}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>

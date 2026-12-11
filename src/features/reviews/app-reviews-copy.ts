@@ -1,0 +1,40 @@
+import { defineCopy } from '@/providers/i18n-context';
+
+export const reviewsCopy = defineCopy({
+  es: {
+    title: 'Opiniones de CasasEG', subtitle: 'Experiencias compartidas por la comunidad.',
+    write: 'Valorar CasasEG', rating: 'Puntuación', comment: 'Comentario (opcional)',
+    responsibility: 'Cargo o responsabilidad (opcional)', place: 'Elige tu ciudad', chooseCountry: 'Elige un país',
+    searchCountry: 'Buscar país', searchCity: 'Buscar ciudad', noMatches: 'No encontramos coincidencias.',
+    privacy: 'Tu reseña será pública e incluirá el nombre y la foto de tu perfil, la ciudad, el país y el cargo que indiques.',
+    publish: 'Publicar reseña', saved: 'Tu reseña se ha publicado.', loading: 'Cargando reseñas…',
+    loadError: 'No pudimos cargar las reseñas.', catalogError: 'No pudimos cargar la lista de ciudades.',
+    saveError: 'No pudimos publicar tu reseña. Inténtalo de nuevo.', empty: 'Aún no hay opiniones publicadas.',
+    first: 'Puedes compartir la primera.', signIn: 'Iniciar sesión para valorar', cancel: 'Cancelar', retry: 'Reintentar',
+    stars: '{rating} de 5 estrellas',
+  },
+  fr: {
+    title: 'Avis sur CasasEG', subtitle: 'Les expériences partagées par la communauté.',
+    write: 'Évaluer CasasEG', rating: 'Note', comment: 'Commentaire (facultatif)',
+    responsibility: 'Fonction ou responsabilité (facultatif)', place: 'Choisir votre ville', chooseCountry: 'Choisir un pays',
+    searchCountry: 'Rechercher un pays', searchCity: 'Rechercher une ville', noMatches: 'Aucun résultat.',
+    privacy: 'Votre avis sera public et affichera le nom et la photo de votre profil, la ville, le pays et la fonction indiquée.',
+    publish: 'Publier mon avis', saved: 'Votre avis a été publié.', loading: 'Chargement des avis…',
+    loadError: 'Impossible de charger les avis.', catalogError: 'Impossible de charger la liste des villes.',
+    saveError: 'Impossible de publier votre avis. Réessayez.', empty: 'Aucun avis publié pour le moment.',
+    first: 'Vous pouvez partager le premier.', signIn: 'Se connecter pour donner un avis', cancel: 'Annuler', retry: 'Réessayer',
+    stars: '{rating} étoiles sur 5',
+  },
+  en: {
+    title: 'CasasEG reviews', subtitle: 'Experiences shared by the community.',
+    write: 'Rate CasasEG', rating: 'Rating', comment: 'Comment (optional)',
+    responsibility: 'Role or responsibility (optional)', place: 'Choose your city', chooseCountry: 'Choose a country',
+    searchCountry: 'Search countries', searchCity: 'Search cities', noMatches: 'No matches found.',
+    privacy: 'Your review will be public and include your profile name and photo, city, country and any role you provide.',
+    publish: 'Publish review', saved: 'Your review has been published.', loading: 'Loading reviews…',
+    loadError: 'Could not load reviews.', catalogError: 'Could not load the city list.',
+    saveError: 'Could not publish your review. Try again.', empty: 'No reviews have been published yet.',
+    first: 'You can share the first one.', signIn: 'Sign in to write a review', cancel: 'Cancel', retry: 'Try again',
+    stars: '{rating} out of 5 stars',
+  },
+});

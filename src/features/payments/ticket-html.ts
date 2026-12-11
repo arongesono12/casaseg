@@ -121,7 +121,7 @@ td:last-child, th:last-child { text-align: right; }
 .breakdown td { border-bottom: 0.2mm solid ${c.border}; }
 .sum { margin-top: 1.5mm; background: ${c.brand}; color: #fff; border-radius: 1.5mm; display: flex; justify-content: space-between; padding: 3mm 4mm; font-weight: 700; font-size: 13px; }
 .verify { margin-top: 7mm; background: ${c.surface}; display: flex; justify-content: space-between; align-items: center; gap: 6mm; }
-.code { color: ${c.brand}; font-size: 15px; font-weight: 700; letter-spacing: 0.12em; margin-top: 1mm; }
+.code { overflow-wrap: anywhere; color: ${c.brand}; font-size: 15px; font-weight: 700; letter-spacing: 0.12em; margin-top: 1mm; }
 .verify .muted { max-width: 95mm; text-align: right; }
 footer { margin: 8mm 18mm; padding-top: 3mm; border-top: 0.3mm solid ${c.border}; display: flex; justify-content: space-between; font-size: 9.5px; color: ${c.muted}; }
 footer strong { color: ${c.brand}; }

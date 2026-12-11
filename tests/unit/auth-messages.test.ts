@@ -24,8 +24,12 @@ describe('auth messages follow the active language', () => {
   });
 
   test('validation messages are resolved when validating, not when the schema loads', () => {
-    const result = inLocale('en', () => loginSchema.safeParse({ email: 'not-an-email', password: '12345678' }));
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe('Invalid email');
+    const message = (locale: 'en' | 'fr') => inLocale(locale, () => {
+      const result = loginSchema.safeParse({ email: 'not-an-email', password: '12345678' });
+      expect(result.success).toBe(false);
+      return result.error?.issues[0]?.message;
+    });
+    expect(message('en')).toBe('Invalid email');
+    expect(message('fr')).toBe('Adresse e-mail invalide');
   });
 });

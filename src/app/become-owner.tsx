@@ -14,7 +14,7 @@ import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlph
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { startKycVerification } from '@/features/compliance/compliance.api';
 import { IDENTITY_DOCUMENT_TYPES, parseDisplayDate } from '@/features/owner/identity-documents';
-import { fetchOwnerPlans, ownerPlanKeys, type OwnerPlanType } from '@/features/owner/owner-plan.api';
+import { fetchOwnerPlans, ownerPlanKeys, startOwnerStarterPlan, type OwnerPlanType } from '@/features/owner/owner-plan.api';
 import {
   cancelOwnerUpgradeRequest,
   completeOwnerUpgradeAfterVerification,
@@ -47,6 +47,12 @@ const pendingCopy = defineCopy({
   fr: { cancel: 'Annuler la demande', cancelError: 'Impossible d’annuler la demande.', resume: 'Continuer le paiement avec FondosEG', resumeVisa: 'Continuer le paiement avec Visa', resumeStripe: 'Continuer le paiement par carte', resumePaypal: 'Continuer le paiement avec PayPal', verify: 'Vérifier votre identité', manual: 'Votre vérification a été envoyée pour examen manuel.' },
   en: { cancel: 'Cancel request', cancelError: 'Could not cancel the request.', resume: 'Continue payment with FondosEG', resumeVisa: 'Continue payment with Visa', resumeStripe: 'Continue card payment', resumePaypal: 'Continue payment with PayPal', verify: 'Verify identity', manual: 'Your verification was submitted for manual review.' },
 });
+const starterCopy = defineCopy({
+  es: { title: 'Empieza con una vivienda gratis', action: 'Activar plan inicial', unavailable: 'El plan inicial no está disponible para esta cuenta. Puedes elegir un plan de propietario.', error: 'No pudimos activar el plan inicial. Inténtalo de nuevo.' },
+  fr: { title: 'Commencez avec un logement gratuit', action: 'Activer la formule de départ', unavailable: 'La formule de départ n’est pas disponible pour ce compte. Vous pouvez choisir une formule propriétaire.', error: 'Impossible d’activer la formule de départ. Réessayez.' },
+  en: { title: 'Start with one free listing', action: 'Activate starter plan', unavailable: 'The starter plan is unavailable for this account. You can choose an owner plan.', error: 'Could not activate the starter plan. Please try again.' },
+});
+
 const frequencyCopy = defineCopy({
   es: { monthly: 'Flexibilidad para comenzar a publicar.', yearly: 'Una renovación para todo el año.' },
   fr: { monthly: 'De la souplesse pour commencer à publier.', yearly: 'Un renouvellement pour toute l’année.' },
@@ -79,6 +85,7 @@ export default function OwnerOnboarding() {
   const { palette } = useAppTheme();
   const copy = useCopy(onboardingCopy);
   const frequency = useCopy(frequencyCopy);
+  const starterText = useCopy(starterCopy);
   const pendingText = useCopy(pendingCopy);
   const approvalText = useCopy(approvalCopy);
   const queryClient = useQueryClient();
@@ -112,6 +119,17 @@ export default function OwnerOnboarding() {
     },
     enabled: Boolean(profileId),
   });
+  const starter = useMutation({
+    mutationFn: startOwnerStarterPlan,
+    retry: false,
+    networkMode: 'online',
+    onSuccess: async (activated) => {
+      if (activated) await queryClient.invalidateQueries({ queryKey: ['auth', 'database-role', user?.id ?? 'guest'] });
+    },
+  });
+  useEffect(() => {
+    if (starter.data && role === 'owner') router.replace('/owner');
+  }, [starter.data, role]);
   const refetchPending = pending.refetch;
   useEffect(() => {
     if (!profileId) return;
@@ -217,6 +235,14 @@ export default function OwnerOnboarding() {
 
       {step === 'plan' ? (
         <View style={styles.group}>
+          {profileId && pending.isSuccess && (
+            <View style={styles.group}>
+              <Text accessibilityRole="header" style={[styles.label, { color: palette.text }]}>{starterText.title}</Text>
+              <PremiumButton variant="secondary" label={starterText.action} loading={starter.isPending} disabled={starter.isPaused || starter.data !== undefined} onPress={() => starter.mutate()} />
+              {starter.isError && <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{starterText.error}</Text>}
+              {starter.data === false && <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: palette.textSecondary }]}>{starterText.unavailable}</Text>}
+            </View>
+          )}
           <Text style={[styles.label, { color: palette.text }]}>{copy.plan}</Text>
           <View style={styles.billingChoices}>{([
             [false, copy.monthly, frequency.monthly],

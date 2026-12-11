@@ -258,6 +258,21 @@ export function callingCountryForRegion(regionCode: string | null | undefined): 
   return countryCallingCodes.find(([region]) => region === regionCode?.toUpperCase()) ?? defaultCallingCountry;
 }
 
+const nameIndex = { es: 2, fr: 3, en: 4 } as const;
+
+/**
+ * Nombre del país en el idioma de la app. No usa Intl.DisplayNames: Hermes en
+ * Android no lo incluye y `new Intl.DisplayNames` lanza "undefined cannot be
+ * used as a constructor". Si el código no está en la tabla se devuelve tal cual.
+ */
+export function regionName(regionCode: string, locale: string): string {
+  const code = regionCode.toUpperCase();
+  const country = countryCallingCodes.find(([region]) => region === code);
+  if (!country) return code;
+  const language = locale.slice(0, 2).toLowerCase();
+  return country[nameIndex[language as keyof typeof nameIndex] ?? nameIndex.es];
+}
+
 /** Prefijo según la zona horaria del dispositivo; Guinea Ecuatorial si no identifica un país. */
 export function callingCountryForTimeZone(timeZone: string | null | undefined): CountryCallingCode {
   return callingCountryForRegion(regionForTimeZone(timeZone));

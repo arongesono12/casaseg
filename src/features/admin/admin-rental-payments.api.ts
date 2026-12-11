@@ -1,3 +1,4 @@
+import { resolveSubscriptionAmount } from '@/features/owner/owner-upgrade-ticket';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { PaymentOrderStatus } from '@/features/payments/payment-order-state';
 import { mapAdminRentalPayment, mapAdminRentalPaymentsSummary, type AdminRentalPayment, type AdminRentalPaymentsSummary } from '@/features/admin/admin-rental-payments.model';
@@ -29,4 +30,31 @@ export async function fetchAdminRentalPaymentsSummary(): Promise<AdminRentalPaym
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as Row | null;
   return mapAdminRentalPaymentsSummary(row);
+}
+
+type PaymentTicketRow = {
+  code: string;
+  payment_type: 'rental' | 'subscription';
+  payment_id: string;
+  payer_name: string | null;
+  payer_email: string | null;
+  concept: string | null;
+  status: string;
+  payment_method: string | null;
+  payment_reference: string | null;
+  provider_reference: string | null;
+  paid_at: string | null;
+  amount: number | null;
+  currency: string | null;
+  payment_metadata: Parameters<typeof resolveSubscriptionAmount>[0]['metadata'] | null;
+};
+
+export async function findAdminPaymentTickets(code: string, signal: AbortSignal) {
+  if (!isSupabaseConfigured) throw new Error('Supabase is not configured');
+  const { data, error } = await supabase.rpc('search_payment_tickets', { p_code: code }).abortSignal(signal);
+  if (error) throw error;
+  return ((data ?? []) as PaymentTicketRow[]).map(({ payment_metadata, ...ticket }) => {
+    const stored = payment_metadata ? resolveSubscriptionAmount({ metadata: payment_metadata }, null) : null;
+    return stored ? { ...ticket, ...stored } : ticket;
+  });
 }

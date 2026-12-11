@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { AdminPaymentTicketSearch } from '@/components/admin-payment-ticket-search';
 import { RouteScreen } from '@/components/route-screen';
 import { CreditCard, Search, Wallet } from '@/components/ui/icons';
 import { MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
@@ -54,6 +55,7 @@ export default function AdminRentalPaymentsScreen() {
 
   return (
     <RouteScreen title={labels.title} description={labels.subtitle} maxWidth={780}>
+      <AdminPaymentTicketSearch />
       <View style={styles.metrics}>
         <MetricCard label={labels.orders} value={summary.data?.totalOrders ?? '—'} icon={CreditCard} />
         <MetricCard label={labels.collected} value={summary.data ? amountLabel(summary.data.collectedAmount, 'XAF', locale) : '—'} icon={Wallet} tone={colors.success} />

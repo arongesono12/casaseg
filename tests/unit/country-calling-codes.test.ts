@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { callingCountryForRegion, callingCountryForTimeZone, countryCallingCodes, phoneWithCallingCode } from '../../src/features/auth/country-calling-codes';
+import { callingCountryForRegion, callingCountryForTimeZone, countryCallingCodes, phoneWithCallingCode, regionName } from '../../src/features/auth/country-calling-codes';
 import { regionForTimeZone } from '../../src/features/auth/timezone-regions';
 
 describe('registration country calling codes', () => {
@@ -50,5 +50,23 @@ describe('calling code from the device time zone', () => {
       expect(typeof region).toBe('string');
       expect(callingCountryForRegion(region)[0]).toBe(region ?? '');
     }
+  });
+});
+
+// Las opiniones mostraban el país con Intl.DisplayNames, que Hermes no trae en
+// Android: la pantalla caía con "undefined cannot be used as a constructor".
+describe('regionName sin Intl.DisplayNames', () => {
+  test('usa el idioma de la app', () => {
+    expect(regionName('GQ', 'es')).toBe('Guinea Ecuatorial');
+    expect(regionName('GQ', 'fr')).toBe('Guinée équatoriale');
+    expect(regionName('GQ', 'en-US')).toBe('Equatorial Guinea');
+  });
+
+  test('acepta minúsculas y cae a español con idiomas desconocidos', () => {
+    expect(regionName('de', 'pt')).toBe('Alemania');
+  });
+
+  test('devuelve el código si no lo conoce', () => {
+    expect(regionName('XX', 'es')).toBe('XX');
   });
 });

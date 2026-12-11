@@ -3,10 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { AppErrorScreen } from '@/components/app-error-screen';
 import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton } from '@/components/ui/premium';
 import { colors, fontFamily } from '@/constants/theme';
+import { codigoDeClerk, comoError } from '@/features/auth/clerk-errors';
 import type { PasswordResetChannel } from '@/features/auth/password-reset';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -36,6 +38,7 @@ export default function ResetPasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [message, setMessage] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   const submit = async () => {
     if (enviando) return;
@@ -49,7 +52,7 @@ export default function ResetPasswordScreen() {
       return;
     }
     if (!signIn) {
-      setMessage(t('resetExpired'));
+      setExpired(true);
       return;
     }
 
@@ -69,12 +72,18 @@ export default function ResetPasswordScreen() {
 
       router.replace('/(tabs)/explore');
     } catch (error) {
-      const largo = error instanceof Error ? (error as { longMessage?: string }).longMessage : undefined;
-      setMessage(largo ?? (error instanceof Error ? error.message : t('connectionError')));
+      const code = codigoDeClerk(error);
+      if (code === 'verification_expired' || code === 'form_code_expired') {
+        setExpired(true);
+        return;
+      }
+      setMessage(comoError(error, t('connectionError')).message);
     } finally {
       setEnviando(false);
     }
   };
+
+  if (expired || !destination || (channel !== 'email' && channel !== 'phone')) return <AppErrorScreen kind="recovery" />;
 
   return (
     <RouteScreen

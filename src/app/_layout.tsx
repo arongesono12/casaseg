@@ -19,7 +19,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from '@/components/toast-host';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { NetworkStatusBanner } from '@/components/network-status-banner';
-import { canAccessAdminPanel } from '@/lib/access-control';
 import { appStorage } from '@/lib/local-storage';
 import { AuthContext, useAuth } from '@/providers/auth-context';
 import { guestAuth } from '@/features/auth/guest-auth';
@@ -62,7 +61,7 @@ onlineManager.setEventListener((setOnline) => {
 });
 
 function RootNavigator() {
-  const { isAuthenticated, isLoading: isAuthLoading, role } = useAuth();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   // Inter es la tipografía de toda la interfaz: el splash nativo se mantiene
   // hasta tenerla, para no pintar un primer fotograma con la fuente del sistema.
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
@@ -92,6 +91,9 @@ function RootNavigator() {
         <Stack.Screen name="legal/terms" />
         <Stack.Screen name="legal/privacy" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="reviews/index" />
+        <Stack.Screen name="reviews/write" />
+        <Stack.Screen name="reset-password/expired" />
         <Stack.Screen name="legal/help" />
         <Stack.Screen name="legal/refund-policy" />
         <Stack.Screen name="auth/callback" />
@@ -115,15 +117,8 @@ function RootNavigator() {
           <Stack.Screen name="payment/failed" />
         </Stack.Protected>
 
-        {/* owner/_layout.tsx protege cada pantalla: el panel solo para propietarios,
-            pero contratos y pagos también para el inquilino (firma, pago, reseña). */}
-        <Stack.Protected guard={isAuthenticated}>
-          <Stack.Screen name="owner" />
-        </Stack.Protected>
-
-        <Stack.Protected guard={isAuthenticated && canAccessAdminPanel(role)}>
-          <Stack.Screen name="admin" />
-        </Stack.Protected>
+        <Stack.Screen name="owner" />
+        <Stack.Screen name="admin" />
       </Stack>
       <NetworkStatusBanner />
       <ToastHost />

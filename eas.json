@@ -25,7 +25,16 @@
         "EXPO_PUBLIC_ALLOW_STRIPE_TEST_CHECKOUT": "true"
       }
     },
+    "internal-production": {
+      "extends": "production",
+      "distribution": "internal",
+      "channel": "internal-production",
+      "android": { "buildType": "apk" }
+    },
     "production": {
+      "distribution": "store",
+      "android": { "buildType": "app-bundle" },
+      "ios": { "simulator": false },
       "autoIncrement": true,
       "channel": "production",
       "environment": "production",

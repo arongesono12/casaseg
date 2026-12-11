@@ -12,7 +12,7 @@ if (typeof window !== 'undefined' && browserPublishableKey && !window.Clerk) {
 
 export function AppClerkProvider({ children, publishableKey }: PropsWithChildren<{ publishableKey: string }>) {
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache} prefetchUI={false}>
       {children}
     </ClerkProvider>
   );

@@ -1,11 +1,16 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { Platform } from 'react-native';
 import { canAccessOwnerPanel } from '@/lib/access-control';
+import { AppErrorScreen } from '@/components/app-error-screen';
 import { useAuth } from '@/providers/auth-context';
 
 export default function OwnerLayout() {
   const { isAuthenticated, role } = useAuth();
   const ownerAccess = isAuthenticated && canAccessOwnerPanel(role);
+  const [, , screen] = usePathname().split('/');
+  if (!isAuthenticated) return <AppErrorScreen kind="signIn" />;
+  const sharedWithTenant = screen === 'contracts' || screen === 'payments';
+  if (!ownerAccess && !sharedWithTenant) return <AppErrorScreen kind="access" />;
   return <Stack screenOptions={{ headerShown: false, keyboardHandlingEnabled: Platform.OS !== 'web' }}>
     <Stack.Protected guard={ownerAccess}>
       <Stack.Screen name="index" />

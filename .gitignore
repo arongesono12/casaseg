@@ -50,3 +50,11 @@ example
 
 # Informe de migración a Clerk (contiene correos)
 scripts/.clerk-migration-report*.jsonl
+
+# Firebase (se sube a EAS como variable de tipo archivo GOOGLE_SERVICES_JSON)
+google-services.json
+
+# Claves privadas: nunca al repositorio
+*-firebase-adminsdk-*.json
+*.jks
+credentials.json

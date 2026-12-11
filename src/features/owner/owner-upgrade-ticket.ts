@@ -264,7 +264,7 @@ export function buildSubscriptionTicketHtml(
     lines: [{ label: labels.conceptLine.replace('{plan}', plan).replace('{billing}', billing.toLowerCase()), amount: amount.amount }],
     totalLabel: labels.total,
     verificationLabel: labels.verificationCode,
-    verificationCode: buildVerificationCode(payment.id),
+    verificationCode: buildVerificationCode(payment.id, 'subscription'),
     verificationNote: labels.verificationNote,
     footerNote: labels.footerNote,
   });

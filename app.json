@@ -50,7 +50,22 @@
       }
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "redirects": [
+            { "source": "/properties", "destination": "/explore" },
+            { "source": "/profile/[id]", "destination": "/users/[id]" },
+            { "source": "/help-center", "destination": "/legal/help" },
+            { "source": "/faq", "destination": "/legal/help" },
+            { "source": "/terms", "destination": "/legal/terms" },
+            { "source": "/privacy", "destination": "/legal/privacy" },
+            { "source": "/refund-policy", "destination": "/legal/refund-policy" },
+            { "source": "/owner/onboarding", "destination": "/become-owner" },
+            { "source": "/upgrade-request/success", "destination": "/become-owner" }
+          ]
+        }
+      ],
       [
         "expo-splash-screen",
         {

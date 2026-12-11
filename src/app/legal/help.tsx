@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
-import { ChevronDown, ChevronUp, HelpCircle, Mail, MessageCircle, ShieldCheck } from '@/components/ui/icons';
+import { ChevronDown, ChevronUp, HelpCircle, Mail, MessageCircle, ShieldCheck, Star } from '@/components/ui/icons';
 import { IconTile, PremiumButton, SectionTitle } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
+import { reviewsCopy } from '@/features/reviews/app-reviews-copy';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
@@ -39,6 +41,7 @@ function contactSupport(subject: string) {
 export default function Help() {
   const { palette } = useAppTheme();
   const copy = useCopy(helpCopy);
+  const reviewLabels = useCopy(reviewsCopy);
   const faqs = [
     { question: copy.q1, answer: copy.a1 },
     { question: copy.q2, answer: copy.a2 },
@@ -76,6 +79,7 @@ export default function Help() {
           );
         })}
       </View>
+      <PremiumButton variant="secondary" label={reviewLabels.title} icon={Star} onPress={() => router.push('/reviews')} />
       <PremiumButton variant="secondary" label={copy.report} icon={Mail} onPress={() => contactSupport(copy.reportSubject)} />
     </RouteScreen>
   );

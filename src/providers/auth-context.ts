@@ -3,6 +3,15 @@ import { createContext, useContext } from 'react';
 import type { PasswordResetChannel, PasswordResetOption } from '@/features/auth/password-reset';
 import type { AppUser, UserRole } from '@/types';
 
+/**
+ * - `signedIn`: hay sesión.
+ * - `cancelled`: el usuario cerró el navegador interno.
+ * - `nativeIncomplete`: el selector nativo volvió sin cuenta. Android no
+ *   distingue un cierre del usuario de un rechazo de Google (p. ej. huella
+ *   SHA-1 sin registrar): ambos llegan como SIGN_IN_CANCELLED.
+ */
+export type OAuthResult = 'signedIn' | 'cancelled' | 'nativeIncomplete';
+
 export type AuthContextValue = {
   /** Sesión de Clerk. Ningún consumidor la usa directamente; queda expuesta
    *  para depuración y para quien necesite el token sin llamar a Clerk. */
@@ -17,7 +26,8 @@ export type AuthContextValue = {
   signUp: (input: { email: string; password: string; name: string; phone: string; role: 'client' | 'owner' }) => Promise<void>;
   verifyOtp: (email: string, token: string) => Promise<void>;
   resendSignupOtp: (email: string) => Promise<void>;
-  signInWithOAuth: (provider: 'google' | 'apple') => Promise<boolean>;
+  /** `browser: true` salta el selector nativo y usa el navegador interno. */
+  signInWithOAuth: (provider: 'google' | 'apple', options?: { browser?: boolean }) => Promise<OAuthResult>;
   /** Busca la cuenta y devuelve por dónde puede recibir el código (correo y, si lo verificó, SMS). */
   startPasswordReset: (email: string) => Promise<PasswordResetOption[]>;
   /** Envía el código por la vía elegida; requiere `startPasswordReset` antes. */

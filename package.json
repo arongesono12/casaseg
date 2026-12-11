@@ -104,5 +104,12 @@
     "migrate:clerk": "node scripts/migrate-users-to-clerk.mjs",
     "diagnostico:clerk": "node scripts/diagnostico-clerk.mjs"
   },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": ["expo-sqlite"]
+      }
+    }
+  },
   "private": true
 }

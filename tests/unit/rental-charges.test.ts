@@ -49,10 +49,33 @@ describe('documento del contrato', () => {
   test('incluye los cargos firmados y los dos totales', () => {
     const html = buildLeaseContractHtml(contract);
     expect(html).toContain('Servicio');
-    expect(html).toContain('Limpieza');
+    expect(html).not.toContain('Limpieza opcional');
     expect(html).toContain('Impuestos');
-    expect(html).toContain('Total del primer pago');
-    expect(html).toContain('178.500 FCFA');
+    expect(html).toContain('Total obligatorio del primer pago');
+    expect(html).toContain('176.000 FCFA');
     expect(html).toContain('146.000 FCFA');
   });
+});
+
+test('presenta la limpieza aceptable por separado del total obligatorio', () => {
+  const html = buildLeaseContractHtml({
+    ...contract,
+    snapshot: {
+      ...contract.snapshot!,
+      cleaning: {
+        optional: true,
+        providerId: 'clean-1',
+        providerName: 'Proveedor de limpieza',
+        providerDescription: 'Limpieza de la vivienda',
+        serviceArea: 'Malabo',
+        scope: 'Cocina y baño',
+        timing: 'Antes de la entrada',
+        feeAmount: 2500,
+      },
+    },
+  });
+  expect(html).toContain('Limpieza opcional');
+  expect(html).toContain(`${(2500).toLocaleString('es-ES')} FCFA`);
+  expect(html).toContain('176.000 FCFA');
+  expect(html).toContain('146.000 FCFA');
 });

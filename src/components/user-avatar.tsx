@@ -28,6 +28,7 @@ function normalizeAvatarUrl(uri?: string) {
 export function UserAvatar({ name, uri, size = 52, onPress, accessibilityLabel }: UserAvatarProps) {
   const imageUrl = normalizeAvatarUrl(uri);
   const { locale } = useI18n();
+  const photoLabel = { es: 'Foto de perfil de', fr: 'Photo de profil de', en: 'Profile photo of' }[locale];
   const children = (
     <>
       <Text style={[styles.initials, { fontFamily: fontFamily.regular, fontSize: Math.max(14, size * 0.34) }]}>{getInitials(name)}</Text>
@@ -59,7 +60,7 @@ export function UserAvatar({ name, uri, size = 52, onPress, accessibilityLabel }
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel={`Foto de perfil de ${name}`}
+      accessibilityLabel={accessibilityLabel ?? `${photoLabel} ${name}`}
       style={style}
     >
       {children}

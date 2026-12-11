@@ -54,7 +54,16 @@ describe('acuerdo de encuentro desde el chat', () => {
   test('permite proponer antes del primer mensaje desde una vivienda', async () => {
     const client = await fetchEncounterContext('property-p1', 'client');
     expect([client.propertyId, client.clientId, client.ownerId, client.isOwner]).toEqual(['p1', 'client', 'owner', false]);
-    expect(filters[0]).toEqual({ table: 'properties', values: { id: 'p1' } });
+    expect(filters).toEqual([
+      { table: 'chats', values: { property_id: 'p1', client_id: 'client' } },
+      { table: 'properties', values: { id: 'p1' } },
+    ]);
+  });
+
+  test('rechaza una ruta de vivienda sin un chat previo del cliente', async () => {
+    rows.chats = null;
+    await expect(fetchEncounterContext('property-p1', 'client')).rejects.toMatchObject({ message: 'Este chat no está disponible.' });
+    expect(filters).toEqual([{ table: 'chats', values: { property_id: 'p1', client_id: 'client' } }]);
   });
 
   test('la propuesta del propietario identifica al cliente del chat', async () => {

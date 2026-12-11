@@ -1,5 +1,6 @@
 import { isExpoGo } from '@/lib/execution-environment';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
+import { notificationRoute } from '@/features/notifications/notification-route';
 import { type PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { registerPushDevice } from '@/features/notifications/push-notifications';
@@ -60,9 +61,12 @@ export function NotificationProvider({ children }: PropsWithChildren) {
       if (!active) return;
       Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
       subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+        // Misma resolución que la bandeja de notificaciones: chat, vivienda o el
+        // `link` de los avisos de pago que envía send-push-notification.
         const data = response.notification.request.content.data ?? {};
-        if (typeof data.conversationId === 'string') router.push({ pathname: '/chat/[conversationId]', params: { conversationId: data.conversationId } });
-        else if (typeof data.propertyId === 'string') router.push({ pathname: '/property/[id]', params: { id: data.propertyId } });
+        const texto = (valor: unknown) => (typeof valor === 'string' ? valor : undefined);
+        const route = notificationRoute({ conversationId: texto(data.conversationId), propertyId: texto(data.propertyId), link: texto(data.link) });
+        if (route) router.push(route as Href);
       });
     });
 

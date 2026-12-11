@@ -16,7 +16,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { revokePushDevices } from '@/features/notifications/push-notifications';
 import { appStorage } from '@/lib/local-storage';
 import type { AppUser, UserRole } from '@/types';
-import { AuthContext, type AuthContextValue } from '@/providers/auth-context';
+import { AuthContext, type AuthContextValue, type OAuthResult } from '@/providers/auth-context';
 
 const DEMO_KEY = 'casaseg.demo-session';
 
@@ -343,27 +343,40 @@ export function AuthProvider({ children }: PropsWithChildren) {
     lanzarSiFalla(await clerkSignUp.verifications.sendEmailCode(), authMessage('resendCodeFailed'));
   }, [clerkSignUp]);
 
-  const signInWithOAuth = useCallback(async (provider: 'google' | 'apple') => {
+  const signInWithOAuth = useCallback(async (
+    provider: 'google' | 'apple',
+    options?: { browser?: boolean },
+  ): Promise<OAuthResult> => {
     const abrirSesion = async (
       resultado: { createdSessionId: string | null; setActive?: (params: { session: string }) => Promise<unknown> },
-    ) => {
-      // Sin sesion creada el usuario cancelo: no es un error que mostrar.
-      if (!resultado.createdSessionId) return false;
+      sinSesion: OAuthResult,
+    ): Promise<OAuthResult> => {
+      if (!resultado.createdSessionId) return sinSesion;
       await resultado.setActive?.({ session: resultado.createdSessionId });
-      return true;
+      return 'signedIn';
     };
 
-    const transporte = getOAuthTransport({ platform: Platform.OS, expoGo: isExpoGo, dev: __DEV__ });
+    // Android usa OAuth web para que Google pueda completar la autenticación
+    // incluso si la credencial guardada en el dispositivo necesita revalidarse.
+    const usarGoogleWebEnAndroid = provider === 'google' && Platform.OS === 'android';
+    const transporte = options?.browser || usarGoogleWebEnAndroid
+      ? 'browser'
+      : getOAuthTransport({ platform: Platform.OS, expoGo: isExpoGo, dev: __DEV__ });
 
     if (transporte === 'native') {
       try {
         const flujoNativo = provider === 'google' ? startGoogleAuthenticationFlow : startAppleAuthenticationFlow;
-        return await abrirSesion(await flujoNativo());
+        // Sin sesión no siempre es un cierre del usuario: en Android un rechazo
+        // de Google (app sin registrar) llega igual. La pantalla ofrece reintentar
+        // por el navegador en vez de quedarse callada.
+        return await abrirSesion(await flujoNativo(), 'nativeIncomplete');
       } catch (error) {
-        // Un modulo ausente no debe bloquear el acceso: se reintenta por el
-        // navegador. Cualquier otro error (cancelacion incluida) sube tal cual.
-        if (!nativoNoDisponible(error)) throw error;
-        console.warn(`[casaseg] Acceso nativo con ${provider} no disponible; se usa el navegador interno.`, error);
+        // El OAuth de navegador usa la conexión de Google configurada en Clerk
+        // y permite continuar si Clerk rechaza el token de One Tap.
+        const tokenGoogleRechazado =
+          provider === 'google' && codigoDeClerk(error) === 'google_one_tap_token_invalid';
+        if (!tokenGoogleRechazado && !nativoNoDisponible(error)) throw error;
+        console.warn(`[casaseg] Se reintenta el acceso con ${provider} en el navegador.`);
       }
     }
 
@@ -372,7 +385,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return abrirSesion(await startSSOFlow({
       strategy: provider === 'google' ? 'oauth_google' : 'oauth_apple',
       redirectUrl: Linking.createURL('/'),
-    }));
+    }), 'cancelled');
   }, [startAppleAuthenticationFlow, startGoogleAuthenticationFlow, startSSOFlow]);
 
   const startPasswordReset = useCallback(async (email: string) => {
