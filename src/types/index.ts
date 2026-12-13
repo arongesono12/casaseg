@@ -15,6 +15,11 @@ export type Session = {
 
 export type PriceType = 'per_night' | 'per_month' | 'sale';
 
+/** Valores de public.properties: rental_category, cancellation_policy y tourist_license_status. */
+export type RentalCategory = 'long_term' | 'short_term' | 'tourist' | 'sale';
+export type CancellationPolicy = 'flexible' | 'standard' | 'strict' | 'custom';
+export type TouristLicenseStatus = 'not_required' | 'pending' | 'verified' | 'rejected' | 'expired';
+
 export type Property = {
   id: string;
   ownerId: string;
@@ -46,6 +51,8 @@ export type Property = {
   touristLicenseAuthority?: string;
   licenseJurisdiction?: string;
   touristLicenseStatus?: string;
+  rentalCategory?: RentalCategory;
+  cancellationPolicy?: CancellationPolicy;
   /** Destacada con el cupo del plan del propietario. */
   isFeatured?: boolean;
   amenities: string[];

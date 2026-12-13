@@ -7,6 +7,7 @@ import { FlatList, Platform, ScrollView, StyleSheet, Text, View, type ListRender
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroStatusBar, useHeroScroll } from '@/components/hero-status-bar';
+import { ChatConversation } from '@/components/messaging/chat-conversation';
 import { ConversationRow, type OpenSwipeRow } from '@/components/messaging/conversation-row';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { MessagesSquare, Sparkles } from '@/components/ui/icons';
@@ -17,11 +18,19 @@ import { fetchConversations, type Conversation } from '@/features/messaging/mess
 import { useArchivedChats } from '@/features/messaging/use-archived-chats';
 import { useDeleteChat } from '@/features/messaging/use-delete-chat';
 import { conversationKeys } from '@/features/messaging/use-messaging-realtime';
+import { useTabsLayout } from '@/hooks/use-tabs-layout';
 import { useAuth } from '@/providers/auth-context';
-import { useI18n } from '@/providers/i18n-context';
+import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
+const paneCopy = defineCopy({
+  es: { pickTitle: 'Elige una conversación', pickBody: 'Los mensajes se abrirán aquí, junto a tu bandeja.' },
+  fr: { pickTitle: 'Choisissez une conversation', pickBody: 'Les messages s’ouvriront ici, à côté de votre boîte de réception.' },
+  en: { pickTitle: 'Choose a conversation', pickBody: 'Messages will open here, next to your inbox.' },
+});
+
 export default function MessagesScreen() {
+  const copy = useCopy(paneCopy);
   const { user } = useAuth();
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -38,8 +47,16 @@ export default function MessagesScreen() {
   // petición: si no, el siguiente archivado saltaría a la vista de archivados.
   if (archiveRequested && archived.length === 0) setArchiveRequested(false);
   const showingArchive = archiveRequested && archived.length > 0;
-  const unreadTotal = useMemo(() => inbox.reduce((total, item) => total + item.unreadCount, 0), [inbox]);
   const openSwipeRow = useRef<OpenSwipeRow | null>(null);
+  const { twoPanes, conversationListWidth } = useTabsLayout();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Si la conversación se elimina, el panel vuelve solo al estado vacío.
+  const selected = twoPanes && selectedId ? conversations.data?.find((item) => item.id === selectedId) : undefined;
+  const openInPane = useCallback((conversation: Conversation) => {
+    openSwipeRow.current?.close();
+    setSelectedId(conversation.id);
+  }, []);
+  const unreadTotal = useMemo(() => inbox.reduce((total, item) => total + item.unreadCount, 0), [inbox]);
   // Solo una fila abierta a la vez, para no acumular acciones descubiertas.
   const handleSwipeOpen = useCallback((row: OpenSwipeRow) => {
     if (openSwipeRow.current?.id !== row.id) openSwipeRow.current?.close();
@@ -55,9 +72,11 @@ export default function MessagesScreen() {
         onDelete={handleDelete}
         onToggleArchive={showingArchive ? unarchiveConversation : archiveConversation}
         onSwipeOpen={handleSwipeOpen}
+        onOpen={twoPanes ? openInPane : undefined}
+        isSelected={item.id === selected?.id}
       />
     ),
-    [palette, showingArchive, handleDelete, unarchiveConversation, archiveConversation, handleSwipeOpen],
+    [palette, showingArchive, handleDelete, unarchiveConversation, archiveConversation, handleSwipeOpen, openInPane, selected?.id, twoPanes],
   );
 
   const listHeader = <View onLayout={onHeroLayout}><MessageListHeader tab={tab} onTabChange={setTab} notificationCount={notificationCount} unreadCount={unreadTotal} archivedCount={archived.length} showingArchive={showingArchive} topInset={Platform.OS === 'ios' ? 0 : insets.top} onToggleArchive={() => { openSwipeRow.current?.close(); setArchiveRequested(!showingArchive); }} /></View>;
@@ -79,6 +98,8 @@ export default function MessagesScreen() {
   return (
     <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
       <HeroStatusBar pastHero={pastHero} />
+      <View style={styles.panes}>
+      <View style={twoPanes ? [styles.listPane, { width: conversationListWidth, borderColor: palette.border }] : styles.singlePane}>
       {tab === 'notifications' ? (
         <NotificationFeed header={listHeader} onScroll={onScroll} contentStyle={[styles.list, Platform.OS === 'android' && styles.androidScrollEnd]} />
       ) : <FlatList
@@ -102,12 +123,29 @@ export default function MessagesScreen() {
         showsVerticalScrollIndicator={false}
       />}
       {Platform.OS !== 'ios' && pastHero && <StatusBarScrim />}
+      </View>
+      {twoPanes ? (
+        <View style={styles.singlePane}>
+          {selected ? (
+            <ChatConversation key={selected.id} route={selected.id} title={selected.title} embedded onClose={() => setSelectedId(null)} />
+          ) : conversations.data?.length ? (
+            <View style={styles.noSelection}>
+              <PremiumEmptyState icon={MessagesSquare} title={copy.pickTitle} description={copy.pickBody} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  panes: { flex: 1, flexDirection: 'row' },
+  singlePane: { flex: 1, minWidth: 0 },
+  listPane: { borderRightWidth: StyleSheet.hairlineWidth },
+  noSelection: { flex: 1, justifyContent: 'center', width: '100%', maxWidth: 420, alignSelf: 'center', paddingHorizontal: 24 },
   list: { flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: 130 },
   guestScroll: { flexGrow: 1, paddingBottom: 100 },
   // NativeTabs ya reserva el área segura de la barra inferior en Android.

@@ -26,7 +26,7 @@ function ErrorFallback({ error, onRetry }: { error: Error; onRetry: () => void }
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <AppErrorContent kind="unexpected" title={t('errorScreenTitle')} description={t('errorScreenBody')} onRetry={onRetry} showNavigation={false} />
+        <AppErrorContent kind="unexpected" error={error} title={t('errorScreenTitle')} description={t('errorScreenBody')} onRetry={onRetry} showNavigation={false} />
         {/* El detalle técnico solo en desarrollo: en producción no aporta nada
             al usuario y puede exponer rutas o datos internos. */}
         {__DEV__ ? (

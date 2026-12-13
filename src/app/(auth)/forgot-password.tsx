@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
   optionDestination: { ...textSize.sm, fontFamily: fontFamily.regular },
   hint: { ...textSize.sm, fontFamily: fontFamily.regular },
   inlineTarget: { minHeight: touchTarget, justifyContent: 'center', alignSelf: 'flex-start' },
-  link: { fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  link: { fontFamily: fontFamily.semibold },
 });

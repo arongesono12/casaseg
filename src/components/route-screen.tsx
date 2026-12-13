@@ -7,6 +7,7 @@ import { Platform, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDim
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StatusBarScrim } from '@/components/status-bar-scrim';
+import { useWindowSize } from '@/hooks/use-window-size';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { brand, premiumScreenGradient, screenGutter, uiDensity } from '@/constants/theme';
@@ -20,6 +21,8 @@ type RouteScreenProps = {
   showHero?: boolean;
   headerContent?: ReactNode;
   maxWidth?: number;
+  /** Pantallas de gestión: aprovecha el ancho de tabletas y escritorio. */
+  wideContent?: boolean;
   scrollRef?: RefObject<ScrollViewInstance | null>;
   keyboardDismissMode?: ScrollViewProps['keyboardDismissMode'];
   /**
@@ -38,12 +41,13 @@ type RouteScreenProps = {
  * sobre el fondo del tema. En iOS el área segura queda fuera del scroll:
  * el contenido no invade la barra de estado, que conserva su transparencia.
  */
-export function RouteScreen({ title, description, children, showBack = true, showHero = true, headerContent, maxWidth = 720, scrollRef, keyboardDismissMode, topContent, onContentOffset, bottomInsetHandled = false }: RouteScreenProps) {
+export function RouteScreen({ title, description, children, showBack = true, showHero = true, headerContent, maxWidth = 720, wideContent = false, scrollRef, keyboardDismissMode, topContent, onContentOffset, bottomInsetHandled = false }: RouteScreenProps) {
   const router = useRouter();
   const { palette, resolvedMode } = useAppTheme();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
   const compact = width < 380;
+  const { expanded } = useWindowSize();
   const insets = useSafeAreaInsets();
   const back = showBack ? <CircleButton label={t('back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/explore')}><ArrowLeft color={palette.text} size={21} /></CircleButton> : undefined;
 
@@ -62,7 +66,7 @@ export function RouteScreen({ title, description, children, showBack = true, sho
         contentContainerStyle={[styles.container, { paddingBottom: CONTENT_PADDING + (bottomInsetHandled ? 0 : insets.bottom) }, !topContent && { paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 12 }]}
       >
         {topContent}
-        <View style={[styles.content, { maxWidth }, compact && styles.contentCompact]}>
+        <View style={[styles.content, { maxWidth: wideContent && expanded ? WIDE_MAX_WIDTH : maxWidth }, compact && styles.contentCompact]}>
           {showHero && !topContent
             ? <LargeTitle title={title} description={description} leading={back} accessory={headerContent} />
             : !topContent && back ? <View style={styles.backOnly}>{back}</View> : null}
@@ -75,6 +79,7 @@ export function RouteScreen({ title, description, children, showBack = true, sho
 }
 
 const CONTENT_PADDING = 16;
+const WIDE_MAX_WIDTH = 1240;
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },

@@ -42,6 +42,7 @@ import {
   onboardingKeys,
   type OnboardingCommunity,
 } from '@/features/onboarding/onboarding.queries';
+import { useWindowSize } from '@/hooks/use-window-size';
 import { appStorage } from '@/lib/local-storage';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -78,9 +79,13 @@ type CommonSlideProps = {
   bottomInset: number;
   height: number;
   onNext: () => void;
+  isWide: boolean;
   topInset: number;
   width: number;
 };
+
+/** Ancho máximo de lectura de las diapositivas en pantallas grandes. */
+const WIDE_CONTENT = 640;
 
 function useAccent() {
   // Texto grande en azul de marca, legible en claro y en oscuro (palette.brandText).
@@ -224,10 +229,36 @@ function finishOnboarding() {
   router.replace('/(tabs)/explore');
 }
 
+/**
+ * Diapositiva para tabletas y escritorio: ilustración junto al texto en
+ * horizontal y encima de él en vertical. El teléfono usa su propia composición.
+ */
+function WideSlide({ active, artwork, artworkLabel, aspectRatio, bottomInset, children, height, topInset, width }: PropsWithChildren<Omit<CommonSlideProps, 'isWide' | 'onNext'> & { artwork: number; artworkLabel: string; aspectRatio: number }>) {
+  const side = width > height;
+  const artworkWidth = side
+    ? Math.min(width * 0.5, 760, (height - topInset - bottomInset - spacing.xxxl * 2) * aspectRatio)
+    : Math.min(width - spacing.xxxl * 2, WIDE_CONTENT, height * 0.5 * aspectRatio);
+
+  return (
+    <ScrollView
+      bounces={false}
+      contentContainerStyle={[styles.widePage, side && styles.widePageSide, { minHeight: height, paddingBottom: bottomInset + spacing.xxxl, paddingTop: topInset + spacing.xxxl }]}
+      showsVerticalScrollIndicator={false}
+      style={{ width }}
+    >
+      <MotionBlock active={active} delay={60} distance={22}>
+        <Image accessibilityLabel={artworkLabel} contentFit="cover" source={artwork} style={[styles.wideArtwork, { width: artworkWidth, height: artworkWidth / aspectRatio }]} transition={200} />
+      </MotionBlock>
+      <View style={[styles.wideCopy, { width: side ? Math.min(width * 0.36, 440) : artworkWidth }]}>{children}</View>
+    </ScrollView>
+  );
+}
+
 function DiscoverSlide({
   active,
   bottomInset,
   height,
+  isWide,
   onNext,
   topInset,
   width,
@@ -236,6 +267,25 @@ function DiscoverSlide({
   const { palette, resolvedMode } = useAppTheme();
   const accent = useAccent();
   const artworkHeight = Math.min(width * 0.72, height * 0.34);
+
+  if (isWide) {
+    return (
+      <WideSlide active={active} artwork={resolvedMode === 'dark' ? discoverArtworkDark : discoverArtworkLight} artworkLabel={t('onboardingDiscoverIllustrationAccessibility')} aspectRatio={4 / 3} bottomInset={bottomInset} height={height} topInset={topInset} width={width}>
+        <MotionBlock active={active} delay={120}><Brand /></MotionBlock>
+        <MotionBlock active={active} delay={180}>
+          <Text accessibilityRole="header" style={[styles.title, { color: resolvedMode === 'dark' ? palette.text : brand.blue[900] }]}>
+            {t('onboardingDiscoverTitlePrimary')}{'\n'}
+            <Text style={{ color: accent }}>{t('onboardingDiscoverTitleAccent')}</Text>
+          </Text>
+        </MotionBlock>
+        <MotionBlock active={active} delay={240}><Text style={[styles.body, { color: palette.text }]}>{t('onboardingDiscoverBody')}</Text></MotionBlock>
+        <MotionBlock active={active} delay={300} style={styles.wideActions}>
+          <PremiumButton label={t('onboardingNext')} onPress={onNext} style={styles.stitchCta} variant="brand" />
+          <TextAction label={t('onboardingSkip')} onPress={finishOnboarding} />
+        </MotionBlock>
+      </WideSlide>
+    );
+  }
 
   return (
     <ScrollView
@@ -297,7 +347,7 @@ function CommunityContent({ active, community, error, loading, onRetry, planCoun
       <Pressable accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.communityState, pressed && styles.pressed]}>
         <UsersRound color={palette.brandIcon} size={40} />
         <Text style={[styles.stateTitle, { color: palette.text }]}>{t('onboardingCommunityLoadError')}</Text>
-        <Text style={[styles.stateText, styles.underline, { color: palette.brandText }]}>{t('onboardingTapToRetry')}</Text>
+        <Text style={[styles.stateText, { color: palette.brandText }]}>{t('onboardingTapToRetry')}</Text>
       </Pressable>
     );
   }
@@ -357,6 +407,7 @@ function CommunitySlide({
   communityError,
   communityLoading,
   height,
+  isWide,
   onNext,
   onRetry,
   planCount,
@@ -369,7 +420,7 @@ function CommunitySlide({
   return (
     <ScrollView
       bounces={false}
-      contentContainerStyle={[styles.page, styles.communityPage, { minHeight: height, paddingBottom: Math.max(bottomInset, spacing.lg), paddingTop: topInset + spacing.xl }]}
+      contentContainerStyle={[styles.page, styles.communityPage, isWide && styles.communityPageWide, isWide && { paddingHorizontal: Math.max(spacing.xxl, (width - WIDE_CONTENT) / 2) }, { minHeight: height, paddingBottom: Math.max(bottomInset, spacing.lg), paddingTop: topInset + spacing.xl }]}
       showsVerticalScrollIndicator={false}
       style={{ width }}
     >
@@ -381,11 +432,11 @@ function CommunitySlide({
         <Text style={[styles.body, styles.subtitle, styles.centerText, { color: palette.textSecondary }]}>{t('onboardingCommunitySubtitle')}</Text>
       </MotionBlock>
 
-      <View style={styles.communityData}>
+      <View style={[styles.communityData, isWide && styles.communityDataWide]}>
         <CommunityContent active={active} community={community} error={communityError} loading={communityLoading} onRetry={onRetry} planCount={planCount} />
       </View>
 
-      <MotionBlock active={active} delay={690} distance={12} style={styles.communityActions}>
+      <MotionBlock active={active} delay={690} distance={12} style={[styles.communityActions, isWide && styles.communityActionsWide]}>
         <Pagination current={1} />
         <TextAction label={t('onboardingNext')} onPress={onNext} />
       </MotionBlock>
@@ -393,11 +444,25 @@ function CommunitySlide({
   );
 }
 
-function GetStartedSlide({ active, bottomInset, height, topInset, width }: Omit<CommonSlideProps, 'onNext'>) {
+function GetStartedSlide({ active, bottomInset, height, isWide, topInset, width }: Omit<CommonSlideProps, 'onNext'>) {
   const { t } = useI18n();
   const { palette, resolvedMode } = useAppTheme();
   const artworkHeight = Math.min(width * 0.95, height * 0.46);
   const overlay = ['transparent', 'transparent', palette.background] as const;
+
+  if (isWide) {
+    return (
+      <WideSlide active={active} artwork={resolvedMode === 'dark' ? getStartedArtworkDark : getStartedArtworkLight} artworkLabel={t('onboardingIllustrationAccessibility')} aspectRatio={1339 / 1175} bottomInset={bottomInset} height={height} topInset={topInset} width={width}>
+        <MotionBlock active={active} delay={120}><Brand /></MotionBlock>
+        <MotionBlock active={active} delay={180}><Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{t('onboardingGetStartedTitle')}</Text></MotionBlock>
+        <MotionBlock active={active} delay={240}><Text style={[styles.body, { color: palette.textSecondary }]}>{t('onboardingGetStartedBody')}</Text></MotionBlock>
+        <MotionBlock active={active} delay={300} style={styles.wideActions}>
+          <PremiumButton label={t('onboardingGetStartedCta')} onPress={finishOnboarding} trailingIcon={ArrowRight} style={styles.stitchCta} variant="brand" />
+          <TextAction label={t('onboardingHaveAccount')} strong={t('signIn')} onPress={() => router.push('/(auth)/login')} />
+        </MotionBlock>
+      </WideSlide>
+    );
+  }
 
   return (
     <ScrollView
@@ -455,6 +520,7 @@ function SlideView(props: SlideViewProps) {
         active={props.active}
         bottomInset={props.bottomInset}
         height={props.height}
+        isWide={props.isWide}
         onNext={props.onNext}
         topInset={props.topInset}
         width={props.width}
@@ -471,6 +537,7 @@ function SlideView(props: SlideViewProps) {
         communityError={props.communityError}
         communityLoading={props.communityLoading}
         height={props.height}
+        isWide={props.isWide}
         onNext={props.onNext}
         onRetry={props.onRetryCommunity}
         planCount={props.planCount}
@@ -480,7 +547,7 @@ function SlideView(props: SlideViewProps) {
     );
   }
 
-  return <GetStartedSlide active={props.active} bottomInset={props.bottomInset} height={props.height} topInset={props.topInset} width={props.width} />;
+  return <GetStartedSlide active={props.active} bottomInset={props.bottomInset} height={props.height} isWide={props.isWide} topInset={props.topInset} width={props.width} />;
 }
 
 export default function OnboardingScreen() {
@@ -488,7 +555,9 @@ export default function OnboardingScreen() {
   const { palette, resolvedMode } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const { height, width } = useWindowDimensions();
-  const pageWidth = Math.min(width, 520);
+  // Un teléfono girado conserva la columna estrecha de siempre.
+  const isWide = useWindowSize().size !== 'compact';
+  const pageWidth = isWide ? width : Math.min(width, 520);
   const [current, setCurrent] = useState(0);
   const [showSplash, setShowSplash] = useState(true);
   const list = useRef<FlatList<Slide>>(null);
@@ -511,6 +580,13 @@ export default function OnboardingScreen() {
     return () => clearTimeout(timeout);
   }, [reduceMotion]);
 
+  // Al girar cambia el ancho de página: se mantiene la diapositiva actual.
+  const currentRef = useRef(0);
+  useEffect(() => { currentRef.current = current; }, [current]);
+  useEffect(() => {
+    list.current?.scrollToOffset({ animated: false, offset: pageWidth * currentRef.current });
+  }, [pageWidth]);
+
   const retryCommunity = useCallback(() => {
     void communityQuery.refetch();
   }, [communityQuery]);
@@ -529,6 +605,7 @@ export default function OnboardingScreen() {
       communityError={communityQuery.isError}
       communityLoading={communityQuery.isLoading}
       height={height}
+      isWide={isWide}
       item={item}
       onNext={next}
       onRetryCommunity={retryCommunity}
@@ -544,6 +621,7 @@ export default function OnboardingScreen() {
     height,
     insets.bottom,
     insets.top,
+    isWide,
     next,
     pageWidth,
     plansQuery.data,
@@ -585,7 +663,6 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center' },
   pressed: { opacity: 0.72 },
-  underline: { textDecorationLine: 'underline' },
 
   brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   brandCentered: { alignSelf: 'center' },
@@ -629,6 +706,10 @@ const styles = StyleSheet.create({
   communityPage: { alignItems: 'stretch' },
   communityTitleBlock: { marginTop: spacing.xxl, alignItems: 'center' },
   communityData: { flex: 1, justifyContent: 'center', minHeight: 210, paddingVertical: spacing.lg },
+  // En pantallas altas el bloque va junto y centrado, sin huecos entre partes.
+  communityPageWide: { justifyContent: 'center' },
+  communityDataWide: { flex: 0, flexBasis: 'auto', paddingVertical: spacing.xxxl },
+  communityActionsWide: { marginTop: 0 },
   communityState: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 },
   stats: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: spacing.xs },
   stat: { flex: 1, minHeight: 100, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm },
@@ -639,6 +720,12 @@ const styles = StyleSheet.create({
   avatarBorder: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, overflow: 'hidden' },
   activeUsers: { marginTop: spacing.sm, ...textSize.sm, fontFamily: fontFamily.medium },
   communityActions: { marginTop: 'auto', alignItems: 'stretch', gap: spacing.md },
+
+  widePage: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xxxl, paddingHorizontal: spacing.xxxl },
+  widePageSide: { flexDirection: 'row-reverse', gap: spacing.xxxl * 2 },
+  wideArtwork: { borderRadius: radius.xl },
+  wideCopy: { gap: spacing.lg },
+  wideActions: { marginTop: spacing.md, gap: spacing.xs },
 
   getStartedPage: { flexGrow: 1 },
   getStartedBrand: { paddingHorizontal: spacing.xxl },

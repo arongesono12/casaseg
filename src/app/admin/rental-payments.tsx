@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AdminPaymentTicketSearch } from '@/components/admin-payment-ticket-search';
 import { RouteScreen } from '@/components/route-screen';
 import { CreditCard, Search, Wallet } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchAdminRentalPayments, fetchAdminRentalPaymentsSummary } from '@/features/admin/admin-rental-payments.api';
@@ -55,7 +56,7 @@ export default function AdminRentalPaymentsScreen() {
   const items = payments.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <RouteScreen title={labels.title} description={labels.subtitle} maxWidth={780}>
+    <RouteScreen wideContent title={labels.title} description={labels.subtitle} maxWidth={780}>
       <AdminPaymentTicketSearch />
       <View style={styles.metrics}>
         <MetricCard label={labels.orders} value={summary.data?.totalOrders ?? '—'} icon={CreditCard} />
@@ -81,7 +82,7 @@ export default function AdminRentalPaymentsScreen() {
       {payments.isError && !payments.data ? <PremiumErrorState title={labels.error} description={labels.errorBody} onRetry={() => void payments.refetch()} /> : null}
       {payments.isError && payments.data ? <PremiumErrorState title={labels.error} description={labels.errorBody} onRetry={() => void payments.refetch()} /> : null}
       {payments.isSuccess && !items.length ? <PremiumEmptyState icon={CreditCard} title={labels.empty} description={labels.emptyBody} /> : null}
-      <View style={styles.list}>{items.map((payment) => <PaymentCard key={payment.id} payment={payment} labels={labels} locale={locale} />)}</View>
+      <CardColumns>{items.map((payment) => <PaymentCard key={payment.id} payment={payment} labels={labels} locale={locale} />)}</CardColumns>
       {payments.hasNextPage ? <PremiumButton variant="secondary" label={labels.more} loading={payments.isFetchingNextPage} disabled={payments.isFetchingNextPage} onPress={() => void payments.fetchNextPage()} /> : null}
     </RouteScreen>
   );
@@ -116,7 +117,6 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
   filter: { minHeight: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.pill },
   filterText: { ...textSize.sm, fontFamily: fontFamily.medium },
-  list: { gap: 12 },
   card: { padding: 16, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, gap: 8 },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   cardTitle: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.bold },

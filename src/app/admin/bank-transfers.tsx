@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ReviewDecisionPanel } from '@/components/admin/review-decision-panel';
 import { RouteScreen } from '@/components/route-screen';
 import { ExternalLink, Inbox, Wallet } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { cardShadow, fontFamily, radius, textSize } from '@/constants/theme';
 import type { AdminBankTransferProof, ReviewDecision } from '@/features/admin/admin-reviews';
@@ -30,13 +31,13 @@ export default function AdminBankTransfers() {
   const queue = useQuery({ queryKey: adminReviewKeys.bankProofs(), queryFn: fetchPendingBankTransferProofs });
 
   return (
-    <RouteScreen title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: queue.data.length })} icon={Wallet} /> : undefined}>
+    <RouteScreen wideContent title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: queue.data.length })} icon={Wallet} /> : undefined}>
       {queue.isLoading ? <PremiumEmptyState icon={Wallet} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
       {queue.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void queue.refetch()} /> : null}
       {queue.data && !queue.data.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
-      <View style={styles.list}>
+      <CardColumns>
         {queue.data?.map((proof) => <ProofCard key={proof.id} proof={proof} />)}
-      </View>
+      </CardColumns>
     </RouteScreen>
   );
 }
@@ -96,7 +97,6 @@ function ProofCard({ proof }: { proof: AdminBankTransferProof }) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 12 },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, gap: 10, boxShadow: cardShadow },
   title: { ...textSize.md, fontFamily: fontFamily.bold },
   amount: { ...textSize.lg, fontFamily: fontFamily.bold },

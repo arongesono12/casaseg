@@ -3,48 +3,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { MapPinned } from '@/components/ui/icons';
 import { colors, fontFamily, textSize } from '@/constants/theme';
+import { loadGoogleMaps, onGoogleMapsRejected, svgIcon, type GoogleMap, type GoogleMaps, type GoogleMarker, type LatLng } from '@/lib/google-maps';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
 
-/*
- * Mapa de la web con las etiquetas de precio de la referencia. react-native-maps
- * no funciona en el navegador, así que se usa Leaflet (cargado una sola vez
- * desde unpkg) con los mapas de OpenStreetMap.
- */
-
-type LeafletMap = { remove: () => void; fitBounds: (bounds: unknown, options?: unknown) => void; setView: (center: [number, number], zoom: number) => void };
-type LeafletLayer = { addTo: (map: unknown) => LeafletLayer; clearLayers: () => void; addLayer: (layer: unknown) => void };
-type Leaflet = {
-  map: (element: HTMLElement, options?: unknown) => LeafletMap;
-  tileLayer: (url: string, options?: unknown) => LeafletLayer;
-  layerGroup: () => LeafletLayer;
-  marker: (point: [number, number], options?: unknown) => { on: (event: string, handler: () => void) => unknown };
-  circleMarker: (point: [number, number], options?: unknown) => unknown;
-  divIcon: (options: unknown) => unknown;
-  latLngBounds: (points: [number, number][]) => unknown;
-};
-
-const LEAFLET_VERSION = '1.9.4';
-let leafletPromise: Promise<Leaflet> | null = null;
-
-function loadLeaflet(): Promise<Leaflet> {
-  const existing = (window as unknown as { L?: Leaflet }).L;
-  if (existing) return Promise.resolve(existing);
-  leafletPromise ??= new Promise<Leaflet>((resolve, reject) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.css`;
-    document.head.appendChild(css);
-    const script = document.createElement('script');
-    script.src = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.js`;
-    script.async = true;
-    script.onload = () => resolve((window as unknown as { L: Leaflet }).L);
-    script.onerror = () => { leafletPromise = null; reject(new Error('leaflet')); };
-    document.head.appendChild(script);
-  });
-  return leafletPromise;
-}
+// Mapa de la web con las etiquetas de precio de la referencia.
 
 /** «95 k», «1,2 M»: la etiqueta del mapa tiene que caber en una píldora. */
 function compactXaf(price: number) {
@@ -53,10 +17,20 @@ function compactXaf(price: number) {
   return String(price);
 }
 
-function pinHtml(price: number, selected: boolean) {
-  const background = selected ? colors.brand : '#FFFFFF';
-  const color = selected ? '#FFFFFF' : colors.ink;
-  return `<div style="transform:translate(-50%,-50%);display:inline-block;white-space:nowrap;padding:6px 10px;border-radius:999px;background:${background};color:${color};font:600 13px/16px Inter_600SemiBold,Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,0.25);cursor:pointer">${compactXaf(price)} FCFA</div>`;
+const MALABO: LatLng = { lat: 3.7504, lng: 8.7371 };
+const PIN_HEIGHT = 30;
+const PIN_SHADOW = 4;
+
+/** Píldora blanca con el precio; la elegida, en negro. */
+function pricePin(maps: GoogleMaps, price: number, selected: boolean) {
+  const text = `${compactXaf(price)} FCFA`;
+  const width = Math.round(text.length * 7.6 + 22);
+  const full = { width: width + PIN_SHADOW * 2, height: PIN_HEIGHT + PIN_SHADOW * 2 };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${full.width}" height="${full.height}"><rect x="${PIN_SHADOW}" y="${PIN_SHADOW + 2}" width="${width}" height="${PIN_HEIGHT}" rx="15" fill="#000000" fill-opacity="0.18"/><rect x="${PIN_SHADOW}" y="${PIN_SHADOW}" width="${width}" height="${PIN_HEIGHT}" rx="15" fill="${selected ? colors.brand : '#FFFFFF'}"/></svg>`;
+  return {
+    icon: { url: svgIcon(svg), scaledSize: new maps.Size(full.width, full.height), anchor: new maps.Point(full.width / 2, full.height / 2), labelOrigin: new maps.Point(full.width / 2, PIN_SHADOW + PIN_HEIGHT / 2) },
+    label: { text, color: selected ? '#FFFFFF' : colors.ink, fontFamily: 'Inter_600SemiBold, Inter, system-ui, sans-serif', fontSize: '13px' },
+  };
 }
 
 type Props = { properties: Property[]; onSelect?: (property: Property) => void; userLocation?: { latitude: number; longitude: number } | null };
@@ -65,9 +39,8 @@ export function PropertyMap({ properties, onSelect, userLocation }: Props) {
   const { palette } = useAppTheme();
   const { t } = useI18n();
   const containerRef = useRef<HTMLElement | null>(null);
-  const mapRef = useRef<LeafletMap | null>(null);
-  const layerRef = useRef<LeafletLayer | null>(null);
-  const leafletRef = useRef<Leaflet | null>(null);
+  const mapRef = useRef<GoogleMap | null>(null);
+  const mapsRef = useRef<GoogleMaps | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -76,42 +49,47 @@ export function PropertyMap({ properties, onSelect, userLocation }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    loadLeaflet().then((L) => {
+    const stopListening = onGoogleMapsRejected(() => setFailed(true));
+    loadGoogleMaps().then((maps) => {
       const element = containerRef.current;
       if (cancelled || !element) return;
-      leafletRef.current = L;
-      const map = L.map(element, { zoomControl: false, attributionControl: true });
-      map.setView([3.7504, 8.7371], 12);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-      layerRef.current = L.layerGroup().addTo(map);
-      mapRef.current = map;
+      mapsRef.current = maps;
+      mapRef.current = new maps.Map(element, { center: MALABO, zoom: 12, disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy' });
       setReady(true);
     }).catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; mapRef.current?.remove(); mapRef.current = null; };
+    return () => { cancelled = true; stopListening(); mapRef.current = null; setReady(false); };
   }, []);
 
   // Encuadre solo cuando cambia el conjunto de viviendas, no al elegir una.
   const fittedKey = useRef('');
   useEffect(() => {
-    const L = leafletRef.current; const map = mapRef.current; const layer = layerRef.current;
-    if (!ready || !L || !map || !layer) return;
-    layer.clearLayers();
-    const points: [number, number][] = [];
+    const maps = mapsRef.current; const map = mapRef.current;
+    if (!ready || !maps || !map) return;
+    const markers: GoogleMarker[] = [];
+    const points: LatLng[] = [];
     for (const property of properties) {
       if (!property.coordinates) continue;
-      const point: [number, number] = [property.coordinates.latitude, property.coordinates.longitude];
-      points.push(point);
-      const marker = L.marker(point, { icon: L.divIcon({ className: '', html: pinHtml(property.price, property.id === selectedId), iconSize: [0, 0] }), title: property.title, keyboard: true });
-      marker.on('click', () => { setSelectedId(property.id); onSelectRef.current?.(property); });
-      layer.addLayer(marker);
+      const position = { lat: property.coordinates.latitude, lng: property.coordinates.longitude };
+      points.push(position);
+      const selected = property.id === selectedId;
+      const marker = new maps.Marker({ map, position, title: property.title, zIndex: selected ? 1000 : undefined, ...pricePin(maps, property.price, selected) });
+      marker.addListener('click', () => { setSelectedId(property.id); onSelectRef.current?.(property); });
+      markers.push(marker);
     }
-    if (userLocation) layer.addLayer(L.circleMarker([userLocation.latitude, userLocation.longitude], { radius: 8, color: '#FFFFFF', weight: 3, fillColor: colors.brand, fillOpacity: 1 }));
+    if (userLocation) {
+      markers.push(new maps.Marker({ map, position: { lat: userLocation.latitude, lng: userLocation.longitude }, clickable: false, icon: { path: maps.SymbolPath.CIRCLE, scale: 8, strokeColor: '#FFFFFF', strokeWeight: 3, fillColor: colors.brand, fillOpacity: 1 } }));
+    }
     const key = properties.map((property) => property.id).join(',');
     if (key !== fittedKey.current) {
       fittedKey.current = key;
-      if (points.length === 1) map.setView(points[0], 14);
-      else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [60, 60] });
+      if (points.length === 1) { map.setCenter(points[0]); map.setZoom(14); }
+      else if (points.length > 1) {
+        const bounds = new maps.LatLngBounds();
+        points.forEach((point) => bounds.extend(point));
+        map.fitBounds(bounds, 60);
+      }
     }
+    return () => markers.forEach((marker) => { maps.event.clearInstanceListeners(marker); marker.setMap(null); });
   }, [properties, ready, selectedId, userLocation]);
 
   if (failed) {

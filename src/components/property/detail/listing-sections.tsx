@@ -61,14 +61,21 @@ export function SectionHeading({ title, palette }: { title: string; palette: App
 }
 
 /** Fila «Propietario» con el avatar a la derecha, como «Hosted by…» de la referencia. */
-export function HostSummary({ title, caption, name, avatar, palette, onPress, onAvatar }: {
-  title: string; caption: string; name: string; avatar?: string; palette: AppPalette; onPress: () => void; onAvatar: () => void;
+export function HostSummary({ title, caption, facts, name, avatar, palette, onPress, onAvatar }: {
+  title: string; caption: string; facts: { icon: AppIcon; label: string }[]; name: string; avatar?: string; palette: AppPalette; onPress: () => void; onAvatar: () => void;
 }) {
   return (
     <View style={styles.hostRow}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${caption}`} onPress={onPress} style={({ pressed }) => [styles.flex, pressed && styles.pressed]}>
         <Text style={[styles.hostTitle, { color: palette.text }]}>{title}</Text>
-        <Text style={[styles.caption, { color: palette.textSecondary }]}>{caption}</Text>
+        <View style={styles.facts}>
+          {facts.map((fact) => (
+            <View key={fact.label} style={styles.fact}>
+              {createElement(fact.icon, { color: palette.textSecondary, size: 18 })}
+              <Text style={[styles.caption, { color: palette.textSecondary }]}>{fact.label}</Text>
+            </View>
+          ))}
+        </View>
       </Pressable>
       <UserAvatar name={name} uri={avatar} size={48} onPress={onAvatar} />
     </View>
@@ -332,11 +339,13 @@ const styles = StyleSheet.create({
   body: { ...textSize.md, fontFamily: fontFamily.regular },
   hostRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   hostTitle: { ...textSize.xl, fontFamily: fontFamily.semibold },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4, marginTop: 6 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   highlights: { gap: 20 },
   highlight: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
   highlightTitle: { ...textSize.md, fontFamily: fontFamily.semibold },
   link: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 32 },
-  linkText: { ...textSize.md, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  linkText: { ...textSize.md, fontFamily: fontFamily.semibold },
   amenities: { gap: 18 },
   amenityRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   amenityText: { flex: 1, ...textSize.md, fontFamily: fontFamily.regular },

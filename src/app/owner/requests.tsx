@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { Calendar, Clock, Inbox } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { VisitRequestCard, type VisitRequestAction } from '@/components/visits/visit-request-card';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -64,7 +65,7 @@ export default function OwnerRequests() {
   ]);
 
   return (
-    <RouteScreen
+    <RouteScreen wideContent
       title={copy.title}
       description={copy.subtitle}
       headerContent={pending ? <HeroBadge label={interpolate(copy.pendingCount, { count: pending })} icon={Clock} /> : undefined}
@@ -78,7 +79,7 @@ export default function OwnerRequests() {
         </Text>
       ) : null}
 
-      <View style={styles.list}>
+      <CardColumns>
         {requests.data?.map((request) => (
           <VisitRequestCard
             key={request.id}
@@ -88,12 +89,11 @@ export default function OwnerRequests() {
             onOpenProperty={() => router.push({ pathname: '/property/[id]', params: { id: request.propertyId } })}
           />
         ))}
-      </View>
+      </CardColumns>
     </RouteScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 12 },
   error: { ...textSize.sm, fontFamily: fontFamily.semibold, textAlign: 'center' },
 });

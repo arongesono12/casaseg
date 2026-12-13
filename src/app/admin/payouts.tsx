@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import { OperationCard, OperationFilters, OperationListState, OperationPagination, OperationText, operationAmount, operationsCopy } from '@/components/admin/operation-list';
 import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
+import { uiDensity } from '@/constants/theme';
+import { CardColumns, WideLimit } from '@/components/ui/adaptive-layout';
 import { PremiumButton } from '@/components/ui/premium';
 import { fetchAdminPayouts, fetchPayoutAccounts, operationsPageSize, retryPayout, reviewPayoutAccount, settlePayouts, type PayoutAccount } from '@/features/admin/admin-operations.api';
 import { confirmDestructive } from '@/lib/confirm';
@@ -68,13 +70,14 @@ function PayoutContent({ userId, superadmin }: { userId: string; superadmin: boo
     : (['pending', 'processing', 'held', 'completed', 'failed', 'manual_review'] as const);
 
   return (
-    <RouteScreen title={common.payouts} description={common.payoutsBody} maxWidth={780}>
+    <RouteScreen wideContent title={common.payouts} description={common.payoutsBody} maxWidth={780}>
       <OperationFilters options={[[ 'movements', copy.movements ], [ 'accounts', copy.accounts ]]} value={tab}
         onChange={(value) => { if (value !== tab) { setTab(value); setStatus(''); setPage(0); } }} />
       <OperationFilters options={[[ '', common.all ], ...statuses.map((value): [string, string] => [value, common[value]])]} value={status}
         onChange={(value) => { setStatus(value); setPage(0); }} />
-      <PremiumButton variant="secondary" label={common.refresh} disabled={query.isFetching || action.isPending} onPress={() => void query.refetch()} />
+      <WideLimit><PremiumButton variant="secondary" label={common.refresh} disabled={query.isFetching || action.isPending} onPress={() => void query.refetch()} /></WideLimit>
       <OperationListState pending={query.isPending} error={query.isError} empty={query.data?.length === 0} onRetry={() => void query.refetch()} />
+      <CardColumns gap={uiDensity.sectionGap}>
       {tab === 'movements' ? payouts.data?.slice(0, operationsPageSize).map((item) => {
         const amount = operationAmount(item.net_amount, item.currency, locale);
         const ready = (!item.release_at || Date.parse(item.release_at) <= payouts.dataUpdatedAt) && ['pending', 'failed', 'manual_review'].includes(item.status);
@@ -119,6 +122,7 @@ function PayoutContent({ userId, superadmin }: { userId: string; superadmin: boo
           </OperationCard>
         );
       })}
+      </CardColumns>
       <OperationPagination page={page} hasNext={(query.data?.length ?? 0) > operationsPageSize} disabled={query.isFetching || action.isPending} onPage={setPage} />
     </RouteScreen>
   );

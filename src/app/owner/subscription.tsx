@@ -9,7 +9,8 @@ import { SubscriptionPaymentsCard } from '@/components/payments/subscription-pay
 import { RouteScreen } from '@/components/route-screen';
 import { Check, Clock, CreditCard, Crown, ShieldCheck, Sparkles } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
-import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
+import { useWindowSize } from '@/hooks/use-window-size';
+import { colors, fontFamily, radius, textSize, touchTarget, typography, uiDensity, withAlpha } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import {
   cancelOwnerPlanChangeCheckout,
@@ -43,6 +44,7 @@ export default function Subscription() {
   const { palette } = useAppTheme();
   const { t, locale } = useI18n();
   const copy = useCopy(subscriptionCopy);
+  const { twoPanes: wide } = useWindowSize();
   const { user } = useAuth();
   const profileId = useProfileId();
   const queryClient = useQueryClient();
@@ -78,6 +80,8 @@ export default function Subscription() {
   const current = entitlements.data;
   const currentPlan = plans.data?.find((plan) => plan.type === current?.planType);
   const upgradePlans = plans.data?.filter((plan) => plan.maxProperties > (currentPlan?.maxProperties ?? 0)) ?? [];
+  // Con el plan máximo no hay nada que elegir: la segunda columna quedaría vacía.
+  const twoPanes = wide && upgradePlans.length > 0;
   const selectedPlan = upgradePlans.find((plan) => plan.id === selectedPlanId) ?? null;
   const providers: OwnerPlanChangeProvider[] = [
     'fondoseg',
@@ -156,7 +160,9 @@ export default function Subscription() {
   const errorMessage = startChange.error?.message ?? resumeChange.error?.message ?? cancelChange.error?.message;
 
   return (
-    <RouteScreen title={t('subscription')} description={t('subscriptionSubtitle')}>
+    <RouteScreen wideContent={twoPanes} title={t('subscription')} description={t('subscriptionSubtitle')}>
+      <View style={twoPanes ? styles.columns : styles.group}>
+      <View style={twoPanes ? styles.column : styles.group}>
       {/* Tarjeta plana de la referencia: borde fino, texto en tinta, sin degradado. */}
       <View style={[styles.plan, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <View style={styles.planTop}>
@@ -186,6 +192,8 @@ export default function Subscription() {
 
       {profileId ? <PlanBenefitsCard profileId={profileId} /> : null}
 
+      </View>
+      <View style={twoPanes ? styles.column : styles.group}>
       <SectionTitle title={copy.plansTitle} />
       {plans.isLoading ? <PremiumEmptyState icon={Crown} title={copy.loading} description="" loading /> : null}
       {plans.isError ? <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void plans.refetch()} /> : null}
@@ -227,6 +235,8 @@ export default function Subscription() {
       ) : null}
 
       {errorMessage ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{errorMessage}</Text> : null}
+      </View>
+      </View>
       <View style={[styles.guarantee, { backgroundColor: `${colors.success}0D`, borderColor: `${colors.success}25` }]}>
         <ShieldCheck color={colors.success} size={23} />
         <Text style={[styles.guaranteeText, { color: palette.textSecondary }]}>{copy.changeNote}</Text>
@@ -237,6 +247,9 @@ export default function Subscription() {
 }
 
 const styles = StyleSheet.create({
+  group: { gap: uiDensity.sectionGap },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 32 },
+  column: { flex: 1, minWidth: 0, gap: uiDensity.sectionGap },
   plan: { borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1, padding: 20, gap: 16, boxShadow: '0 2px 10px rgba(0,0,0,0.08)' },
   planTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   crown: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },

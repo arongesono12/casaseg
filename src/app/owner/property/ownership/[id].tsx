@@ -44,7 +44,7 @@ export default function PropertyOwnershipScreen() {
   const property = useProperty(id);
   const copy = useCopy(screenCopy);
   if (!id || (property.isSuccess && !property.data)) return <AppErrorScreen kind="property" />;
-  if (property.isError) return <AppErrorScreen kind="network" onRetry={() => void property.refetch()} />;
+  if (property.isError) return <AppErrorScreen kind="network" error={property.error} onRetry={() => void property.refetch()} />;
   if (!property.data) return <RouteScreen title={copy.title} description={copy.loading}><PremiumEmptyState icon={Building2} title={copy.loading} description="" loading /></RouteScreen>;
   return <OwnershipForm property={property.data} />;
 }

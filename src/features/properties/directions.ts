@@ -16,3 +16,19 @@ export function buildDirectionsUrl(destination: DirectionsDestination, travelMod
   if (!point) return null;
   return `${GOOGLE_MAPS_DIRECTIONS_URL}?api=1&destination=${encodeURIComponent(point)}&travelmode=${travelMode}`;
 }
+
+export type DirectionsAccess = 'login' | 'allowed' | 'needs-encounter';
+
+/**
+ * Misma regla que la web (utils/agreementAccess.ts): hace falta sesión, y quien
+ * no es el propietario necesita un encuentro confirmado por ambas partes.
+ */
+export async function resolveDirectionsAccess(input: {
+  isAuthenticated: boolean;
+  isOwner: boolean;
+  hasConfirmedEncounter: () => Promise<boolean>;
+}): Promise<DirectionsAccess> {
+  if (!input.isAuthenticated) return 'login';
+  if (input.isOwner) return 'allowed';
+  return (await input.hasConfirmedEncounter()) ? 'allowed' : 'needs-encounter';
+}

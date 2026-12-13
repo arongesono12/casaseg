@@ -214,5 +214,5 @@ const styles = StyleSheet.create({
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 12, height: 12, borderRadius: 6 },
   footer: { minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingHorizontal: 24, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  clear: { ...textSize.md, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  clear: { ...textSize.md, fontFamily: fontFamily.semibold },
 });

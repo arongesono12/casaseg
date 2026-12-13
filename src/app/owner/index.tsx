@@ -15,6 +15,7 @@ import { fetchOwnerVisitRequests, visitRequestKeys, type VisitRequest } from '@/
 import { fetchOwnerDashboardStats, fetchOwnerRecentActivity, fetchOwnerSubscriptionState } from '@/features/owner/owner-dashboard.api';
 import { daysUntil, ownerNextSteps, type OwnerNextStep } from '@/features/owner/owner-next-steps';
 import { useOwnerProperties } from '@/features/owner/use-owner-properties';
+import { useWindowSize } from '@/hooks/use-window-size';
 import { pressRipple } from '@/lib/press-feedback';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
@@ -74,6 +75,7 @@ export default function OwnerHome() {
   const statsText = useCopy(statsCopy);
   const activityText = useCopy(activityCopy);
   const insets = useSafeAreaInsets();
+  const { twoPanes } = useWindowSize();
   // agreements.owner_id guarda el uuid de public.users, no el id de Clerk.
   const profileId = useProfileId();
   const stats = useQuery({ queryKey: ['owner-dashboard', profileId], queryFn: () => fetchOwnerDashboardStats(profileId!), enabled: Boolean(profileId) });
@@ -98,6 +100,9 @@ export default function OwnerHome() {
   const shown = view === 'pending' ? pending : confirmed;
   const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
 
+  // En dos columnas el ancho y el margen los pone el contenedor.
+  const pageStyle = twoPanes ? styles.pageInColumn : styles.page;
+
   const links: ManageLink[] = [
     { label: t('myProperties'), href: '/owner/properties', icon: Building2 },
     { label: t('requests'), href: '/owner/requests' as Href, icon: Calendar },
@@ -109,8 +114,8 @@ export default function OwnerHome() {
   return (
     <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
       <LinearGradient colors={resolvedMode === 'dark' ? [brand.dark.background, brand.dark.surface] : premiumScreenGradient} locations={resolvedMode === 'dark' ? [0, 1] : [0, 0.5, 1]} style={StyleSheet.absoluteFill} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 12, paddingBottom: insets.bottom + 40 }]}>
-        <View style={styles.page}>
+      <ScrollView contentContainerStyle={[styles.content, twoPanes && styles.contentWide, { paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + 12, paddingBottom: insets.bottom + 40 }]}>
+        <View style={pageStyle}>
           <LargeTitle
             title={firstName ? t('greeting', { name: firstName }) : t('ownerPanel')}
             description={t('ownerPanelSubtitle')}
@@ -122,7 +127,11 @@ export default function OwnerHome() {
               </View>
             }
           />
+        </View>
 
+        <View style={twoPanes ? styles.columns : styles.content}>
+        <View style={twoPanes ? styles.column : styles.content}>
+        <View style={pageStyle}>
           <View style={styles.overviewMetrics}>
             <MetricCard label={t('myProperties')} value={ownerProperties.data?.length ?? 0} icon={Building2} />
             <MetricCard label={t('requests')} value={pending.length} icon={Calendar} tone={palette.brandIcon} />
@@ -154,7 +163,7 @@ export default function OwnerHome() {
           </ScrollView>
         </View>
 
-        <View style={styles.page}>
+        <View style={pageStyle}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.text }]}>{statsText.title}</Text>
           {stats.data ? <>
             <View style={styles.statsGrid}>
@@ -180,8 +189,10 @@ export default function OwnerHome() {
           </> : stats.isLoading ? <Text style={[styles.caption, { color: palette.textSecondary }]}>{t('loading')}</Text> : <View style={styles.group}><Text style={[styles.caption, { color: palette.errorText }]}>{statsText.unavailable}</Text><PremiumButton variant="secondary" label={statsText.retry} onPress={() => void stats.refetch()} /></View>}
         </View>
 
+        </View>
+        <View style={twoPanes ? styles.column : styles.content}>
         {nextSteps ? (
-          <View style={styles.page}>
+          <View style={pageStyle}>
             <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.text }]}>{nextStepsText.title}</Text>
             {nextSteps.length ? (
               <View style={[styles.links, { borderColor: palette.border, backgroundColor: palette.surface }]}>
@@ -193,7 +204,7 @@ export default function OwnerHome() {
           </View>
         ) : null}
 
-        <View style={styles.page}>
+        <View style={pageStyle}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.text }]}>{activityText.title}</Text>
           <View style={[styles.activityList, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             {recentActivity.data?.length ? recentActivity.data.map((activity, index) => (
@@ -215,11 +226,13 @@ export default function OwnerHome() {
           </View>
         </View>
 
-        <View style={styles.page}>
+        <View style={pageStyle}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.text }]}>{copy.hubTitle}</Text>
           <View style={[styles.links, { borderColor: palette.border, backgroundColor: palette.surface }]}>
             {links.map((link, index) => <ManageRow key={String(link.href)} link={link} palette={palette} first={index === 0} />)}
           </View>
+        </View>
+        </View>
         </View>
       </ScrollView>
       {Platform.OS !== 'ios' ? <StatusBarScrim /> : null}
@@ -244,6 +257,10 @@ function ManageRow({ link, palette, first }: { link: ManageLink; palette: AppPal
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { gap: spacing.lg },
+  contentWide: { width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: spacing.lg },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 32 },
+  column: { flex: 1, minWidth: 0, gap: spacing.lg },
+  pageInColumn: { gap: spacing.lg },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: spacing.lg, gap: spacing.lg },
   group: { gap: 10 },
   statsGrid: { flexDirection: 'row', gap: 8 },

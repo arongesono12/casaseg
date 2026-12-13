@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ErrorIllustration } from '@/components/error-illustration';
 import { RouteScreen } from '@/components/route-screen';
 import { CheckCircle2, Clock, CreditCard, RefreshCw, ShieldCheck } from '@/components/ui/icons';
 import { IconTile, PremiumButton, StatusPill } from '@/components/ui/premium';
@@ -51,7 +52,7 @@ export default function PaymentSuccess() {
   return (
     <RouteScreen title={title} description={description}>
       <View style={[styles.result, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <View style={[styles.resultIcon, { backgroundColor: `${tone}12` }]}><Icon color={tone} size={36} /></View>
+        {failed ? <ErrorIllustration variant="transaction" width={200} /> : <View style={[styles.resultIcon, { backgroundColor: `${tone}12` }]}><Icon color={tone} size={36} /></View>}
         <StatusPill label={completed ? copy.confirmed : failed ? copy.notCompleted : copy.checking} tone={tone} icon={Icon} />
         <Text style={[styles.resultTitle, { color: palette.text }]}>{title}</Text>
         <Text style={[styles.resultText, { color: palette.textSecondary }]}>{description}</Text>

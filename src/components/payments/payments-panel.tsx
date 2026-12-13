@@ -6,8 +6,9 @@ import { router, type Href } from 'expo-router';
 import { Alert, AppState, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { AlertCircle, Building2, CheckCircle2, Clock, CreditCard, Download, ExternalLink, Inbox, Wallet, XCircle } from '@/components/ui/icons';
+import { CardColumns, WideLimit } from '@/components/ui/adaptive-layout';
 import { MetricCard, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
-import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
+import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha, uiDensity } from '@/constants/theme';
 import { BankTransferProofForm } from '@/components/payments/bank-transfer-proof-form';
 import { FondosEgWalletCard } from '@/components/payments/fondoseg-wallet-card';
 import { OwnerEcobankAccountCard, OwnerPayoutAccountCard } from '@/components/payments/owner-payout-account-card';
@@ -249,14 +250,17 @@ export function PaymentsPanel() {
 
       {isOwner ? <OwnerPaymentsSectionTabs active={section} onChange={setSection} /> : null}
 
-      {profileId && shows('payout-methods') ? <FondosEgWalletCard profileId={profileId} audience={role === 'owner' ? 'owner' : 'payer'} /> : null}
-      {isOwner && profileId && shows('payout-methods') ? <OwnerPayoutAccountCard ownerId={profileId} /> : null}
-      {isOwner && profileId && shows('payout-methods') ? <OwnerEcobankAccountCard ownerId={profileId} /> : null}
-      {isOwner && shows('payout-methods') ? <View style={styles.payBlock}><PremiumButton variant="secondary" label={tax.export} loading={exportTax.isPending} disabled={exportTax.isPending} onPress={() => exportTax.mutate()} />{exportTax.error ? <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{tax.error} {exportTax.error.message}</Text> : null}</View> : null}
+      <CardColumns gap={uiDensity.sectionGap}>
+        {profileId && shows('payout-methods') ? <FondosEgWalletCard profileId={profileId} audience={role === 'owner' ? 'owner' : 'payer'} /> : null}
+        {isOwner && profileId && shows('payout-methods') ? <OwnerPayoutAccountCard ownerId={profileId} /> : null}
+        {isOwner && profileId && shows('payout-methods') ? <OwnerEcobankAccountCard ownerId={profileId} /> : null}
+      </CardColumns>
+      {isOwner && shows('payout-methods') ? <View style={styles.payBlock}><WideLimit><PremiumButton variant="secondary" label={tax.export} loading={exportTax.isPending} disabled={exportTax.isPending} onPress={() => exportTax.mutate()} /></WideLimit>{exportTax.error ? <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{tax.error} {exportTax.error.message}</Text> : null}</View> : null}
 
       {isOwner && profileId && shows('account-movements') ? <SubscriptionPaymentsCard profileId={profileId} /> : null}
 
       {shows('rental-payments') ? <>
+      <WideLimit maxWidth={720}>
       <View style={styles.payBlock}>
         <Text style={[styles.label, { color: palette.text }]}>{copy.paymentMethod}</Text>
         <View style={styles.providers}>
@@ -323,7 +327,7 @@ export function PaymentsPanel() {
           {chargesAccepted ? <CheckCircle2 color={colors.success} size={20} /> : <View style={[styles.checkbox, { borderColor: palette.border }]} />}
           <Text style={[styles.hint, styles.consentText, { color: palette.textSecondary }]}>{copy.acceptCharges}</Text>
         </Pressable>
-        <Text accessibilityRole="link" onPress={() => router.push('/legal/refund-policy' as Href)} style={[styles.hint, { color: palette.brandText, textDecorationLine: 'underline' }]}>
+        <Text accessibilityRole="link" onPress={() => router.push('/legal/refund-policy' as Href)} style={[styles.hint, { color: palette.brandText }]}>
           {copy.refundPolicyLink}
         </Text>
 
@@ -337,6 +341,7 @@ export function PaymentsPanel() {
           onPress={() => pay.mutate()}
         />
       </View>
+      </WideLimit>
 
       <SectionTitle title={copy.historyTitle} detail={copy.historyDetail} action={pending ? <StatusPill label={interpolate(copy.inProgress, { count: pending })} tone={colors.warning} icon={Clock} /> : undefined} />
 
@@ -354,7 +359,7 @@ export function PaymentsPanel() {
         />
       ) : null}
 
-      <View style={styles.list}>
+      <CardColumns gap={10}>
         {hiddenCount ? (
           <Pressable accessibilityRole="button" onPress={() => setShowHidden((value) => !value)} style={styles.hiddenToggle}>
             <Text style={[styles.hiddenToggleText, { color: palette.brandText }]}>{showHidden ? copy.hideHidden : interpolate(copy.showHidden, { count: hiddenCount })}</Text>
@@ -404,7 +409,7 @@ export function PaymentsPanel() {
             </View>
           );
         })}
-      </View>
+      </CardColumns>
       {pay.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{pay.error.message}</Text> : null}
       {resume.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{resume.error.message}</Text> : null}
       {downloadTicket.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{ticket.error} {downloadTicket.error.message}</Text> : null}
@@ -432,7 +437,6 @@ const styles = StyleSheet.create({
   checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5 },
   notice: { borderWidth: 1, borderRadius: radius.md, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   noticeText: { flex: 1, ...typography.body, fontFamily: fontFamily.semibold },
-  list: { gap: 10 },
   orderWithProof: { gap: 8 },
   order: { minHeight: 64, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 12, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, boxShadow: cardShadow },
   orderCopy: { flexGrow: 1, flexBasis: 150, maxWidth: '100%', minWidth: 0, gap: 4 },

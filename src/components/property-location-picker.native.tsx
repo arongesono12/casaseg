@@ -1,30 +1,38 @@
+import { useRef } from 'react';
+import { StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontFamily, radius, textSize } from '@/constants/theme';
-import { useI18n } from '@/providers/i18n-context';
-import { useAppTheme } from '@/providers/theme-context';
+
+import { PropertyLocationFrame } from '@/components/property-location-frame';
+import { useLocationSelection } from '@/features/properties/hooks/use-location-selection';
 import type { PropertyLocationPickerProps } from './property-location-picker';
 
-export function PropertyLocationPicker({ value, onChange }: PropertyLocationPickerProps) {
-  const { palette } = useAppTheme();
-  const { t } = useI18n();
+const MALABO = { latitude: 3.7504, longitude: 8.7371 };
+const CITY_ZOOM = { latitudeDelta: 0.09, longitudeDelta: 0.09 };
+const STREET_ZOOM = { latitudeDelta: 0.008, longitudeDelta: 0.008 };
+
+export function PropertyLocationPicker(props: PropertyLocationPickerProps) {
+  const { value, disabled } = props;
+  const mapRef = useRef<MapView>(null);
+  const selection = useLocationSelection(props);
+  const locate = async () => {
+    const point = await selection.locate();
+    if (point) mapRef.current?.animateToRegion({ ...point, ...STREET_ZOOM }, 300);
+  };
   return (
-    <View style={styles.container}>
-      <Text style={[styles.hint, { color: palette.textSecondary }]}>{t('pickLocationHint')}</Text>
+    <PropertyLocationFrame value={value} selection={selection} disabled={disabled} onLocate={() => void locate()}>
       <MapView
+        ref={mapRef}
         style={styles.map}
-        initialRegion={{ latitude: value?.latitude ?? 3.7504, longitude: value?.longitude ?? 8.7371, latitudeDelta: 0.35, longitudeDelta: 0.35 }}
-        onPress={(event) => onChange(event.nativeEvent.coordinate)}>
-        {value && <Marker coordinate={value} draggable onDragEnd={(event) => onChange(event.nativeEvent.coordinate)} />}
+        initialRegion={value ? { ...value, ...STREET_ZOOM } : { ...MALABO, ...CITY_ZOOM }}
+        toolbarEnabled={false}
+        onPress={(event) => void selection.select(event.nativeEvent.coordinate)}
+        // Tocar el nombre de un comercio no lanza onPress.
+        onPoiClick={(event) => void selection.select(event.nativeEvent.coordinate)}
+      >
+        {value ? <Marker coordinate={value} draggable={!disabled} onDragEnd={(event) => void selection.select(event.nativeEvent.coordinate)} /> : null}
       </MapView>
-      <Text style={[styles.status, { color: palette.brandText }]}>{value ? t('pickLocationDone') : t('pickLocationPending')}</Text>
-    </View>
+    </PropertyLocationFrame>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: 8 },
-  hint: { fontFamily: fontFamily.regular, ...textSize.sm },
-  map: { width: '100%', height: 260, borderRadius: radius.md },
-  status: { color: colors.brandDark, ...textSize.sm, fontFamily: fontFamily.semibold },
-});
+const styles = StyleSheet.create({ map: { flex: 1 } });

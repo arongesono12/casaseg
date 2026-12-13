@@ -128,5 +128,5 @@ export default function ResetPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  link: { fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  link: { fontFamily: fontFamily.semibold },
 });

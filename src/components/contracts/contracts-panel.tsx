@@ -5,6 +5,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { StayReviewForm } from '@/components/contracts/stay-review-form';
 import { CheckCircle2, Download, ExternalLink, FileText, Inbox, Lock } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { useCurrentProfile } from '@/features/auth/use-current-profile';
@@ -96,7 +97,7 @@ export function ContractsPanel() {
       {contracts.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void contracts.refetch()} /> : null}
       {!contracts.isLoading && !contracts.isError && !contracts.data?.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
 
-      <View style={styles.list}>
+      <CardColumns>
         {contracts.data?.map((contract) => {
           const status = contractStatus(contract, copy);
           return (
@@ -121,7 +122,7 @@ export function ContractsPanel() {
             </View>
           );
         })}
-      </View>
+      </CardColumns>
       {sign.error || pdfError ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{(sign.error ?? pdfError)?.message}</Text> : null}
     </View>
   );
@@ -129,7 +130,6 @@ export function ContractsPanel() {
 
 const styles = StyleSheet.create({
   panel: { gap: 16 },
-  list: { gap: 12 },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', padding: 14, gap: 12, boxShadow: cardShadow },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   copy: { flex: 1, minWidth: 0, gap: 8 },

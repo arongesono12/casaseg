@@ -10,6 +10,7 @@ import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchMyVisitRequests, visitRequestKeys, type VisitRequest } from '@/features/properties/api/visit-requests';
 import { canTransition } from '@/features/visits/visit-schedule';
 import { useVisitStatusMutation } from '@/features/visits/use-visit-status-mutation';
+import { useTabsLayout } from '@/hooks/use-tabs-layout';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { useAuth } from '@/providers/auth-context';
@@ -36,6 +37,8 @@ export function MyVisits({ inTab = false }: { inTab?: boolean }) {
     queryFn: () => fetchMyVisitRequests(profileId!),
     enabled: Boolean(profileId),
   });
+  const { twoPanes } = useTabsLayout();
+  const inColumns = twoPanes;
   const statusMutation = useVisitStatusMutation();
   const isLoading = isAuthenticated && (!profileId || requests.isLoading);
   // Referencia temporal de la última carga: llamar a Date.now() en el render lo
@@ -46,8 +49,8 @@ export function MyVisits({ inTab = false }: { inTab?: boolean }) {
   const history = (requests.data ?? []).filter((request) => !isUpcoming(request, now)).reverse();
 
   const renderCard = (request: VisitRequest) => (
+    <View key={request.id} style={inColumns && styles.columnItem}>
     <VisitRequestCard
-      key={request.id}
       request={request}
       busy={statusMutation.isPending}
       actions={canTransition('requester', request.status, 'cancelled') && isUpcoming(request, now)
@@ -55,10 +58,11 @@ export function MyVisits({ inTab = false }: { inTab?: boolean }) {
         : []}
       onOpenProperty={() => router.push({ pathname: '/property/[id]', params: { id: request.propertyId } })}
     />
+    </View>
   );
 
   return (
-    <RouteScreen title={copy.title} description={copy.subtitle} showBack={!inTab}>
+    <RouteScreen maxWidth={inColumns ? 1120 : undefined} title={copy.title} description={copy.subtitle} showBack={!inTab}>
       {!isAuthenticated ? <PremiumEmptyState icon={Calendar} title={copy.guestTitle} description={copy.guestBody} actionLabel={copy.signIn} onAction={() => router.push('/(auth)/login')} /> : null}
       {isLoading && !requests.isError ? <PremiumEmptyState icon={Calendar} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
       {requests.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void requests.refetch()} /> : null}
@@ -74,13 +78,13 @@ export function MyVisits({ inTab = false }: { inTab?: boolean }) {
       {upcoming.length ? (
         <View style={styles.group}>
           <SectionTitle title={copy.upcoming} detail={copy.upcomingDetail} />
-          <View style={styles.list}>{upcoming.map(renderCard)}</View>
+          <View style={[styles.list, inColumns && styles.columns]}>{upcoming.map(renderCard)}</View>
         </View>
       ) : null}
       {history.length ? (
         <View style={styles.group}>
           <SectionTitle title={copy.history} detail={copy.historyDetail} />
-          <View style={styles.list}>{history.map(renderCard)}</View>
+          <View style={[styles.list, inColumns && styles.columns]}>{history.map(renderCard)}</View>
         </View>
       ) : null}
     </RouteScreen>
@@ -90,5 +94,8 @@ export function MyVisits({ inTab = false }: { inTab?: boolean }) {
 const styles = StyleSheet.create({
   group: { gap: 12 },
   list: { gap: 12 },
+  columns: { flexDirection: 'row', flexWrap: 'wrap' },
+  // Crece hasta media fila: una última visita suelta no se estira a todo el ancho.
+  columnItem: { flexGrow: 1, flexBasis: '45%', maxWidth: '49.2%' },
   error: { ...textSize.sm, fontFamily: fontFamily.semibold, textAlign: 'center' },
 });

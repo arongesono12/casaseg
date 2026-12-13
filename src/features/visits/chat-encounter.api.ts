@@ -114,6 +114,20 @@ export async function fetchChatEncounter(context: EncounterContext): Promise<Cha
   };
 }
 
+/** ¿Hay un encuentro de este cliente en esta vivienda aceptado por las dos partes? */
+export async function hasConfirmedEncounter(input: { propertyId: string; clientId: string; ownerId: string }): Promise<boolean> {
+  requireBackend();
+  const { data, error } = await supabase.from('agreements')
+    .select('id')
+    .eq('property_id', input.propertyId)
+    .eq('client_id', input.clientId)
+    .eq('owner_id', input.ownerId)
+    .eq('status', 'fully_confirmed')
+    .limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
 /** El RPC establece la confirmación del proponente y reinicia la de la otra parte. */
 export async function proposeChatEncounter(context: EncounterContext, slot: Date, note: string, agreedPrice: number): Promise<void> {
   requireBackend();

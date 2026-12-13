@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   body: { ...textSize.sm, fontFamily: fontFamily.regular },
   date: { ...textSize.xs, fontFamily: fontFamily.regular },
   markRead: { alignSelf: 'flex-end', paddingHorizontal: 24, paddingVertical: 8 },
-  markReadText: { ...textSize.sm, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  markReadText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   empty: { paddingHorizontal: 24, paddingTop: 24, gap: 6 },
   emptyTitle: { ...textSize.xl, fontFamily: fontFamily.regular },
 });

@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   primaryShadow: { borderRadius: radius.pill, boxShadow: 'none' },
   signInRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 5, paddingTop: 2 },
   signInPrompt: { fontFamily: fontFamily.regular, ...textSize.sm },
-  signInLink: { ...textSize.sm, fontFamily: fontFamily.semibold, textDecorationLine: 'underline', paddingVertical: 6 },
-  legalLink: { fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  signInLink: { ...textSize.sm, fontFamily: fontFamily.semibold, paddingVertical: 6 },
+  legalLink: { fontFamily: fontFamily.semibold },
   pressed: { opacity: 0.78 },
 });

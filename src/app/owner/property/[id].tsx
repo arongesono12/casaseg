@@ -52,7 +52,7 @@ export default function EditPropertyScreen() {
   const property = useProperty(id);
   const { t } = useI18n();
   if (!id || (property.isSuccess && !property.data)) return <AppErrorScreen kind="property" />;
-  if (property.isError) return <AppErrorScreen kind="network" onRetry={() => void property.refetch()} />;
+  if (property.isError) return <AppErrorScreen kind="network" error={property.error} onRetry={() => void property.refetch()} />;
   if (!property.data) return <RouteScreen title={t('editProperty')} description={t('loadingListing')}><PremiumEmptyState icon={Building2} title={t('loadingListing')} description="" loading /></RouteScreen>;
   return <EditForm property={property.data} />;
 }
@@ -85,7 +85,7 @@ function EditForm({ property }: { property: Property }) {
       waterFeeAmount: String(property.waterFeeAmount ?? 0),
     },
   });
-  const [category, amenities] = useWatch({ control, name: ['category', 'amenities'] });
+  const [category, amenities, location] = useWatch({ control, name: ['category', 'amenities', 'location'] });
   const save = useMutation({
     mutationFn: (values: EditValues) => updateProperty(property.id, {
       title: values.title,
@@ -142,7 +142,15 @@ function EditForm({ property }: { property: Property }) {
         hasNumber={Boolean(property.touristLicenseNumber)}
       />
       <Controller control={control} name="location" render={({ field }) => <FormField label={t('location')} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} editable={!save.isPending} />} />
-      <Controller control={control} name="coordinates" render={({ field }) => <PropertyLocationPicker value={field.value} onChange={(value) => { if (!save.isPending && value) field.onChange(value); }} />} />
+      <Controller control={control} name="coordinates" render={({ field }) => (
+        <PropertyLocationPicker
+          value={field.value}
+          onChange={(value) => { if (!save.isPending && value) field.onChange(value); }}
+          location={location}
+          onLocationChange={(value) => setValue('location', value, { shouldDirty: true })}
+          disabled={save.isPending}
+        />
+      )} />
       {(['bedrooms', 'bathrooms'] as const).map((name) => (
         <Controller key={name} control={control} name={name}
           rules={{ validate: (value) => !dirtyFields[name] || (/^\d+$/.test(value) && Number(value) <= 50) || copy.count }}

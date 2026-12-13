@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PropertyGallery } from "@/components/property/property-gallery";
 import { SecondaryButton } from "@/components/property/detail/detail-parts";
 import { detailCopy } from "@/components/property/detail/detail-copy";
+import { LegalInfo } from "@/components/property/detail/legal-info";
 import { ReservationCard } from "@/components/property/detail/reservation-card";
 import { PropertyRatingSheet } from "@/components/property/detail/property-rating-sheet";
 import { PropertyRatings } from "@/components/property/detail/property-ratings";
@@ -30,11 +31,16 @@ import { ratingCopy } from "@/components/property/detail/rating-copy";
 import { AmenityList, Divider, ExpandableText, Highlights, HostSummary, LinkRow, PhotoGrid, ReportListing, SectionHeading, useSectionCopy } from "@/components/property/detail/listing-sections";
 import {
     ArrowLeft,
+    Bath,
+    BedDouble,
     Calendar,
     Clock,
     Heart,
     Home,
+    Lock,
     MapPin,
+    MessageCircle,
+    Ruler,
     Share2,
     ShieldCheck,
     Sparkles,
@@ -51,6 +57,8 @@ import { useFavoriteMutation } from "@/features/properties/hooks/use-favorite-mu
 import { useFavoritesUserId } from "@/features/properties/hooks/use-favorites-user-id";
 import { useProperty } from "@/features/properties/hooks/use-properties";
 import { AppErrorScreen } from "@/components/app-error-screen";
+import { buildDirectionsUrl, resolveDirectionsAccess } from "@/features/properties/directions";
+import { hasConfirmedEncounter } from "@/features/visits/chat-encounter.api";
 import { trackPropertyView } from "@/features/properties/property-views";
 import { haptics } from "@/lib/haptics";
 import { useAuth } from "@/providers/auth-context";
@@ -135,9 +143,10 @@ export default function PropertyDetailScreen() {
   const wide = width >= 900;
   const [galleryVisible, setGalleryVisible] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [directionsState, setDirectionsState] = useState<'idle' | 'checking' | 'needs-encounter' | 'error'>('idle');
   const [ratingOpen, setRatingOpen] = useState(false);
   const [heroWidth, setHeroWidth] = useState(() =>
-    Math.max(1, wide ? Math.min(width - 48, 760) : width),
+    Math.max(1, wide ? Math.min(width - 48, 860) : width),
   );
   const heroHeight = Math.round(wide ? heroWidth / (16 / 10) : Math.min(heroWidth / (4 / 3), height * 0.42));
   const favoritesUserId = useFavoritesUserId();
@@ -184,7 +193,7 @@ export default function PropertyDetailScreen() {
     return <ScreenState palette={palette} label={t("loading")} loading />;
   }
   if (propertyQuery.isError) {
-    return <AppErrorScreen kind="network" onRetry={() => void propertyQuery.refetch()} />;
+    return <AppErrorScreen kind="network" error={propertyQuery.error} onRetry={() => void propertyQuery.refetch()} />;
   }
   if (!property) {
     return <AppErrorScreen kind="property" />;
@@ -272,13 +281,33 @@ export default function PropertyDetailScreen() {
     });
   };
 
-  const openMaps = () => {
-    const query = property.coordinates
-      ? `${property.coordinates.latitude},${property.coordinates.longitude}`
-      : property.location;
-    void Linking.openURL(
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
-    );
+  // El acuerdo se consulta al pulsar: puede haberse confirmado o cancelado hace un momento.
+  const openMaps = async () => {
+    if (directionsState === 'checking') return;
+    setDirectionsState('checking');
+    try {
+      const access = await resolveDirectionsAccess({
+        isAuthenticated,
+        isOwner: isOwnProperty,
+        hasConfirmedEncounter: () => {
+          if (!profileId) throw new Error('Profile not ready');
+          return hasConfirmedEncounter({ propertyId: property.id, clientId: profileId, ownerId: property.ownerId });
+        },
+      });
+      if (access === 'needs-encounter') {
+        setDirectionsState('needs-encounter');
+        return;
+      }
+      if (access === 'login') router.push('/(auth)/login');
+      else {
+        const url = buildDirectionsUrl({ coordinates: property.coordinates, location: property.location }, 'driving');
+        if (!url) throw new Error('Missing destination');
+        await Linking.openURL(url);
+      }
+      setDirectionsState('idle');
+    } catch {
+      setDirectionsState('error');
+    }
   };
 
   const verified = property.legalStatus === "verified";
@@ -301,9 +330,13 @@ export default function PropertyDetailScreen() {
       showActions={wide}
       actionLabel={actionLabel}
       contactLabel={contactLabel}
+      ratingLabel={property.reviewCount > 0 ? property.rating.toFixed(2) : ratingText.newListing}
+      ratingAccessibilityLabel={ratingText.openRating}
+      categoryLabel={category}
       copy={copy}
       onAction={requestVisit}
       onContact={contactHost}
+      onRate={() => setRatingOpen(true)}
     />
   );
 
@@ -418,7 +451,7 @@ export default function PropertyDetailScreen() {
                         {property.reviewCount > 0 ? property.rating.toFixed(2) : ratingText.newListing}
                       </Text>
                       {property.reviewCount > 0 && (
-                        <Text style={[styles.metaStrong, styles.underline, { color: palette.text }]}>
+                        <Text style={[styles.metaStrong, { color: palette.text }]}>
                           · {property.reviewCount === 1 ? ratingText.ratingsCountOne : interpolate(ratingText.ratingsCount, { count: property.reviewCount })}
                         </Text>
                       )}
@@ -434,6 +467,11 @@ export default function PropertyDetailScreen() {
                 <HostSummary
                   title={t("ownerBy", { name: property.ownerName })}
                   caption={`${t("beds", { count: String(property.bedrooms) })} · ${t("baths", { count: String(property.bathrooms) })}${property.area ? ` · ${property.area} m²` : ""}`}
+                  facts={[
+                    { icon: BedDouble, label: t("beds", { count: String(property.bedrooms) }) },
+                    { icon: Bath, label: t("baths", { count: String(property.bathrooms) }) },
+                    ...(property.area ? [{ icon: Ruler, label: `${property.area} m²` }] : []),
+                  ]}
                   name={property.ownerName}
                   avatar={property.ownerAvatar}
                   palette={palette}
@@ -450,7 +488,9 @@ export default function PropertyDetailScreen() {
                       ? { icon: ShieldCheck, title: t("verifiedByCasaseg"), caption: copy.hostVerified }
                       : { icon: Clock, title: t(property.legalStatus === "pending" ? "legalPending" : "legalRestricted") },
                     { icon: MapPin, title: property.location, caption: copy.locationTitle },
-                    { icon: Calendar, title: property.isOccupied ? t("occupied") : t("available"), caption: copy.noCharge },
+                    { icon: Calendar, title: property.isOccupied ? t("occupied") : t("available"), caption: property.isOccupied ? copy.occupiedHint : copy.noCharge },
+                    { icon: Lock, title: copy.secureBooking, caption: copy.secureBookingBody },
+                    { icon: MessageCircle, title: copy.communication, caption: copy.communicationBody },
                     ...(property.isNew ? [{ icon: Sparkles, title: t("newBadge") }] : []),
                   ]}
                 />
@@ -483,9 +523,19 @@ export default function PropertyDetailScreen() {
                     variant="secondary"
                     label={copy.maps}
                     icon={MapPin}
-                    onPress={openMaps}
+                    loading={directionsState === 'checking'}
+                    onPress={() => void openMaps()}
                   />
+                  {directionsState === 'needs-encounter' || directionsState === 'error' ? (
+                    <Text accessibilityRole="alert" style={[styles.directionsNote, { color: directionsState === 'error' ? palette.errorText : palette.textSecondary }]}>
+                      {directionsState === 'error' ? copy.mapsError : copy.mapsNeedsEncounter}
+                    </Text>
+                  ) : null}
                 </View>
+
+                <Divider palette={palette} />
+
+                <LegalInfo property={property} palette={palette} />
 
                 <Divider palette={palette} />
 
@@ -684,8 +734,9 @@ function GlassButton({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scrollContent: { flexGrow: 1 },
-  page: { width: "100%", maxWidth: 780, alignSelf: "center" },
-  pageWide: { maxWidth: 1180, paddingHorizontal: 16 },
+  // Hasta 900 va a sangre: con un tope menor quedaban franjas a los lados.
+  page: { width: "100%", maxWidth: 900, alignSelf: "center" },
+  pageWide: { maxWidth: 1280, paddingHorizontal: 16 },
   content: { gap: 16 },
   contentWide: {
     flexDirection: "row",
@@ -764,6 +815,7 @@ const styles = StyleSheet.create({
   sheetOverlap: { marginTop: -sheetOverlap },
   intro: { alignItems: "flex-start", gap: 6 },
   block: { gap: 16 },
+  directionsNote: { ...textSize.sm, fontFamily: fontFamily.regular },
   metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
   metaRating: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28 },
   metaStrong: { ...textSize.sm, fontFamily: fontFamily.medium },
@@ -777,7 +829,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  underline: { textDecorationLine: "underline" },
   pressed: { opacity: 0.72 },
   price: {
     ...textSize.xxl,

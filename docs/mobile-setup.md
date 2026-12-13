@@ -7,7 +7,7 @@ Copiar `.env.example` a `.env.local` y completar solo claves publicables:
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` (Clerk Dashboard → API keys → Publishable key)
-- `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`
+- `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (compartida) o una por plataforma: `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_API_KEY`, `EXPO_PUBLIC_GOOGLE_MAPS_IOS_API_KEY` y `EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY`. La web necesita Maps JavaScript API y Geocoding API, limitada por dominio.
 - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 - `EXPO_PUBLIC_SENTRY_DSN`
 - `EXPO_PUBLIC_EAS_PROJECT_ID`

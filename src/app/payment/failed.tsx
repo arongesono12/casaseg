@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ErrorIllustration } from '@/components/error-illustration';
 import { RouteScreen } from '@/components/route-screen';
 import { ArrowLeft, CreditCard, ShieldCheck, XCircle } from '@/components/ui/icons';
 import { IconTile, PremiumButton, StatusPill } from '@/components/ui/premium';
@@ -21,7 +22,7 @@ export default function PaymentFailed() {
   return (
     <RouteScreen title={copy.title} description={copy.subtitle}>
       <View style={[styles.result, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <View style={styles.resultIcon}><XCircle color={colors.error} size={36} /></View>
+        <ErrorIllustration variant="payment" width={200} />
         <StatusPill label={copy.noCharge} tone={colors.error} icon={XCircle} />
         <Text style={[styles.resultTitle, { color: palette.text }]}>{copy.stopped}</Text>
         <Text style={[styles.resultText, { color: palette.textSecondary }]}>{copy.stoppedBody}</Text>
@@ -38,7 +39,6 @@ export default function PaymentFailed() {
 
 const styles = StyleSheet.create({
   result: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 14, alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: cardShadow },
-  resultIcon: { width: 68, height: 68, borderRadius: 34, backgroundColor: `${colors.error}12`, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   resultTitle: { ...textSize.xl, fontFamily: fontFamily.bold, textAlign: 'center' },
   resultText: { ...typography.body, maxWidth: 400, textAlign: 'center' },
   security: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },

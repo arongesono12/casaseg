@@ -22,6 +22,7 @@ import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchUserSettings } from '@/features/auth/user-settings';
 import { useFavoritesUserId } from '@/features/properties/hooks/use-favorites-user-id';
 import { useInfiniteProperties, usePropertyCategories } from '@/features/properties/hooks/use-properties';
+import { useTabsLayout } from '@/hooks/use-tabs-layout';
 import { haptics } from '@/lib/haptics';
 import { iconRipple, onBrandRipple, usesRipple } from '@/lib/press-feedback';
 import { PROPERTY_GRID, propertyGridLayout } from '@/lib/property-grid';
@@ -86,12 +87,13 @@ export default function ExploreScreen() {
   const { palette } = useAppTheme();
   const { locale, t } = useI18n();
   const headerLabels = useCopy(headerCopy);
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const { contentWidth, phoneGrid, fontScale } = useTabsLayout();
   const narrowViewport = width < 420;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  // Una vivienda por fila en teléfono, con la foto a todo el ancho; en tablet y web hasta cuatro columnas.
-  const { columns, itemWidth } = propertyGridLayout(width, fontScale);
+  // Dos viviendas por fila en teléfono; en tablet y web hasta cuatro columnas.
+  const { columns, itemWidth } = propertyGridLayout(contentWidth, fontScale, phoneGrid);
   const useCompactCards = columns > 1;
   // Ancho fijo por celda: con flex:1 una última fila de un solo elemento se estiraría a todo el ancho.
   const filters = useExplorerStore((state) => state.filters);
@@ -203,6 +205,7 @@ export default function ExploreScreen() {
         key={`explore-grid-${columns}`}
         data={properties}
         numColumns={columns}
+        style={{ backgroundColor: palette.background }}
         keyExtractor={(item) => item.id}
         renderItem={renderProperty}
         ItemSeparatorComponent={PropertySeparator}
@@ -221,7 +224,7 @@ export default function ExploreScreen() {
         ListFooterComponent={propertyQuery.isFetchingNextPage ? <View style={styles.listFooter}>
           <View style={styles.pageLoader}><ActivityIndicator color={palette.brandIcon} /><Text style={[styles.pageLoaderText, { color: palette.textSecondary }]}>{t('loadingMoreProperties')}</Text></View>
         </View> : undefined}
-        contentContainerStyle={[styles.listContent, { backgroundColor: palette.background, paddingBottom: Platform.OS === 'android' ? 88 : 140 }]}
+        contentContainerStyle={[styles.listContent, { paddingBottom: Platform.OS === 'android' ? 88 : 140 }]}
         columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
         contentInsetAdjustmentBehavior="automatic"
         onEndReached={loadNextPage}

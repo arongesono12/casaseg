@@ -19,9 +19,9 @@ export default function WriteReviewScreen() {
   const review = useHasPublishedReview(profileId);
   const { palette } = useAppTheme();
   if (!isLoading && !isAuthenticated) return <AppErrorScreen kind="signIn" homeHref="/reviews" />;
-  if (profile.isError) return <AppErrorScreen kind="network" title={copy.loadError} homeHref="/reviews" onRetry={() => void profile.refetch()} />;
+  if (profile.isError) return <AppErrorScreen kind="network" error={profile.error} title={copy.loadError} homeHref="/reviews" onRetry={() => void profile.refetch()} />;
   if (review.data === true) return <Redirect href="/reviews" />;
-  if (review.isLoadingError) return <AppErrorScreen kind="network" title={copy.loadError} homeHref="/reviews" onRetry={() => void review.refetch()} />;
+  if (review.isLoadingError) return <AppErrorScreen kind="network" error={review.error} title={copy.loadError} homeHref="/reviews" onRetry={() => void review.refetch()} />;
   return (
     <RouteScreen title={copy.write} description="" keyboardDismissMode="on-drag" maxWidth={620}>
       {profileId && review.data === false

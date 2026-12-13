@@ -3,62 +3,44 @@ import { createElement } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
-  Bell, Building2, Calendar, ChartLine, ChevronRight, FileText, HelpCircle, Home, Lock, Settings, ShieldCheck, UserRound, type AppIcon,
+  Bell, Building2, Calendar, ChartLine, ChevronRight, FileText, HelpCircle, Home, Lock, Settings, ShieldCheck, type AppIcon,
 } from '@/components/ui/icons';
-import { UserAvatar } from '@/components/user-avatar';
-import { fontFamily, radius, textSize, typography } from '@/constants/theme';
+import { fontFamily, radius, textSize } from '@/constants/theme';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
 /*
- * Perfil de la referencia (Profile 5.1): avatar, nombre y «Mostrar perfil»;
- * una tarjeta para publicar o gestionar viviendas; y la configuración como
+ * Perfil de la referencia (Profile 5.1), bajo la cabecera con la información
+ * personal: una tarjeta para publicar o gestionar viviendas; y la configuración como
  * lista de filas con icono, separadas por una línea fina.
  */
 
 const menuCopy = defineCopy({
   es: {
-    showProfile: 'Mostrar perfil', accountSettings: 'Configuración de la cuenta', support: 'Asistencia', legal: 'Legal',
-    personalInfo: 'Información personal', activity: 'Actividad reciente', visits: 'Mis visitas', notifications: 'Notificaciones', settings: 'Ajustes y privacidad',
-    help: 'Centro de ayuda', terms: 'Términos de servicio', privacy: 'Política de privacidad', signOut: 'Cerrar sesión',
+    accountSettings: 'Configuración de la cuenta', support: 'Asistencia', legal: 'Legal',
+    activity: 'Actividad reciente', visits: 'Mis visitas', notifications: 'Notificaciones', settings: 'Ajustes y privacidad',
+    help: 'Centro de ayuda', terms: 'Términos de servicio', privacy: 'Política de privacidad',
     hostTitle: 'Gana dinero con tu vivienda', hostBody: 'Publica tu casa o piso en CasasEG.', hostAction: 'Más información',
     ownerTitle: 'Panel de propietario', ownerBody: 'Tus viviendas, solicitudes, contratos y pagos.', ownerAction: 'Abrir panel',
     admin: 'Panel de administración',
   },
   fr: {
-    showProfile: 'Afficher le profil', accountSettings: 'Paramètres du compte', support: 'Assistance', legal: 'Mentions légales',
-    personalInfo: 'Informations personnelles', activity: 'Activité récente', visits: 'Mes visites', notifications: 'Notifications', settings: 'Paramètres et confidentialité',
-    help: 'Centre d’aide', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité', signOut: 'Se déconnecter',
+    accountSettings: 'Paramètres du compte', support: 'Assistance', legal: 'Mentions légales',
+    activity: 'Activité récente', visits: 'Mes visites', notifications: 'Notifications', settings: 'Paramètres et confidentialité',
+    help: 'Centre d’aide', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité',
     hostTitle: 'Gagnez de l’argent avec votre logement', hostBody: 'Publiez votre maison ou appartement sur CasasEG.', hostAction: 'En savoir plus',
     ownerTitle: 'Espace propriétaire', ownerBody: 'Vos logements, demandes, contrats et paiements.', ownerAction: 'Ouvrir',
     admin: 'Panneau d’administration',
   },
   en: {
-    showProfile: 'Show profile', accountSettings: 'Account settings', support: 'Support', legal: 'Legal',
-    personalInfo: 'Personal information', activity: 'Recent activity', visits: 'My visits', notifications: 'Notifications', settings: 'Settings and privacy',
-    help: 'Help center', terms: 'Terms of service', privacy: 'Privacy policy', signOut: 'Sign out',
+    accountSettings: 'Account settings', support: 'Support', legal: 'Legal',
+    activity: 'Recent activity', visits: 'My visits', notifications: 'Notifications', settings: 'Settings and privacy',
+    help: 'Help center', terms: 'Terms of service', privacy: 'Privacy policy',
     hostTitle: 'Earn money from your home', hostBody: 'List your house or flat on CasasEG.', hostAction: 'Learn more',
     ownerTitle: 'Owner dashboard', ownerBody: 'Your homes, requests, contracts and payments.', ownerAction: 'Open dashboard',
     admin: 'Admin dashboard',
   },
 });
-
-export function ProfileSummaryHeader({ name, avatar, roleLabel, topInset, onShowProfile }: { name: string; avatar?: string; roleLabel: string; topInset: number; onShowProfile: () => void }) {
-  const { palette } = useAppTheme();
-  const copy = useCopy(menuCopy);
-  return (
-    <View style={[styles.header, { paddingTop: topInset + 24 }]}>
-      <UserAvatar name={name} uri={avatar} size={64} onPress={onShowProfile} />
-      <Text accessibilityRole="header" numberOfLines={2} style={[typography.display, { color: palette.text }]}>{name}</Text>
-      <View style={styles.headerMeta}>
-        <Pressable accessibilityRole="button" onPress={onShowProfile} hitSlop={8}>
-          <Text style={[styles.link, { color: palette.brandText }]}>{copy.showProfile}</Text>
-        </Pressable>
-        <Text style={[styles.caption, { color: palette.textSecondary }]}>· {roleLabel}</Text>
-      </View>
-    </View>
-  );
-}
 
 type Row = { key: string; icon: AppIcon; label: string; onPress: () => void };
 
@@ -80,8 +62,8 @@ function MenuRows({ title, rows }: { title?: string; rows: Row[] }) {
   );
 }
 
-export function ProfileMenu({ isOwner, isAdmin, onPersonalInfo, onActivity, onSettings, onSignOut }: {
-  isOwner: boolean; isAdmin: boolean; onPersonalInfo: () => void; onActivity: () => void; onSettings: () => void; onSignOut: () => void;
+export function ProfileMenu({ isOwner, isAdmin, onActivity, onSettings }: {
+  isOwner: boolean; isAdmin: boolean; onActivity: () => void; onSettings: () => void;
 }) {
   const { palette } = useAppTheme();
   const copy = useCopy(menuCopy);
@@ -102,7 +84,6 @@ export function ProfileMenu({ isOwner, isAdmin, onPersonalInfo, onActivity, onSe
       <MenuRows
         title={copy.accountSettings}
         rows={[
-          { key: 'info', icon: UserRound, label: copy.personalInfo, onPress: onPersonalInfo },
           { key: 'activity', icon: ChartLine, label: copy.activity, onPress: onActivity },
           { key: 'visits', icon: Calendar, label: copy.visits, onPress: go('/visits') },
           { key: 'notifications', icon: Bell, label: copy.notifications, onPress: go('/notifications') },
@@ -122,18 +103,13 @@ export function ProfileMenu({ isOwner, isAdmin, onPersonalInfo, onActivity, onSe
         ]}
       />
 
-      <Pressable accessibilityRole="button" onPress={onSignOut} hitSlop={8} style={styles.signOut}>
-        <Text style={[styles.link, { color: palette.brandText }]}>{copy.signOut}</Text>
-      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
-  header: { width: '100%', maxWidth: 960, alignSelf: 'center', paddingHorizontal: 24, paddingBottom: 8, gap: 12 },
-  headerMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  link: { ...textSize.md, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  link: { ...textSize.md, fontFamily: fontFamily.semibold },
   caption: { ...textSize.sm, fontFamily: fontFamily.regular },
   menu: { gap: 32 },
   promo: { flexDirection: 'row', alignItems: 'center', gap: 16, borderWidth: 1, borderRadius: radius.lg, padding: 16, boxShadow: '0 2px 10px rgba(0,0,0,0.08)' },
@@ -144,5 +120,4 @@ const styles = StyleSheet.create({
   groupTitle: { ...textSize.xxl, fontFamily: fontFamily.semibold, marginBottom: 4 },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   rowLabel: { flex: 1, ...textSize.md, fontFamily: fontFamily.regular },
-  signOut: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
 });

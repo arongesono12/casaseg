@@ -62,9 +62,12 @@ type ConversationRowProps = {
   onDelete: (conversation: Conversation) => void;
   onToggleArchive: (conversation: Conversation) => void;
   onSwipeOpen: (row: OpenSwipeRow) => void;
+  /** En dos paneles abre el chat al lado; sin él se navega a su pantalla. */
+  onOpen?: (conversation: Conversation) => void;
+  isSelected?: boolean;
 };
 
-export const ConversationRow = memo(function ConversationRow({ conversation, palette, isArchived, onDelete, onToggleArchive, onSwipeOpen }: ConversationRowProps) {
+export const ConversationRow = memo(function ConversationRow({ conversation, palette, isArchived, onDelete, onToggleArchive, onSwipeOpen, onOpen, isSelected = false }: ConversationRowProps) {
   const { locale, t } = useI18n();
   const copy = useCopy(rowCopy);
   const swipeRef = useRef<SwipeableMethods>(null);
@@ -81,7 +84,8 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
   };
   // La fila desaparece de la lista: cerrarla antes animaría un gesto ya desmontado.
   const toggleArchive = () => onToggleArchive(conversation);
-  const openConversation = () => router.push({ pathname: '/chat/[conversationId]', params: { conversationId: conversation.id, title: conversation.title } });
+  const rowBackground = isSelected ? palette.subtle : palette.background;
+  const openConversation = () => onOpen ? onOpen(conversation) : router.push({ pathname: '/chat/[conversationId]', params: { conversationId: conversation.id, title: conversation.title } });
   const archiveLabel = isArchived ? copy.unarchive : copy.archive;
   const unread = conversation.unreadCount > 0;
   const time = formatConversationTime(conversation.updatedAt, locale);
@@ -110,7 +114,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
         </View>
       )}
     >
-      <View style={[styles.row, { backgroundColor: palette.background }]}>
+      <View style={[styles.row, { backgroundColor: rowBackground }]}>
         <View style={[styles.rowContent, { borderColor: palette.border }]}>
           <UserAvatar
             name={conversation.title}
@@ -120,6 +124,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
           />
       <Pressable
         accessibilityRole="button"
+        accessibilityState={onOpen ? { selected: isSelected } : undefined}
         accessibilityLabel={t('openConversationWith', { title: conversation.title })}
         accessibilityHint={t('deleteChatHint')}
         accessibilityActions={[{ name: 'archive', label: archiveLabel }, { name: 'delete', label: t('deleteChat') }]}
@@ -131,7 +136,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
         delayLongPress={350}
         onLongPress={() => { if (!rowEngaged.current) requestDelete(); }}
         onPress={() => { if (!rowEngaged.current) openConversation(); }}
-        style={({ pressed }) => [styles.copy, rippleClip, { backgroundColor: pressed && !usesRipple ? palette.subtle : palette.background }]}
+        style={({ pressed }) => [styles.copy, rippleClip, { backgroundColor: pressed && !usesRipple ? palette.subtle : rowBackground }]}
       >
             <View style={styles.nameRow}>
               <Text numberOfLines={1} style={[styles.name, { color: palette.text }, unread && styles.nameUnread]}>{conversation.title}</Text>

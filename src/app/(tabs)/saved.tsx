@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ListRenderItem } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroStatusBar, useHeroScroll } from '@/components/hero-status-bar';
@@ -17,6 +17,7 @@ import { propertyKeys } from '@/features/properties/api/property.keys';
 import { fetchFavorites } from '@/features/properties/api/property.queries';
 import { useFavoriteMutation } from '@/features/properties/hooks/use-favorite-mutation';
 import { useFavoritesUserId } from '@/features/properties/hooks/use-favorites-user-id';
+import { useTabsLayout } from '@/hooks/use-tabs-layout';
 import { PROPERTY_GRID, propertyGridLayout } from '@/lib/property-grid';
 import { useProperties } from '@/features/properties/hooks/use-properties';
 import { defaultPropertyFilters } from '@/features/properties/schemas/property-filters.schema';
@@ -28,6 +29,7 @@ import type { Property } from '@/types';
 const MAX_CONTENT_WIDTH = PROPERTY_GRID.maxWidth;
 const LIST_PADDING = PROPERTY_GRID.gutter;
 const GRID_GAP = PROPERTY_GRID.gap;
+const COLLECTION_GAP = 24;
 
 const savedCopy = defineCopy({
   es: { start: 'Tu colección empieza aquí', startBody: 'Guarda las viviendas que te interesen y vuelve a ellas cuando quieras.', homes: '{count} viviendas', home: '1 vivienda', other: 'Otras zonas', back: 'Volver a Guardados', map: 'Mapa' },
@@ -36,9 +38,9 @@ const savedCopy = defineCopy({
 });
 
 /** Fila de lista de la referencia (Wishlist): miniatura, nombre y recuento. */
-function CollectionRow({ collection, label, caption, palette, onPress }: { collection: SavedCollection; label: string; caption: string; palette: AppPalette; onPress: () => void }) {
+function CollectionRow({ width, collection, label, caption, palette, onPress }: { width?: number; collection: SavedCollection; label: string; caption: string; palette: AppPalette; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${caption}`} onPress={onPress} style={({ pressed }) => [styles.collection, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${caption}`} onPress={onPress} style={({ pressed }) => [styles.collection, { width }, pressed && styles.pressed]}>
       <View style={[styles.collectionThumb, { backgroundColor: palette.subtle }]}>
         {collection.cover ? <Image source={{ uri: collection.cover }} cachePolicy="disk" contentFit="cover" style={StyleSheet.absoluteFill} /> : <Heart color={palette.textSecondary} size={24} />}
       </View>
@@ -65,8 +67,10 @@ export default function SavedScreen() {
   const { pastHero, onHeroLayout, onScroll } = useHeroScroll();
   const { t } = useI18n();
   const copy = useCopy(savedCopy);
-  const { width, fontScale } = useWindowDimensions();
-  const { columns, itemWidth } = propertyGridLayout(width, fontScale);
+  const { contentWidth, phoneGrid, fontScale } = useTabsLayout();
+  const { columns, itemWidth } = propertyGridLayout(contentWidth, fontScale, phoneGrid);
+  const collectionColumns = phoneGrid || fontScale > 1.3 ? 1 : contentWidth >= 1100 ? 3 : 2;
+  const collectionWidth = Math.floor((Math.min(contentWidth, MAX_CONTENT_WIDTH) - LIST_PADDING * 2 - COLLECTION_GAP * (collectionColumns - 1)) / collectionColumns);
   // Ancho fijo por celda: con flex:1 una última fila de un solo elemento se estiraría a todo el ancho.
   const favoritesUserId = useFavoritesUserId();
   const userId = favoritesUserId ?? 'guest';
@@ -151,13 +155,15 @@ export default function SavedScreen() {
         />
       ) : (
         <FlatList
-          key="saved-collections"
+          key={`saved-collections-${collectionColumns}`}
+          numColumns={collectionColumns}
+          columnWrapperStyle={collectionColumns > 1 ? styles.collectionRow : undefined}
           data={isLoading || isError ? [] : collections}
           keyExtractor={(item) => item.area || 'other'}
           contentContainerStyle={[styles.list, Platform.OS === 'android' && styles.androidScrollEnd]}
           onScroll={onScroll}
           scrollEventThrottle={16}
-          renderItem={({ item }) => <CollectionRow collection={item} label={areaLabel(item.area)} caption={countLabel(item.items.length)} palette={palette} onPress={() => setOpenArea(item.area)} />}
+          renderItem={({ item }) => <CollectionRow width={collectionColumns > 1 ? collectionWidth : undefined} collection={item} label={areaLabel(item.area)} caption={countLabel(item.items.length)} palette={palette} onPress={() => setOpenArea(item.area)} />}
           ItemSeparatorComponent={CollectionSeparator}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={isLoading
@@ -202,6 +208,7 @@ const styles = StyleSheet.create({
   gridRow: { gap: GRID_GAP },
   gridItem: { minWidth: 0 },
   separator: { height: 28 },
+  collectionRow: { gap: COLLECTION_GAP },
   collectionGap: { height: 16 },
   pressed: { opacity: 0.7 },
   back: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },

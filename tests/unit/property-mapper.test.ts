@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { mapProperty, PROPERTY_LIST_COLUMNS, PROPERTY_MAP_COLUMNS } from '../../src/features/properties/api/property.mapper';
+import { parseLicenseStatus } from '../../src/features/properties/listing-terms';
 import { propertyInitialTotal } from '../../src/features/properties/pricing';
 
 // Columnas reales de public.properties (base del 2026-09-30, ampliada con la verificación de propiedad).
@@ -80,5 +81,20 @@ describe('mapProperty', () => {
     expect(mapProperty({ id: 'a', coordinates: { lat: 3.7 } }, NOW).coordinates).toBeUndefined();
     expect(mapProperty({ id: 'a', coordinates: { lat: 95, lng: 8.7 } }, NOW).coordinates).toBeUndefined();
     expect(mapProperty({ id: 'a', coordinates: null }, NOW).coordinates).toBeUndefined();
+  });
+});
+
+describe('condiciones del anuncio', () => {
+  test('categoría y cancelación salen de la fila y usan el valor por defecto de la tabla', () => {
+    const property = mapProperty({ id: 'a', rental_category: 'tourist', cancellation_policy: 'strict' }, NOW);
+    expect([property.rentalCategory, property.cancellationPolicy]).toEqual(['tourist', 'strict']);
+    const empty = mapProperty({ id: 'a', rental_category: 'otra' }, NOW);
+    expect([empty.rentalCategory, empty.cancellationPolicy]).toEqual(['long_term', 'standard']);
+  });
+
+  test('un estado de licencia desconocido no se da por «no requerida»', () => {
+    expect(parseLicenseStatus(undefined)).toBe('not_required');
+    expect(parseLicenseStatus('expired')).toBe('expired');
+    expect(parseLicenseStatus('revoked')).toBe(undefined);
   });
 });

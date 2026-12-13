@@ -191,7 +191,7 @@ export default function ChatEncounterScreen() {
   const formOpen = !current || current.status === 'rejected' || showForm;
 
   if (!conversationId || error instanceof EncounterUnavailableError) return <AppErrorScreen kind="meeting" />;
-  if (error) return <AppErrorScreen kind="network" onRetry={() => { if (context.isError) void context.refetch(); else void agreement.refetch(); }} />;
+  if (error) return <AppErrorScreen kind="network" error={error} onRetry={() => { if (context.isError) void context.refetch(); else void agreement.refetch(); }} />;
 
   return (
     <RouteScreen title={copy.title} description={copy.subtitle}>

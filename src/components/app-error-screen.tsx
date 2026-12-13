@@ -1,15 +1,18 @@
 import { router, type Href } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ErrorIllustration, type ErrorIllustrationVariant } from '@/components/error-illustration';
 import { CasasegLogo } from '@/components/ui/casaseg-logo';
-import { AlertCircle, Building2, Calendar, Home, Lock, MessageCircle, RefreshCw, Search, ShieldCheck, UserRound, Wifi, type AppIcon } from '@/components/ui/icons';
+import { AlertCircle, Building2, Calendar, Clock, CloudOff, CreditCard, FileText, Home, Hourglass, Lock, MessageCircle, RefreshCw, Search, Server, ShieldCheck, UserRound, WifiOff, Wrench, type AppIcon } from '@/components/ui/icons';
+import { classifyError } from '@/features/errors/classify-error';
 import { PremiumButton } from '@/components/ui/premium';
-import { fontFamily, radius, textSize, typography } from '@/constants/theme';
+import { fontFamily, textSize, typography } from '@/constants/theme';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
-export type AppErrorKind = 'route' | 'property' | 'profile' | 'conversation' | 'visit' | 'meeting' | 'access' | 'signIn' | 'recovery' | 'accountVerification' | 'googleSignIn' | 'deviceIntegrity' | 'network' | 'unexpected';
+export type AppErrorKind = 'route' | 'property' | 'profile' | 'conversation' | 'visit' | 'meeting' | 'access' | 'signIn' | 'recovery' | 'accountVerification' | 'googleSignIn' | 'deviceIntegrity'
+  | 'network' | 'offline' | 'server' | 'maintenance' | 'timeout' | 'limit' | 'update' | 'payment' | 'transaction' | 'unexpected';
 
 const errorIcons: Record<AppErrorKind, AppIcon> = {
   route: Search,
@@ -24,9 +27,25 @@ const errorIcons: Record<AppErrorKind, AppIcon> = {
   accountVerification: ShieldCheck,
   googleSignIn: UserRound,
   deviceIntegrity: ShieldCheck,
-  network: Wifi,
+  network: CloudOff,
+  offline: WifiOff,
+  server: Server,
+  maintenance: Wrench,
+  timeout: Clock,
+  limit: Hourglass,
+  update: RefreshCw,
+  payment: CreditCard,
+  transaction: FileText,
   unexpected: AlertCircle,
 };
+
+const illustrationVariant = (kind: AppErrorKind): ErrorIllustrationVariant =>
+  kind === 'network' || kind === 'offline' ? 'connection' : kind === 'payment' ? 'payment' : kind === 'transaction' ? 'transaction' : 'general';
+
+const statusCodes: Partial<Record<AppErrorKind, string>> = { route: '404', signIn: '401', access: '403', limit: '429', server: '500', maintenance: '503', timeout: '504', unexpected: '500' };
+
+/** Tipos genéricos que se pueden afinar con el error real (un 429, un 503…). */
+const refinableKinds: AppErrorKind[] = ['network', 'unexpected'];
 
 const errorCopy = defineCopy({
   es: {
@@ -46,6 +65,14 @@ const errorCopy = defineCopy({
     networkTitle: 'No pudimos cargar esta página', networkBody: 'Comprueba tu conexión e inténtalo de nuevo.',
     unexpectedTitle: 'Algo ha fallado', unexpectedBody: 'La pantalla no se pudo mostrar. Inténtalo de nuevo.',
     home: 'Ir al inicio', back: 'Volver', retry: 'Reintentar',
+    offlineTitle: 'Sin conexión a internet', offlineBody: 'Parece que has perdido la conexión. Comprueba tu red para seguir navegando.', offlineAction: 'Reintentar conexión', continueOffline: 'Continuar sin conexión',
+    serverTitle: 'Error del servidor', serverBody: 'Nuestros servidores tuvieron un problema al procesar tu solicitud. Inténtalo de nuevo en unos instantes.',
+    maintenanceTitle: 'Mantenimiento en curso', maintenanceBody: 'Estamos mejorando la plataforma para ti. Estaremos de vuelta en unos minutos.',
+    timeoutTitle: 'La solicitud tardó demasiado', timeoutBody: 'El servidor no respondió a tiempo. Inténtalo de nuevo para continuar.',
+    limitTitle: 'Demasiadas solicitudes', limitBody: 'Has hecho muchas solicitudes en poco tiempo. Por seguridad, espera unos momentos antes de continuar.', limitAction: 'Intentar ahora',
+    updateTitle: 'Hay una versión nueva', updateBody: 'Una parte de la aplicación no se pudo cargar, normalmente tras una actualización. Actualiza para continuar.', updateAction: 'Actualizar',
+    paymentTitle: 'No se pudo completar el pago', paymentBody: 'Revisa tus pagos antes de volver a intentarlo.',
+    transactionTitle: 'La transacción no se completó', transactionBody: 'Revisa el estado de la operación en tus pagos.', paymentsAction: 'Ver mis pagos',
   },
   fr: {
     routeTitle: 'Cette page n’existe pas', routeBody: 'Le lien est peut-être incomplet ou la page a changé d’adresse.',
@@ -64,6 +91,14 @@ const errorCopy = defineCopy({
     networkTitle: 'Impossible de charger cette page', networkBody: 'Vérifiez votre connexion et réessayez.',
     unexpectedTitle: 'Une erreur est survenue', unexpectedBody: 'Impossible d’afficher cet écran. Réessayez.',
     home: 'Aller à l’accueil', back: 'Retour', retry: 'Réessayer',
+    offlineTitle: 'Pas de connexion internet', offlineBody: 'Vous semblez avoir perdu la connexion. Vérifiez votre réseau pour continuer.', offlineAction: 'Réessayer la connexion', continueOffline: 'Continuer hors ligne',
+    serverTitle: 'Erreur du serveur', serverBody: 'Nos serveurs ont rencontré un problème en traitant votre demande. Réessayez dans quelques instants.',
+    maintenanceTitle: 'Maintenance en cours', maintenanceBody: 'Nous améliorons la plateforme pour vous. Nous serons de retour dans quelques minutes.',
+    timeoutTitle: 'La requête a pris trop de temps', timeoutBody: 'Le serveur n’a pas répondu à temps. Réessayez pour continuer.',
+    limitTitle: 'Trop de demandes', limitBody: 'Vous avez fait beaucoup de demandes en peu de temps. Par sécurité, patientez quelques instants.', limitAction: 'Réessayer maintenant',
+    updateTitle: 'Une nouvelle version est disponible', updateBody: 'Une partie de l’application n’a pas pu se charger, souvent après une mise à jour. Actualisez pour continuer.', updateAction: 'Actualiser',
+    paymentTitle: 'Le paiement n’a pas abouti', paymentBody: 'Consultez vos paiements avant de réessayer.',
+    transactionTitle: 'La transaction n’a pas abouti', transactionBody: 'Consultez le statut de l’opération dans vos paiements.', paymentsAction: 'Voir mes paiements',
   },
   en: {
     routeTitle: 'This page does not exist', routeBody: 'The link may be incomplete or the page may have moved.',
@@ -82,8 +117,18 @@ const errorCopy = defineCopy({
     networkTitle: 'Could not load this page', networkBody: 'Check your connection and try again.',
     unexpectedTitle: 'Something went wrong', unexpectedBody: 'This screen could not be shown. Please try again.',
     home: 'Go to home', back: 'Go back', retry: 'Try again',
+    offlineTitle: 'No internet connection', offlineBody: 'It looks like you lost your connection. Check your network to keep browsing.', offlineAction: 'Retry connection', continueOffline: 'Continue offline',
+    serverTitle: 'Server error', serverBody: 'Our servers had a problem processing your request. Please try again in a moment.',
+    maintenanceTitle: 'Maintenance in progress', maintenanceBody: 'We are improving the platform for you. We will be back in a few minutes.',
+    timeoutTitle: 'The request took too long', timeoutBody: 'The server did not respond in time. Try again to continue.',
+    limitTitle: 'Too many requests', limitBody: 'You made many requests in a short time. For security, please wait a moment before continuing.', limitAction: 'Try now',
+    updateTitle: 'A new version is available', updateBody: 'Part of the app could not load, usually after an update. Refresh to continue.', updateAction: 'Refresh',
+    paymentTitle: 'The payment could not be completed', paymentBody: 'Check your payments before trying again.',
+    transactionTitle: 'The transaction was not completed', transactionBody: 'Check the status of the operation in your payments.', paymentsAction: 'View my payments',
   },
 });
+
+type ErrorAction = { label: string; onPress: () => void };
 
 type Props = {
   kind: AppErrorKind;
@@ -92,36 +137,62 @@ type Props = {
   onRetry?: () => void;
   homeHref?: Href;
   showNavigation?: boolean;
+  /** Error real: afina `network`/`unexpected` (429 → límite, 503 → mantenimiento…). */
+  error?: unknown;
+  /** Sustituye el botón secundario (por ejemplo «Continuar sin conexión»). */
+  secondaryAction?: ErrorAction;
 };
 
-/** Shared error illustration and actions for unknown routes and unavailable resources. */
-export function AppErrorContent({ kind, title, description, onRetry, homeHref = '/(tabs)/explore', showNavigation = true }: Props) {
+const reloadWeb = () => { if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.reload(); };
+
+/** Shared error illustration and actions for unknown routes, unavailable resources and failures. */
+export function AppErrorContent({ kind: requestedKind, title, description, onRetry, homeHref = '/(tabs)/explore', showNavigation = true, error, secondaryAction }: Props) {
   const copy = useCopy(errorCopy);
   const { palette } = useAppTheme();
+  const kind: AppErrorKind = refinableKinds.includes(requestedKind) ? classifyError(error) ?? requestedKind : requestedKind;
+  // El texto propio de la pantalla solo vale para el tipo que pidió; si el error
+  // real es otro (un 503, por ejemplo) se explica con el texto de ese tipo.
+  const refined = kind !== requestedKind;
   const Icon = errorIcons[kind];
   const canGoBack = showNavigation && router.canGoBack();
   const goHome = () => router.replace(homeHref);
-  const heading = title ?? copy[`${kind}Title`];
-  const body = description ?? copy[`${kind}Body`];
+  const goPayments = () => router.replace('/owner/payments');
+  const heading = (!refined && title) || copy[`${kind}Title`];
+  const body = (!refined && description) || copy[`${kind}Body`];
   const signInRequired = kind === 'signIn' || kind === 'accountVerification' || kind === 'googleSignIn';
-  const primaryLabel = onRetry ? copy.retry : kind === 'recovery' ? copy.recoveryAction : signInRequired ? copy.signInAction : copy.home;
-  const primaryAction = onRetry ?? (kind === 'recovery'
-    ? () => router.replace('/(auth)/forgot-password')
-    : signInRequired ? () => router.push('/(auth)/login') : goHome);
-  const statusCode = kind === 'route' ? '404' : kind === 'signIn' ? '401' : kind === 'access' ? '403' : kind === 'unexpected' ? '500' : null;
+  const paymentKind = kind === 'payment' || kind === 'transaction';
+  // Tras una actualización web solo una recarga completa trae los archivos nuevos.
+  const retry = kind === 'update' && Platform.OS === 'web' ? reloadWeb : onRetry;
+  const retryLabel = kind === 'offline' ? copy.offlineAction : kind === 'limit' ? copy.limitAction : kind === 'update' ? copy.updateAction : copy.retry;
+
+  const primary: ErrorAction & { icon: AppIcon } = paymentKind
+    ? { label: copy.paymentsAction, icon: CreditCard, onPress: goPayments }
+    : retry
+      ? { label: retryLabel, icon: RefreshCw, onPress: retry }
+      : kind === 'recovery'
+        ? { label: copy.recoveryAction, icon: RefreshCw, onPress: () => router.replace('/(auth)/forgot-password') }
+        : signInRequired
+          ? { label: copy.signInAction, icon: Lock, onPress: () => router.push('/(auth)/login') }
+          : { label: copy.home, icon: Home, onPress: goHome };
+
+  const secondary: ErrorAction | null = secondaryAction
+    ?? (canGoBack
+      ? { label: copy.back, onPress: () => router.back() }
+      : (retry || signInRequired || paymentKind || kind === 'recovery') && showNavigation
+        ? { label: copy.home, onPress: goHome }
+        : null);
+  const statusCode = statusCodes[kind] ?? null;
 
   return (
     <View style={styles.content}>
       <View style={styles.brand}><CasasegLogo width={31} /><Text style={[styles.brandName, { color: palette.text }]}>CasasEG</Text></View>
-      <View style={[styles.iconFrame, { backgroundColor: palette.brandSoft, borderColor: palette.border }]}>
-        <Icon color={palette.brandIcon} size={42} strokeWidth={1.7} />
-      </View>
+      <ErrorIllustration variant={illustrationVariant(kind)} icon={Icon} width={260} />
       {statusCode && <Text style={[styles.code, { color: palette.brandIcon }]}>{statusCode}</Text>}
       <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>{heading}</Text>
       <Text style={[styles.description, { color: palette.textSecondary }]}>{body}</Text>
       <View style={styles.actions}>
-        <PremiumButton label={primaryLabel} icon={onRetry || kind === 'recovery' ? RefreshCw : signInRequired ? Lock : Home} onPress={primaryAction} style={styles.action} />
-        {canGoBack ? <PremiumButton label={copy.back} variant="secondary" onPress={() => router.back()} style={styles.action} /> : (onRetry || signInRequired || kind === 'recovery') && showNavigation ? <PremiumButton label={copy.home} variant="secondary" onPress={goHome} style={styles.action} /> : null}
+        <PremiumButton label={primary.label} icon={primary.icon} onPress={primary.onPress} style={styles.action} />
+        {secondary ? <PremiumButton label={secondary.label} variant="secondary" onPress={secondary.onPress} style={styles.action} /> : null}
       </View>
     </View>
   );
@@ -144,8 +215,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 460, alignSelf: 'center', alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 36 },
   brandName: { fontFamily: fontFamily.bold, ...textSize.md },
-  iconFrame: { width: 104, height: 104, borderRadius: radius.xl, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
-  code: { fontFamily: fontFamily.extrabold, ...textSize.hero, letterSpacing: -2, marginBottom: 4 },
+  code: { fontFamily: fontFamily.extrabold, ...textSize.hero, letterSpacing: -2, marginTop: 4, marginBottom: 4 },
   title: { ...typography.title, textAlign: 'center' },
   description: { ...typography.body, textAlign: 'center', marginTop: 12, maxWidth: 360 },
   actions: { width: '100%', gap: 10, marginTop: 32 },

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, FlatList, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { AccessibilityInfo, AppState, FlatList, Platform, Pressable, StyleSheet, Text, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { normalizeImageUrl } from '@/features/properties/property-images';
@@ -13,6 +13,8 @@ import { colors, fontFamily, radius, spacing, textSize } from '@/constants/theme
 import { propertyKeys } from '@/features/properties/api/property.keys';
 import { fetchPromotedProperties } from '@/features/properties/api/property.queries';
 import { buildPromoSlides, type AppSlideId, type PromoAudience, type PromoSlide } from '@/features/promotions/promo-slides';
+import { useTabsLayout } from '@/hooks/use-tabs-layout';
+import { PROPERTY_GRID } from '@/lib/property-grid';
 import { isAdminRole, isOwnerRole } from '@/lib/access-control';
 import { onBrandRipple, rippleClip, usesRipple } from '@/lib/press-feedback';
 import { useAuth } from '@/providers/auth-context';
@@ -139,7 +141,9 @@ export function PromoCarousel({ gutter, onOpenMap }: { gutter: number; onOpenMap
   const isFocused = useIsFocused();
   const reduceMotion = useReducedMotion();
   const { palette } = useAppTheme();
-  const { width } = useWindowDimensions();
+  const { contentWidth } = useTabsLayout();
+  // La lista de Explorar no crece más que la rejilla de viviendas.
+  const width = Math.min(contentWidth, PROPERTY_GRID.maxWidth);
   const { isAuthenticated, role } = useAuth();
   const copy = useCopy(promoCopy);
   const promoted = useQuery({ queryKey: propertyKeys.promoted(), queryFn: ({ signal }) => fetchPromotedProperties(signal) });

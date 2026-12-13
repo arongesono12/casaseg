@@ -9,7 +9,7 @@ export default function Contracts() {
   const pendingLabel = usePendingSignatureLabel();
 
   return (
-    <RouteScreen
+    <RouteScreen wideContent
       title={t('contracts')}
       description={t('contractsSubtitle')}
       headerContent={pendingLabel ? <HeroBadge label={pendingLabel} icon={Lock} /> : undefined}

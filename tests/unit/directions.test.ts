@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { buildDirectionsUrl } from '../../src/features/properties/directions';
+import { buildDirectionsUrl, resolveDirectionsAccess } from '../../src/features/properties/directions';
 
 describe('enlace de cómo llegar', () => {
   test('usa las coordenadas cuando existen', () => {
@@ -16,5 +16,23 @@ describe('enlace de cómo llegar', () => {
   test('sin destino no hay enlace', () => {
     expect(buildDirectionsUrl({ location: '   ' }, 'driving')).toBeNull();
     expect(buildDirectionsUrl({}, 'driving')).toBeNull();
+  });
+});
+
+describe('quién puede usar «Cómo llegar»', () => {
+  const access = (isAuthenticated: boolean, isOwner: boolean, confirmed: boolean) =>
+    resolveDirectionsAccess({ isAuthenticated, isOwner, hasConfirmedEncounter: async () => confirmed });
+
+  test('sin sesión hay que entrar primero', async () => {
+    expect(await access(false, false, true)).toBe('login');
+  });
+
+  test('el propietario siempre puede', async () => {
+    expect(await access(true, true, false)).toBe('allowed');
+  });
+
+  test('un cliente necesita un encuentro confirmado por ambas partes', async () => {
+    expect(await access(true, false, false)).toBe('needs-encounter');
+    expect(await access(true, false, true)).toBe('allowed');
   });
 });

@@ -1,6 +1,9 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { StyleSheet, View } from 'react-native';
 
+import { SideRail } from '@/components/side-rail';
 import { colors, fontFamily, textSize } from '@/constants/theme';
+import { useTabsLayout } from '@/hooks/use-tabs-layout';
 import { useAuth } from '@/providers/auth-context';
 import { useI18n } from '@/providers/i18n-context';
 import { useNotifications } from '@/providers/notification-context';
@@ -8,6 +11,7 @@ import { useAppTheme } from '@/providers/theme-context';
 
 export default function TabsLayout() {
   const { t } = useI18n();
+  const { hasSideRail } = useTabsLayout();
   const { palette, resolvedMode } = useAppTheme();
   const { messageUnreadCount } = useNotifications();
   const { isAuthenticated } = useAuth();
@@ -16,7 +20,12 @@ export default function TabsLayout() {
     : null;
 
   return (
+    // El navegador es siempre el mismo: al girar solo cambia el menú y no se pierde el estado.
+    <View style={styles.row}>
+      {hasSideRail ? <SideRail /> : null}
+      <View style={styles.content}>
     <NativeTabs
+      hidden={hasSideRail}
       backBehavior="history"
       backgroundColor={process.env.EXPO_OS === 'ios' ? undefined : palette.surface}
       badgeBackgroundColor={colors.error}
@@ -78,5 +87,12 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>{isAuthenticated ? t('profile') : t('accessShort')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flex: 1, flexDirection: 'row' },
+  content: { flex: 1, minWidth: 0 },
+});

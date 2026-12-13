@@ -10,7 +10,8 @@ type ChatHeaderProps = {
   name: string;
   avatar?: string;
   subtitle: string;
-  onBack: () => void;
+  /** Sin él no hay flecha: el chat se ve junto a la lista. */
+  onBack?: () => void;
   onOpenProfile?: () => void;
   onOpenProperty?: () => void;
   onEncounter?: () => void;
@@ -22,8 +23,8 @@ export function ChatHeader({ name, avatar, subtitle, onBack, onOpenProfile, onOp
   const { palette } = useAppTheme();
   const { t } = useI18n();
   return <View style={[styles.header, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} android_ripple={iconRipple(44)} style={styles.control}><ArrowLeft color={palette.text} size={20} /></Pressable>
-    <View style={styles.contact}>
+    {onBack ? <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} android_ripple={iconRipple(44)} style={styles.control}><ArrowLeft color={palette.text} size={20} /></Pressable> : null}
+    <View style={[styles.contact, !onBack && styles.contactFirst]}>
       <UserAvatar name={name} uri={avatar} size={32} onPress={onOpenProfile} />
       <Pressable accessibilityRole={onOpenProperty ? 'link' : undefined} accessibilityHint={onOpenProperty ? t('viewPropertyLink') : undefined} disabled={!onOpenProperty} onPress={onOpenProperty} android_ripple={onOpenProperty ? pressRipple : undefined} style={styles.copy}>
         <Text numberOfLines={1} style={[styles.name, { color: palette.text }]}>{name}</Text>
@@ -38,6 +39,7 @@ const styles = StyleSheet.create({
   header: { minHeight: 52, paddingHorizontal: 4, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 2 },
   control: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, overflow: 'hidden' },
   contact: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  contactFirst: { paddingLeft: 12 },
   copy: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center', gap: 1 },
   name: { ...textSize.md, fontFamily: fontFamily.semibold },
   subtitle: { ...textSize.xs, fontFamily: fontFamily.regular },

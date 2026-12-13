@@ -6,6 +6,7 @@ import { operationsCopy } from '@/components/admin/operation-list';
 import { RouteScreen } from '@/components/route-screen';
 import { UserAvatar } from '@/components/user-avatar';
 import { AlertCircle, ArrowRight, Building2, Clock, Crown, RefreshCw, ShieldCheck, UsersRound, Wallet } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, IconTile, MetricCard, PremiumEmptyState, SectionTitle, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchAdminOverview } from '@/features/admin/admin.api';
@@ -46,26 +47,24 @@ export default function AdminDashboard() {
   const recentUsers = overview.data?.users.slice(0, 3) ?? [];
 
   return (
-    <RouteScreen
+    <RouteScreen wideContent
       title={copy.title}
       description={copy.subtitle}
       headerContent={<HeroBadge label={role === 'superadmin' ? copy.superadmin : copy.admin} icon={ShieldCheck} />}
     >
 
-      <View style={styles.actions}>
+      <CardColumns gap={10}>
         <AdminAction icon={Crown} title={queuesText.ownerRequestsTitle} description={queuesText.ownerRequestsBody} tone={colors.warning} badge={pendingBadge(pendingCounts.data?.ownerRequests)} onPress={() => router.push('/admin/owner-requests' as Href)} />
         <AdminAction icon={Wallet} title={queuesText.transfersTitle} description={queuesText.transfersBody} tone={colors.success} badge={pendingBadge(pendingCounts.data?.bankProofs)} onPress={() => router.push('/admin/bank-transfers' as Href)} />
         <AdminAction icon={Wallet} title={queuesText.rentalPaymentsTitle} description={queuesText.rentalPaymentsBody} tone={colors.primary} onPress={() => router.push('/admin/rental-payments' as Href)} />
         <AdminAction icon={Wallet} title={operations.payouts} description={operations.payoutsBody} tone={colors.success} onPress={() => router.push('/admin/payouts' as Href)} />
         <AdminAction icon={ShieldCheck} title={operations.contracts} description={operations.contractsBody} tone={colors.primary} onPress={() => router.push('/admin/contracts' as Href)} />
-        {role === 'superadmin' ? <>
-          <AdminAction icon={Wallet} title={operations.revenue} description={operations.revenueBody} tone={colors.success} onPress={() => router.push('/admin/revenue' as Href)} />
-          <AdminAction icon={ShieldCheck} title={operations.audit} description={operations.auditBody} tone={colors.brand} onPress={() => router.push('/admin/audit' as Href)} />
-        </> : null}
+        {role === 'superadmin' ? <AdminAction icon={Wallet} title={operations.revenue} description={operations.revenueBody} tone={colors.success} onPress={() => router.push('/admin/revenue' as Href)} /> : null}
+        {role === 'superadmin' ? <AdminAction icon={ShieldCheck} title={operations.audit} description={operations.auditBody} tone={colors.brand} onPress={() => router.push('/admin/audit' as Href)} /> : null}
         <AdminAction icon={UsersRound} title={copy.usersTitle} description={copy.usersBody} tone={colors.brand} onPress={() => router.push('/admin/users')} />
         <AdminAction icon={Building2} title={copy.propertiesTitle} description={copy.propertiesBody} tone={colors.primary} onPress={() => router.push('/admin/properties')} />
         {role === 'superadmin' ? <AdminAction icon={ShieldCheck} title={copy.ownershipTitle} description={copy.ownershipBody} tone={colors.success} onPress={() => router.push('/admin/ownership' as Href)} /> : null}
-      </View>
+      </CardColumns>
 
       {overview.isLoading ? <PremiumEmptyState icon={ShieldCheck} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
       {overview.isError || unavailableSections.length ? (
@@ -91,7 +90,7 @@ export default function AdminDashboard() {
 
           {propertiesAvailable ? <SectionTitle title={copy.toReviewTitle} detail={copy.toReviewDetail} /> : null}
           {propertiesAvailable && pendingProperties.length ? (
-            <View style={styles.previewList}>
+            <CardColumns gap={9}>
               {pendingProperties.map((property) => (
                 <Pressable key={property.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/property/[id]', params: { id: property.id } })} style={({ pressed }) => [styles.previewRow, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && styles.pressed]}>
                   <IconTile icon={Building2} tone={colors.warning} size={32} />
@@ -99,11 +98,11 @@ export default function AdminDashboard() {
                   <StatusPill label={statusLabel('pending', locale)} tone={colors.warning} icon={Clock} />
                 </Pressable>
               ))}
-            </View>
+            </CardColumns>
           ) : propertiesAvailable ? <PremiumEmptyState icon={ShieldCheck} title={copy.upToDateTitle} description={copy.upToDateBody} /> : null}
 
           {usersAvailable ? <SectionTitle title={copy.recentUsers} detail={copy.recentUsersDetail} action={<Pressable accessibilityRole="button" onPress={() => router.push('/admin/users')}><Text style={[styles.viewAll, { color: palette.brandText }]}>{copy.viewAll}</Text></Pressable>} /> : null}
-          {usersAvailable ? <View style={styles.previewList}>
+          {usersAvailable ? <CardColumns gap={9}>
             {recentUsers.map((user) => (
               <View key={user.id} style={[styles.previewRow, { backgroundColor: palette.surface, borderColor: palette.border }]}>
                 <UserAvatar name={user.name} uri={user.avatar} size={44} onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })} />
@@ -111,7 +110,7 @@ export default function AdminDashboard() {
                 <StatusPill label={roleLabel(user.role, locale)} tone={user.role === 'owner' ? colors.primary : user.role === 'client' ? colors.success : colors.brand} />
               </View>
             ))}
-          </View> : null}
+          </CardColumns> : null}
         </>
       ) : null}
     </RouteScreen>
@@ -135,7 +134,6 @@ function AdminAction({ icon: Icon, title, description, tone, badge, onPress }: {
 
 const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  actions: { gap: 10 },
   syncNotice: { minHeight: 60, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   syncCopy: { flex: 1, minWidth: 0, gap: 3 },
   syncTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
@@ -146,7 +144,6 @@ const styles = StyleSheet.create({
   actionTitle: { flex: 1, minWidth: 0, ...textSize.md, fontFamily: fontFamily.bold },
   actionDescription: { fontFamily: fontFamily.regular, ...textSize.xs },
   actionBadge: { alignItems: 'flex-start', marginTop: 4 },
-  previewList: { gap: 9 },
   previewRow: { minHeight: 60, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
   previewCopy: { flex: 1, minWidth: 0, gap: 3 },
   previewTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },

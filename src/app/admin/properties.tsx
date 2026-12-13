@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { VerifyTouristLicense } from '@/components/owner/tourist-license';
 import { RouteScreen } from '@/components/route-screen';
 import { ArrowRight, Building2, CheckCircle2, Clock, MapPin, ShieldCheck, XCircle } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchAdminProperties, setAdminPropertyStatus, type AdminProperty, type ModerationStatus } from '@/features/admin/admin.api';
@@ -45,7 +46,7 @@ export default function AdminProperties() {
   const filteredProperties = useMemo(() => (properties.data ?? []).filter((property) => filter === 'all' || property.legalStatus === filter), [filter, properties.data]);
 
   return (
-    <RouteScreen
+    <RouteScreen wideContent
       title={copy.title}
       description={copy.subtitle}
       headerContent={properties.data ? <HeroBadge label={interpolate(shared.visibleCount, { count: filteredProperties.length })} icon={Building2} /> : undefined}
@@ -62,7 +63,7 @@ export default function AdminProperties() {
       {!properties.isLoading && !properties.isError && !filteredProperties.length ? <PremiumEmptyState icon={ShieldCheck} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
       {moderation.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{interpolate(copy.moderationError, { message: moderation.error.message })}</Text> : null}
 
-      <View style={styles.list}>
+      <CardColumns gap={10}>
         {filteredProperties.map((property) => {
           const legal = legalPresentation(property.legalStatus, copy);
           return (
@@ -84,7 +85,7 @@ export default function AdminProperties() {
             </View>
           );
         })}
-      </View>
+      </CardColumns>
     </RouteScreen>
   );
 }
@@ -93,7 +94,6 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   filterText: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  list: { gap: 10 },
   item: { gap: 8 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: { flex: 1, minWidth: 140 },

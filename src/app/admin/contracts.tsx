@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { OperationCard, OperationFilters, OperationListState, OperationPagination, OperationText, operationsCopy } from '@/components/admin/operation-list';
 import { RouteScreen } from '@/components/route-screen';
 import { Download } from '@/components/ui/icons';
+import { uiDensity } from '@/constants/theme';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { PremiumButton } from '@/components/ui/premium';
 import { fetchContractAuditEvents, fetchContractAuditPage, operationsPageSize } from '@/features/admin/admin-operations.api';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -43,10 +45,11 @@ function ContractsContent({ userId }: { userId: string }) {
   });
 
   return (
-    <RouteScreen title={common.contracts} description={common.contractsBody} maxWidth={780}>
+    <RouteScreen wideContent title={common.contracts} description={common.contractsBody} maxWidth={780}>
       <OperationFilters options={[[ '', common.all ], ['awaiting_signatures', copy.awaiting_signatures], ['partially_signed', copy.partially_signed], ['signed', copy.signed], ['cancelled', copy.cancelled]]}
         value={status} onChange={(value) => { setStatus(value); setPage(0); setExpanded(undefined); }} />
       <OperationListState pending={contracts.isPending} error={contracts.isError} empty={contracts.data?.length === 0} onRetry={() => void contracts.refetch()} />
+      <CardColumns gap={uiDensity.sectionGap}>
       {contracts.data?.slice(0, operationsPageSize).map((contract) => (
         <OperationCard key={contract.id} title={contract.propertyTitle || contract.contractNumber} status={copy[contract.status]}>
           <OperationText>{contract.contractNumber}</OperationText>
@@ -63,6 +66,7 @@ function ContractsContent({ userId }: { userId: string }) {
           ) : null}
         </OperationCard>
       ))}
+      </CardColumns>
       <OperationPagination page={page} hasNext={(contracts.data?.length ?? 0) > operationsPageSize} disabled={contracts.isFetching} onPage={(value) => { setPage(value); setExpanded(undefined); }} />
     </RouteScreen>
   );

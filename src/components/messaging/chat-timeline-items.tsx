@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   rowOwn: { justifyContent: 'flex-end', paddingLeft: 28 },
   rowOther: { justifyContent: 'flex-start', paddingRight: 28 },
   avatarSlot: { width: 28, flexShrink: 0 },
-  messageBody: { maxWidth: '100%', flexShrink: 1 },
+  messageBody: { maxWidth: 560, flexShrink: 1 },
   retryTarget: { minHeight: 44 },
   bubble: { maxWidth: '100%', borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 6, flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   bubbleOwn: { alignSelf: 'flex-end' },

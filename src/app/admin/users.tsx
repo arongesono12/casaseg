@@ -6,6 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { RouteScreen } from '@/components/route-screen';
 import { UserAvatar } from '@/components/user-avatar';
 import { Building2, Home, Search, ShieldCheck, UsersRound } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, controlHeight, fontFamily, radius, textSize } from '@/constants/theme';
 import { fetchAdminUsersPage, updateAdminUserRole, updateAdminUserStatus } from '@/features/admin/admin.api';
@@ -78,7 +79,7 @@ export default function AdminUsers() {
     : ownerPlans.data?.[0]?.type ?? draftOwnerPlanType;
 
   return (
-    <RouteScreen
+    <RouteScreen wideContent
       title={copy.title}
       description={copy.subtitle}
       headerContent={users.data ? <HeroBadge label={interpolate(shared.visibleCount, { count: total })} icon={UsersRound} /> : undefined}
@@ -98,7 +99,7 @@ export default function AdminUsers() {
       {users.isError ? <PremiumErrorState title={copy.errorTitle} description={shared.retryBody} onRetry={() => void users.refetch()} /> : null}
       {!users.isLoading && !users.isError && !filteredUsers.length ? <PremiumEmptyState icon={Search} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
 
-      <View style={styles.list}>
+      <CardColumns gap={10}>
         {filteredUsers.map((user) => {
           const role = rolePresentation(user.role);
           const active = user.status === 'active';
@@ -173,7 +174,7 @@ export default function AdminUsers() {
             </View>
           );
         })}
-      </View>
+      </CardColumns>
       {users.hasNextPage ? <PremiumButton variant="secondary" label={users.isFetchingNextPage ? copy.loadingTitle : `${copy.all} (${filteredUsers.length}/${total})`} loading={users.isFetchingNextPage} onPress={() => void users.fetchNextPage()} /> : null}
     </RouteScreen>
   );
@@ -185,7 +186,6 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   filterText: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  list: { gap: 10 },
   row: { minHeight: 72, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },
   copy: { flex: 1, minWidth: 0, gap: 5 },
   name: { ...textSize.md, fontFamily: fontFamily.bold },

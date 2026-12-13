@@ -6,7 +6,7 @@ import { showSuccessToast } from '@/stores/toast-store';
 import { Redirect, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModalSafeArea } from '@/components/modal-safe-area';
@@ -14,12 +14,13 @@ import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
 import { ActivityPanel } from '@/components/profile/activity-panel';
 import { ProfileHeaderCard } from '@/components/profile/profile-header-card';
-import { ProfileMenu, ProfileSummaryHeader } from '@/components/profile/profile-menu';
+import { ProfileMenu } from '@/components/profile/profile-menu';
 import { useProfileSectionLabel, type ProfileTab } from '@/components/profile/profile-tabs';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { ArrowLeft, Building2, Check, CheckCircle2, HomeCheck, Lock, LogOut, ShieldCheck } from '@/components/ui/icons';
 import { PremiumButton, SectionTitle, SurfaceCard } from '@/components/ui/premium';
-import { colors, controlHeight, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
+import { colors, controlHeight, fontFamily, radius, textSize, touchTarget, type AppPalette, uiDensity } from '@/constants/theme';
+import { useTabsLayout } from '@/hooks/use-tabs-layout';
 import { useCurrentProfile, useUpdateProfileExtras, useUpdateProfilePhone } from '@/features/auth/use-current-profile';
 import { pickAndUploadProfileImage, removeUploadedProfileImage } from '@/features/auth/profile-media';
 import { PhoneNumberField, useDetectedCallingCountry } from '@/components/phone-number-field';
@@ -35,6 +36,7 @@ import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
 const PROFILE_MAX_WIDTH = 960;
+const PROFILE_TWO_PANE_MAX_WIDTH = 1120;
 
 const PROFILE_TABS: readonly ProfileTab[] = ['profile', 'activity', 'contracts', 'payments', 'settings'];
 const isProfileTab = (value: unknown): value is ProfileTab => PROFILE_TABS.includes(value as ProfileTab);
@@ -64,8 +66,9 @@ export default function ProfileScreen() {
   const copy = useCopy(profileCopy);
   const media = useCopy(mediaCopy);
   const details = useCopy(detailsCopy);
-  const { width, fontScale } = useWindowDimensions();
-  const wide = width >= 760 && fontScale <= 1.3;
+  const { contentWidth, twoPanes, fontScale } = useTabsLayout();
+  // En dos columnas el formulario dispone de algo más de la mitad del ancho.
+  const wide = contentWidth >= (twoPanes ? 1100 : 760) && fontScale <= 1.3;
   const profile = useCurrentProfile();
   const profileId = useProfileId();
   const subscription = useQuery({ queryKey: ownerPlanKeys.entitlements(profileId ?? 'none'), queryFn: fetchOwnerEntitlements, enabled: Boolean(profileId) && isOwnerRole(role) });
@@ -78,8 +81,6 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const profileScrollRef = useRef<ScrollViewInstance>(null);
   const [editing, setEditing] = useState(false);
-  // Resumen de la referencia; «Mostrar perfil» abre la ficha completa con el formulario.
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [mediaSaving, setMediaSaving] = useState<'avatars' | 'covers' | null>(null);
   const [mediaError, setMediaError] = useState<string>();
   // `?tab=payments` llega desde las notificaciones de pago (notificationRoute).
@@ -99,7 +100,7 @@ export default function ProfileScreen() {
   if (tab === 'contracts') return <Redirect href="/owner/contracts" />;
   if (tab === 'payments') return <Redirect href="/owner/payments" />;
 
-  // El formulario solo existe en «Información personal»: salir de ella cancela la edición.
+  // Abrir otra sección cancela la edición del perfil.
   const changeTab = (next: ProfileTab) => {
     setEditing(false);
     setMediaError(undefined);
@@ -140,6 +141,35 @@ export default function ProfileScreen() {
     }
   };
 
+  const headerCard = (
+    <ProfileHeaderCard
+      subscriptionTier={subscriptionTier}
+      subscriptionLoading={subscriptionLoading}
+      name={user.name}
+      email={user.email}
+      avatar={profile.data?.avatar ?? user.avatar}
+      profile={profile.data}
+      profileLoading={profile.isLoading}
+      roleLabel={roleLabel}
+      roleTone={roleTone}
+      roleIcon={RoleIcon}
+      palette={palette}
+      wide={wide && !twoPanes}
+      topInset={twoPanes || Platform.OS === 'ios' ? 0 : insets.top}
+      contentMaxWidth={PROFILE_MAX_WIDTH}
+      editLabel={details.edit}
+      canEdit={Boolean(profile.data)}
+      onEdit={() => { setEditing(true); setMediaError(undefined); }}
+      onOpenSettings={() => changeTab('settings')}
+      editing={editing && Boolean(profile.data)}
+      mediaSaving={mediaSaving}
+      avatarEditLabel={media.changeAvatar}
+      coverEditLabel={media.changeCover}
+      onChangeAvatar={() => void chooseProfileImage('avatars')}
+      onChangeCover={() => void chooseProfileImage('covers')}
+    />
+  );
+
   return (
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.screen}>
       <RouteScreen
@@ -149,45 +179,14 @@ export default function ProfileScreen() {
       description={t('profileSubtitle')}
       showBack={false}
       showHero={false}
-      maxWidth={PROFILE_MAX_WIDTH}
+      maxWidth={twoPanes ? PROFILE_TWO_PANE_MAX_WIDTH : PROFILE_MAX_WIDTH}
       bottomInsetHandled={Platform.OS === 'android'}
-      topContent={!detailsOpen && !editing ? (
-        <ProfileSummaryHeader
-          name={user.name}
-          avatar={profile.data?.avatar ?? user.avatar}
-          roleLabel={roleLabel}
-          topInset={Platform.OS === 'ios' ? 0 : insets.top}
-          onShowProfile={() => setDetailsOpen(true)}
-        />
-      ) : (
-        <ProfileHeaderCard
-          subscriptionTier={subscriptionTier}
-          subscriptionLoading={subscriptionLoading}
-          name={user.name}
-          email={user.email}
-          avatar={profile.data?.avatar ?? user.avatar}
-          profile={profile.data}
-          profileLoading={profile.isLoading}
-          roleLabel={roleLabel}
-          roleTone={roleTone}
-          roleIcon={RoleIcon}
-          palette={palette}
-          wide={wide}
-          topInset={Platform.OS === 'ios' ? 0 : insets.top}
-          contentMaxWidth={PROFILE_MAX_WIDTH}
-          editLabel={details.edit}
-          canEdit={Boolean(profile.data)}
-          onEdit={() => { setEditing(true); setMediaError(undefined); }}
-          onOpenSettings={() => changeTab('settings')}
-          editing={editing && Boolean(profile.data)}
-          mediaSaving={mediaSaving}
-          avatarEditLabel={media.changeAvatar}
-          coverEditLabel={media.changeCover}
-          onChangeAvatar={() => void chooseProfileImage('avatars')}
-          onChangeCover={() => void chooseProfileImage('covers')}
-        />
-      )}
+      // La información personal completa es la cabecera del perfil.
+      topContent={twoPanes ? undefined : headerCard}
     >
+      <View style={twoPanes ? styles.columns : undefined}>
+      {twoPanes ? <View style={[styles.identityColumn, { backgroundColor: palette.background, borderColor: palette.border }]}>{headerCard}</View> : null}
+      <View style={twoPanes ? styles.menuColumn : styles.singleColumn}>
       {mediaError ? <Text accessibilityRole="alert" style={[styles.formNotice, { color: palette.errorText }]}>{mediaError}</Text> : null}
       {roleError ? (
         <View style={[styles.roleWarning, { backgroundColor: `${colors.error}0E`, borderColor: `${colors.error}26` }]}>
@@ -199,52 +198,48 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
-      {!detailsOpen && !editing ? (
-        <ProfileMenu
-          isOwner={isOwnerRole(role)}
-          isAdmin={isAdminRole(role)}
-          onPersonalInfo={() => setDetailsOpen(true)}
-          onActivity={() => changeTab('activity')}
-          onSettings={() => changeTab('settings')}
-          onSignOut={() => void signOut()}
-        />
-      ) : (
+      {/* Sin editar devuelve null salvo que haya carga, error o aviso de guardado. */}
+      <ProfileDetailsForm
+        key={user.id}
+        initialName={user.name}
+        email={user.email}
+        initialPhone={profile.data?.phone ?? ''}
+        initialAbout={profile.data?.about ?? ''}
+        initialSocialLinks={profile.data?.socialLinks ?? {}}
+        profileLoading={!profile.data && !profile.isError && !profile.isSuccess}
+        profileUnavailable={!profile.data && (profile.isError || profile.isSuccess)}
+        onRetry={() => void profile.refetch()}
+        onSave={saveProfile}
+        editing={editing}
+        onEditingChange={(next) => {
+          setEditing(next);
+          setMediaError(undefined);
+          if (next) requestAnimationFrame(() => profileScrollRef.current?.scrollTo({ y: 0, animated: true }));
+        }}
+        mediaSaving={Boolean(mediaSaving)}
+        palette={palette}
+        wide={wide}
+      />
+
+      {!editing ? (
         <>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => { setEditing(false); setDetailsOpen(false); }} hitSlop={8} style={({ pressed }) => [styles.detailsBack, pressed && styles.pressed]}>
-              <ArrowLeft color={palette.text} size={20} />
-              <Text style={[styles.detailsBackText, { color: palette.text }]}>{t('profile')}</Text>
-            </Pressable>
-            <ProfileDetailsForm
-              key={user.id}
-              initialName={user.name}
-              email={user.email}
-              initialPhone={profile.data?.phone ?? ''}
-              initialAbout={profile.data?.about ?? ''}
-              initialSocialLinks={profile.data?.socialLinks ?? {}}
-              profileLoading={!profile.data && !profile.isError && !profile.isSuccess}
-              profileUnavailable={!profile.data && (profile.isError || profile.isSuccess)}
-              onRetry={() => void profile.refetch()}
-              onSave={saveProfile}
-              editing={editing}
-              onEditingChange={(next) => {
-                setEditing(next);
-                setMediaError(undefined);
-                if (next) requestAnimationFrame(() => profileScrollRef.current?.scrollTo({ y: 0, animated: true }));
-              }}
-              mediaSaving={Boolean(mediaSaving)}
-              palette={palette}
-              wide={wide}
-            />
-  
-            {/* Solo un número internacional (E.164) puede verificarse por SMS en Clerk. */}
-            {recovery && savedPhone && isValidProfilePhone(savedPhone) && !editing ? (
-              <RecoveryPhoneCard key={savedPhone} phone={savedPhone} recovery={recovery} palette={palette} />
-            ) : null}
-  
-  
-            {signOutButton}
-          </>
-      )}
+          {/* Solo un número internacional (E.164) puede verificarse por SMS en Clerk. */}
+          {recovery && savedPhone && isValidProfilePhone(savedPhone) ? (
+            <RecoveryPhoneCard key={savedPhone} phone={savedPhone} recovery={recovery} palette={palette} />
+          ) : null}
+          <ProfileMenu
+            isOwner={isOwnerRole(role)}
+            isAdmin={isAdminRole(role)}
+            onActivity={() => changeTab('activity')}
+            onSettings={() => changeTab('settings')}
+          />
+          {/* Cerrar sesión vive solo aquí, al final del perfil. */}
+          {signOutButton}
+        </>
+      ) : null}
+
+      </View>
+      </View>
 
       {Platform.OS !== 'android' && <View style={styles.tabSpacer} />}
       </RouteScreen>
@@ -263,7 +258,6 @@ export default function ProfileScreen() {
         <>
           <SectionTitle title={t('settings')} detail={t('settingsSubtitle')} />
           <SettingsPanel />
-          {signOutButton}
         </>
       ) : null}
           </ScrollView>
@@ -478,6 +472,10 @@ function ProfileDetailsForm({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 32, paddingTop: 12 },
+  identityColumn: { flex: 5, minWidth: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', paddingBottom: 8 },
+  menuColumn: { flex: 6, minWidth: 0, gap: uiDensity.sectionGap },
+  singleColumn: { gap: uiDensity.sectionGap },
   modalHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   modalBack: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   modalTitle: { flex: 1, ...textSize.xl, fontFamily: fontFamily.bold },
@@ -504,8 +502,6 @@ const styles = StyleSheet.create({
   trustCopy: { flex: 1, gap: 3 },
   trustTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   trustDescription: { fontFamily: fontFamily.regular, ...textSize.sm },
-  detailsBack: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  detailsBackText: { ...textSize.md, fontFamily: fontFamily.semibold },
   signOut: { maxWidth: '100%', minHeight: controlHeight.lg, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, borderCurve: 'continuous', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
   signOutText: { minWidth: 0, flexShrink: 1, textAlign: 'center', ...textSize.md, fontFamily: fontFamily.bold },
   pressed: { opacity: 0.76, transform: [{ scale: 0.992 }] },

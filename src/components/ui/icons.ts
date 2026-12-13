@@ -1,3 +1,8 @@
+import CloudOffIcon from "@hugeicons/core-free-icons/CloudOffIcon";
+import HourglassIcon from "@hugeicons/core-free-icons/HourglassIcon";
+import ServerStack01Icon from "@hugeicons/core-free-icons/ServerStack01Icon";
+import WifiOff01Icon from "@hugeicons/core-free-icons/WifiOff01Icon";
+import Wrench01Icon from "@hugeicons/core-free-icons/Wrench01Icon";
 import Add01Icon from "@hugeicons/core-free-icons/Add01Icon";
 import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon";
 import Archive03Icon from "@hugeicons/core-free-icons/Archive03Icon";
@@ -237,3 +242,9 @@ export const Wind = createIcon(WindIcon, "Wind");
 export const X = createIcon(Cancel01Icon, "X");
 export const XCircle = createIcon(CancelCircleIcon, "XCircle");
 export const Zap = createIcon(FlashIcon, "Zap");
+
+export const CloudOff = createIcon(CloudOffIcon, "CloudOff");
+export const Hourglass = createIcon(HourglassIcon, "Hourglass");
+export const Server = createIcon(ServerStack01Icon, "Server");
+export const WifiOff = createIcon(WifiOff01Icon, "WifiOff");
+export const Wrench = createIcon(Wrench01Icon, "Wrench");

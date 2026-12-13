@@ -10,7 +10,8 @@ import { RouteScreen } from '@/components/route-screen';
 import { Building2, UserRound } from '@/components/ui/icons';
 import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
-import { fontFamily, radius, textSize } from '@/constants/theme';
+import { fontFamily, radius, textSize, uiDensity } from '@/constants/theme';
+import { useWindowSize } from '@/hooks/use-window-size';
 import { fetchVisibleUserProfile, fetchVisibleUserProperties } from '@/features/profile/public-profile.api';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
@@ -28,7 +29,8 @@ export default function VisibleUserProfileScreen() {
   const { locale } = useI18n();
   const text = useCopy(copy);
   const { palette } = useAppTheme();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const { twoPanes } = useWindowSize();
   const profile = useQuery({
     queryKey: ['visible-user-profile', userId],
     queryFn: () => fetchVisibleUserProfile(userId),
@@ -41,18 +43,21 @@ export default function VisibleUserProfileScreen() {
   });
   const user = profile.data;
   const roleLabel = user?.role === 'owner' ? text.owner : user?.role === 'admin' || user?.role === 'superadmin' ? text.admin : text.client;
-  const cardWidth = width >= 720 ? '48%' : '100%';
+  const wide = width >= 720;
+  const twoColumns = wide || fontScale <= 1.3;
+  const cardWidth = twoColumns ? '48%' : '100%';
   const coverImage = user?.coverPicture || listings.data?.[0]?.imageUrls[0];
 
   if (!userId || (profile.isSuccess && !user)) return <AppErrorScreen kind="profile" />;
-  if (profile.isError && !user) return <AppErrorScreen kind="network" onRetry={() => void profile.refetch()} />;
+  if (profile.isError && !user) return <AppErrorScreen kind="network" error={profile.error} onRetry={() => void profile.refetch()} />;
 
   return (
-    <RouteScreen title={text.title} description={text.subtitle} maxWidth={760}>
+    <RouteScreen title={text.title} description={text.subtitle} maxWidth={760} wideContent>
       {!user ? (
         <PremiumEmptyState icon={UserRound} title={text.loading} description="" loading />
       ) : (
-        <>
+        <View style={twoPanes ? styles.columns : styles.group}>
+          <View style={twoPanes ? styles.identityColumn : styles.group}>
           <View style={[styles.profileCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <View style={[styles.cover, { backgroundColor: palette.subtle }]}>
               {coverImage ? <Image source={{ uri: coverImage }} contentFit="cover" cachePolicy="disk" style={StyleSheet.absoluteFill} /> : null}
@@ -77,6 +82,8 @@ export default function VisibleUserProfileScreen() {
             </View>
           ) : null}
 
+          </View>
+          <View style={twoPanes ? styles.listingsColumn : styles.group}>
           {listings.isError ? (
             <View style={styles.section}>
               <Text style={[styles.about, { color: palette.textSecondary }]}>{text.errorBody}</Text>
@@ -91,7 +98,7 @@ export default function VisibleUserProfileScreen() {
               <View style={styles.listings}>
                 {listings.data.map((property) => (
                   <View key={property.id} style={{ width: cardWidth }}>
-                    <PropertyCard property={property} compact={width >= 720} />
+                    <PropertyCard property={property} borderless={!wide} minimal={twoColumns && !wide} compact={twoColumns} />
                   </View>
                 ))}
               </View>
@@ -99,13 +106,18 @@ export default function VisibleUserProfileScreen() {
           ) : listings.isSuccess && user.role === 'owner' ? (
             <Text style={[styles.about, { color: palette.textSecondary }]}>{text.noListings}</Text>
           ) : null}
-        </>
+          </View>
+        </View>
       )}
     </RouteScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  group: { gap: uiDensity.sectionGap },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 32 },
+  identityColumn: { flex: 4, minWidth: 0, gap: uiDensity.sectionGap },
+  listingsColumn: { flex: 7, minWidth: 0, gap: uiDensity.sectionGap },
   profileCard: { borderWidth: 1, borderRadius: radius.xl, overflow: 'hidden' },
   cover: { height: 160 },
   identity: { alignItems: 'flex-start', paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
@@ -116,5 +128,5 @@ const styles = StyleSheet.create({
   sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sectionTitle: { fontFamily: fontFamily.bold, ...textSize.xl },
   about: { fontFamily: fontFamily.regular, ...textSize.md },
-  listings: { flexDirection: 'row', flexWrap: 'wrap', gap: 18 },
+  listings: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 24 },
 });

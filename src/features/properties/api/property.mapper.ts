@@ -1,4 +1,5 @@
 import { derivePropertyReviewStatus } from '@/features/admin/admin-data';
+import { parseCancellationPolicy, parseRentalCategory } from '@/features/properties/listing-terms';
 import type { Property, PropertyOwnershipStatus } from '@/types';
 
 // Traducción de una fila de public.properties al modelo de la app. Vive aparte
@@ -55,6 +56,8 @@ export function mapProperty(row: PropertyRow, now: Date = new Date()): Property 
     touristLicenseAuthority: typeof row.tourist_license_authority === 'string' ? row.tourist_license_authority : undefined,
     licenseJurisdiction: typeof row.regulatory_jurisdiction === 'string' ? row.regulatory_jurisdiction : undefined,
     touristLicenseStatus: typeof row.tourist_license_status === 'string' ? row.tourist_license_status : undefined,
+    rentalCategory: parseRentalCategory(row.rental_category),
+    cancellationPolicy: parseCancellationPolicy(row.cancellation_policy),
     isFeatured: row.is_featured === true,
     amenities: (row.amenities ?? row.features ?? []) as string[],
     ownerName: String(row.owner_name ?? row.ownerName ?? 'Propietario verificado'),

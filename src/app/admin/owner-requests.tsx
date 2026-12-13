@@ -7,6 +7,7 @@ import { ReviewDecisionPanel } from '@/components/admin/review-decision-panel';
 import { RouteScreen } from '@/components/route-screen';
 import { UserAvatar } from '@/components/user-avatar';
 import { AlertCircle, CheckCircle2, Clock, Crown, ExternalLink, Inbox, XCircle } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -88,7 +89,7 @@ export default function AdminOwnerRequests() {
   const visible = filterOwnerRequests(filterOwnerRequestsByKind(queue.data ?? [], kind), search);
 
   return (
-    <RouteScreen title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: visible.length })} icon={Crown} /> : undefined}>
+    <RouteScreen wideContent title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: visible.length })} icon={Crown} /> : undefined}>
       <AdminBenefitQueue />
       <AppTextInput accessibilityLabel={copy.search} placeholder={copy.search} placeholderTextColor={palette.muted} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} style={[styles.search, { borderColor: palette.border, color: palette.text, backgroundColor: palette.surface }]} />
       <ScrollView horizontal accessibilityLabel={copy.statusFilter} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
@@ -106,9 +107,9 @@ export default function AdminOwnerRequests() {
       {queue.isLoading ? <PremiumEmptyState icon={Crown} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
       {queue.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void queue.refetch()} /> : null}
       {queue.data && !visible.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
-      <View style={styles.list}>
+      <CardColumns>
         {visible.map((request) => <RequestCard key={request.id} request={request} />)}
-      </View>
+      </CardColumns>
     </RouteScreen>
   );
 }
@@ -251,7 +252,6 @@ const styles = StyleSheet.create({
   filters: { gap: 8 },
   filter: { minHeight: touchTarget, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   filterText: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  list: { gap: 12 },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, gap: 8, boxShadow: cardShadow },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   identityText: { flex: 1, minWidth: 0 },

@@ -15,9 +15,9 @@ import type { Property } from '@/types';
 import { formatXaf } from '@/utils/formatters';
 
 const featuredCopy = defineCopy({
-  es: { badge: 'Destacada', sale: 'En venta' },
-  fr: { badge: 'En vedette', sale: 'À vendre' },
-  en: { badge: 'Featured', sale: 'For sale' },
+  es: { badge: 'Destacada', sale: 'En venta', occupied: 'Ocupada' },
+  fr: { badge: 'En vedette', sale: 'À vendre', occupied: 'Occupé' },
+  en: { badge: 'Featured', sale: 'For sale', occupied: 'Occupied' },
 });
 
 const MAX_DOTS = 5;
@@ -137,20 +137,19 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
             />
           )}
 
-          {!minimal && !horizontal && (property.isFeatured || property.legalStatus !== 'verified' || property.isOccupied) && (
-            <View pointerEvents="none" style={styles.pill}>
+          {!horizontal && (property.isFeatured || (!minimal && property.legalStatus !== 'verified') || property.isOccupied) && (
+            <View pointerEvents="none" style={[styles.pill, compact && styles.pillCompact]}>
               {property.isFeatured && (
                 <View style={styles.featuredPill}>
-                  <Star color="white" fill="white" size={12} />
                   <Text style={styles.featuredText}>{featured.badge}</Text>
                 </View>
               )}
-              {property.legalStatus !== 'verified' && (
+              {!minimal && property.legalStatus !== 'verified' && (
                 <LegalPill status={property.legalStatus} labels={{ verified: t('legalVerified'), pending: t('legalPending'), restricted: t('legalRestricted') }} />
               )}
               {property.isOccupied && (
                 <View style={styles.occupiedPill}>
-                  <Text style={styles.occupiedText}>{t('occupied')}</Text>
+                  <Text style={styles.occupiedText}>{compact ? featured.occupied : t('occupied')}</Text>
                 </View>
               )}
             </View>
@@ -169,13 +168,13 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
         <View style={horizontal ? styles.summaryHorizontal : [styles.summary, borderless && styles.summaryFlush]}>
           <View style={styles.titleRow}>
             <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.title, horizontal ? styles.titleHorizontal : styles.titleMinimal, compact && styles.titleCompact, { color: palette.text }]}>{property.title.replace(/\s+/g, ' ').trim()}</Text>
-            {!compact && property.reviewCount > 0 ? <View style={styles.rating} accessibilityLabel={t('ratingLabel', { rating: property.rating.toFixed(2), count: String(property.reviewCount) })}>
+            {property.reviewCount > 0 ? <View style={styles.rating} accessibilityLabel={t('ratingLabel', { rating: property.rating.toFixed(2), count: String(property.reviewCount) })}>
               <Star color={colors.warning} fill={colors.warning} size={13} />
-              <Text style={[styles.ratingText, { color: palette.text }]}>{property.rating.toFixed(2)} ({property.reviewCount})</Text>
+              <Text style={[styles.ratingText, { color: palette.text }]}>{compact ? property.rating.toFixed(1) : `${property.rating.toFixed(2)} (${property.reviewCount})`}</Text>
             </View> : null}
           </View>
           <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.meta, compact && styles.metaCompact, { color: palette.textSecondary }]}>{property.location.replace(/\s+/g, ' ').trim()}</Text>
-          <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.meta, styles.price, compact && styles.priceCompact, { color: palette.text }]}>
+          <Text numberOfLines={compact ? 2 : 1} ellipsizeMode="tail" style={[styles.meta, styles.price, compact && styles.priceCompact, { color: palette.text }]}>
             <Text style={styles.priceAmount}>{amount}</Text><Text style={{ color: palette.textSecondary }}>{unit}</Text>
           </Text>
         </View>
@@ -212,6 +211,7 @@ const styles = StyleSheet.create({
   noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   noPhotoText: { ...textSize.sm, fontFamily: fontFamily.medium },
   pill: { position: 'absolute', left: 12, top: 12, alignItems: 'flex-start', gap: 6 },
+  pillCompact: { left: 8, top: 8 },
   featuredPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(3,7,18,0.82)' },
   featuredText: { ...textSize.xs, fontFamily: fontFamily.semibold, color: 'white' },
   occupiedPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.92)' },
@@ -229,7 +229,8 @@ const styles = StyleSheet.create({
   ratingText: { ...textSize.sm, fontFamily: fontFamily.regular, fontVariant: ['tabular-nums'] },
   summaryHorizontal: { flex: 1, minWidth: 0, justifyContent: 'center', paddingVertical: 7, paddingRight: 6, gap: 4 },
   titleHorizontal: { flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch', ...textSize.md },
-  title: { flex: 1, minWidth: 0, ...textSize.base, fontFamily: fontFamily.semibold },
+  // Sin `flex: 1`: en nativo anula el `flexBasis: 'auto'` de las variantes y el título queda con ancho cero.
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, ...textSize.base, fontFamily: fontFamily.semibold },
   titleCompact: { ...textSize.sm, flexGrow: 0, flexBasis: 'auto', alignSelf: 'stretch' },
   titleMinimal: { flexGrow: 0, flexBasis: 'auto' },
   meta: { fontFamily: fontFamily.regular, ...textSize.sm, fontVariant: ['tabular-nums'] },

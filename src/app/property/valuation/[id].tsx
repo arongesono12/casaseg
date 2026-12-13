@@ -66,7 +66,7 @@ export default function PropertyValuationScreen() {
   );
 
   if (!id) return <AppErrorScreen kind="property" />;
-  if (property.isError) return <AppErrorScreen kind="network" onRetry={() => void property.refetch()} />;
+  if (property.isError) return <AppErrorScreen kind="network" error={property.error} onRetry={() => void property.refetch()} />;
   if (property.isPending) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -415,5 +415,5 @@ const styles = StyleSheet.create({
   comparableTitle: { ...textSize.sm, fontFamily: fontFamily.semibold },
   comparableValue: { alignItems: 'flex-end' },
   edit: { minHeight: 48, borderRadius: radius.pill, justifyContent: 'center' },
-  editText: { ...textSize.md, fontFamily: fontFamily.semibold, textDecorationLine: 'underline' },
+  editText: { ...textSize.md, fontFamily: fontFamily.semibold },
 });

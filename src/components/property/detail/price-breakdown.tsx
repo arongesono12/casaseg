@@ -10,9 +10,9 @@ import { formatXaf } from '@/utils/formatters';
 
 // Mismos textos que la web (propertyDetails.*): fianza y limpieza solo se cobran con el primer pago.
 const chargesCopy = defineCopy({
-  es: { rent: 'Renta', oneTime: 'solo el primer pago', everyPayment: 'con cada pago', firstPayment: 'Total del primer pago', nextPayments: 'Pagos siguientes', frozen: 'Estos importes quedan fijados en el contrato que firmáis ambas partes.' },
-  fr: { rent: 'Loyer', oneTime: 'premier paiement uniquement', everyPayment: 'à chaque paiement', firstPayment: 'Total du premier paiement', nextPayments: 'Paiements suivants', frozen: 'Ces montants sont fixés dans le contrat signé par les deux parties.' },
-  en: { rent: 'Rent', oneTime: 'first payment only', everyPayment: 'with every payment', firstPayment: 'First payment total', nextPayments: 'Following payments', frozen: 'These amounts are fixed in the contract both parties sign.' },
+  es: { rent: 'Renta', oneTime: 'solo el primer pago', everyPayment: 'con cada pago', firstPayment: 'Total del primer pago', nextPayments: 'Pagos siguientes', cleaning: 'Limpieza opcional', serviceArea: 'Zona de servicio', cleaningNote: 'solo si la aceptas en el primer pago', frozen: 'Estos importes quedan fijados en el contrato que firmáis ambas partes.' },
+  fr: { rent: 'Loyer', oneTime: 'premier paiement uniquement', everyPayment: 'à chaque paiement', firstPayment: 'Total du premier paiement', nextPayments: 'Paiements suivants', cleaning: 'Ménage en option', serviceArea: 'Zone de service', cleaningNote: 'uniquement si vous l’acceptez au premier paiement', frozen: 'Ces montants sont fixés dans le contrat signé par les deux parties.' },
+  en: { rent: 'Rent', oneTime: 'first payment only', everyPayment: 'with every payment', firstPayment: 'First payment total', nextPayments: 'Following payments', cleaning: 'Optional cleaning', serviceArea: 'Service area', cleaningNote: 'only if you accept it with the first payment', frozen: 'These amounts are fixed in the contract both parties sign.' },
 });
 
 export function PriceBreakdown({ property, palette }: { property: Property; palette: AppPalette }) {
@@ -56,10 +56,12 @@ export function PriceBreakdown({ property, palette }: { property: Property; pale
       ) : null}
       {isRental && cleaningOffer.data ? (
         <View style={[styles.fees, { backgroundColor: palette.subtle }]}>
-          <Text style={[styles.totalLabel, { color: palette.text }]}>Limpieza opcional · {cleaningOffer.data.providerName}</Text>
+          <Text style={[styles.totalLabel, { color: palette.text }]}>{copy.cleaning} · {cleaningOffer.data.providerName}</Text>
+          {cleaningOffer.data.providerDescription ? <Text style={[styles.note, { color: palette.textSecondary }]}>{cleaningOffer.data.providerDescription}</Text> : null}
+          {cleaningOffer.data.serviceArea ? <Text style={[styles.note, { color: palette.textSecondary }]}>{copy.serviceArea}: {cleaningOffer.data.serviceArea}</Text> : null}
           <Text style={[styles.note, { color: palette.textSecondary }]}>{cleaningOffer.data.scope}</Text>
           <Text style={[styles.note, { color: palette.textSecondary }]}>{cleaningOffer.data.timing}</Text>
-          <Text style={[styles.amount, { color: palette.text }]}>{formatXaf(property.cleaningFeeAmount ?? 0, undefined, locale)} solo si la aceptas en el primer pago</Text>
+          <Text style={[styles.label, styles.cleaningPrice, { color: palette.text }]}>+ {formatXaf(property.cleaningFeeAmount ?? 0, undefined, locale)} {copy.cleaningNote}</Text>
         </View>
       ) : null}
       <Text style={[styles.note, { color: palette.textSecondary }]}>{copy.frozen}</Text>
@@ -76,5 +78,6 @@ const styles = StyleSheet.create({
   total: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   totalLabel: { flex: 1, minWidth: 0, ...typography.body, fontFamily: fontFamily.bold },
   totalAmount: { flexShrink: 0, ...textSize.md, fontFamily: fontFamily.bold, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  cleaningPrice: { flex: 0, fontFamily: fontFamily.medium },
   note: { ...typography.bodySmall },
 });

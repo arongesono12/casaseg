@@ -118,7 +118,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "CasasEG usa tu ubicación solo cuando lo solicitas para mostrar viviendas cercanas."
+          "locationWhenInUsePermission": "CasasEG usa tu ubicación solo cuando lo solicitas para mostrar viviendas cercanas o marcar en el mapa la vivienda que publicas."
         }
       ]
     ],

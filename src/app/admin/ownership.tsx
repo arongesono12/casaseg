@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { AlertCircle, CheckCircle2, ExternalLink, ShieldCheck, XCircle } from '@/components/ui/icons';
+import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize, touchTarget, withAlpha } from '@/constants/theme';
 import { formatDisplayDate } from '@/features/owner/identity-documents';
@@ -36,7 +37,7 @@ export default function AdminOwnershipReviews() {
   const queue = useQuery({ queryKey: ownershipKeys.queue(status), queryFn: () => fetchPropertyOwnershipReviewQueue(status), enabled: isSuperadmin });
 
   return (
-    <RouteScreen title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: queue.data.length })} icon={ShieldCheck} /> : undefined}>
+    <RouteScreen wideContent title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: queue.data.length })} icon={ShieldCheck} /> : undefined}>
       {!isSuperadmin ? <PremiumEmptyState icon={ShieldCheck} title={copy.title} description={copy.superadminOnly} /> : null}
       {isSuperadmin ? (
         <View style={styles.filters}>
@@ -49,9 +50,9 @@ export default function AdminOwnershipReviews() {
       {queue.isLoading ? <PremiumEmptyState icon={ShieldCheck} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
       {queue.isError ? <PremiumErrorState title={copy.errorTitle} description={queue.error.message || copy.errorBody} onRetry={() => void queue.refetch()} /> : null}
       {queue.data && !queue.data.length ? <PremiumEmptyState icon={ShieldCheck} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
-      <View style={styles.list}>
+      <CardColumns>
         {queue.data?.map((verification) => <VerificationCard key={verification.id} verification={verification} />)}
-      </View>
+      </CardColumns>
     </RouteScreen>
   );
 }
@@ -152,7 +153,6 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: { minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   filterText: { ...textSize.xs, fontFamily: fontFamily.semibold },
-  list: { gap: 12 },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 16, gap: 8, boxShadow: cardShadow },
   title: { ...textSize.md, fontFamily: fontFamily.bold },
   meta: { ...textSize.xs, fontFamily: fontFamily.regular },

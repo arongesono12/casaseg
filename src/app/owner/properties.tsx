@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { ArrowRight, Building2, CheckCircle2, Clock, FileText, MapPin, Plus, ShieldCheck, Star } from '@/components/ui/icons';
+import { CardColumns, WideLimit } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumButton, PremiumEmptyState, PremiumErrorState, StatusPill } from '@/components/ui/premium';
 import { cardShadow, colors, fontFamily, radius, textSize } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -59,12 +60,12 @@ export default function OwnerProperties() {
   });
 
   return (
-    <RouteScreen
+    <RouteScreen wideContent
       title={t('myProperties')}
       description={t('myPropertiesSubtitle')}
       headerContent={properties.data?.length ? <HeroBadge label={interpolate(copy.count, { count: properties.data.length })} icon={Building2} /> : undefined}
     >
-      <PremiumButton label={t('createProperty')} icon={Plus} onPress={() => router.push('/owner/property/create')} />
+      <WideLimit><PremiumButton label={t('createProperty')} icon={Plus} onPress={() => router.push('/owner/property/create')} /></WideLimit>
 
       {plan && plan.featuredQuota > 0 ? (
         <Text style={[styles.featuredUsage, { color: palette.textSecondary }]}>
@@ -78,7 +79,7 @@ export default function OwnerProperties() {
       {properties.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void properties.refetch()} /> : null}
       {!properties.isPending && !properties.isError && !properties.data?.length ? <PremiumEmptyState icon={Building2} title={copy.emptyTitle} description={copy.emptyBody} actionLabel={t('createProperty')} onAction={() => router.push('/owner/property/create')} /> : null}
 
-      <View style={styles.list}>
+      <CardColumns>
         {properties.data?.map((property) => {
           const verified = property.legalStatus === 'verified';
           const summary = property.ownershipVerificationStatus ? ownershipStatusSummary(property, latestByProperty.get(property.id)) : null;
@@ -101,7 +102,7 @@ export default function OwnerProperties() {
                 <Text numberOfLines={1} style={[styles.title, { color: palette.text }]}>{property.title}</Text>
                 <View style={styles.status}>
                   <StatusPill label={verified ? copy.verified : copy.inReview} tone={verified ? colors.success : colors.warning} icon={verified ? CheckCircle2 : Clock} />
-                  {isFeatured ? <StatusPill label={featured.featured} tone={colors.warning} icon={Star} /> : null}
+                  {isFeatured ? <StatusPill label={featured.featured} tone={colors.warning} /> : null}
                 </View>
                 <View style={styles.meta}><MapPin color={palette.textSecondary} size={15} /><Text numberOfLines={1} style={[styles.location, { color: palette.textSecondary }]}>{property.location}</Text></View>
                 <Text style={[styles.price, { color: palette.text }]}>{formatXaf(property.price, property.priceType, locale)}</Text>
@@ -128,13 +129,12 @@ export default function OwnerProperties() {
             </View>
           );
         })}
-      </View>
+      </CardColumns>
     </RouteScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 12 },
   item: { gap: 8 },
   ownership: { gap: 8, alignItems: 'flex-start' },
   card: { width: '100%', minHeight: 88, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.xl, borderCurve: 'continuous', padding: 10, flexDirection: 'row', alignItems: 'center', gap: 12, boxShadow: cardShadow },

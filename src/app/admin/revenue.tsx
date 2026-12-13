@@ -5,6 +5,8 @@ import { Switch } from 'react-native';
 import { OperationCard, OperationListState, OperationPagination, OperationText, operationAmount, operationsCopy } from '@/components/admin/operation-list';
 import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
+import { uiDensity } from '@/constants/theme';
+import { CardColumns, WideLimit } from '@/components/ui/adaptive-layout';
 import { PremiumButton, SectionTitle } from '@/components/ui/premium';
 import { fetchRevenue, fetchRevenueAccount, operationsPageSize, saveRevenueAccount, transferRevenue, type RevenueAccount } from '@/features/admin/admin-operations.api';
 import { confirmDestructive } from '@/lib/confirm';
@@ -62,10 +64,10 @@ function RevenueContent({ userId }: { userId: string }) {
   }
 
   return (
-    <RouteScreen title={common.revenue} description={common.revenueBody} maxWidth={780}>
+    <RouteScreen wideContent title={common.revenue} description={common.revenueBody} maxWidth={780}>
       <OperationListState pending={account.isPending} error={account.isError} empty={false} onRetry={() => void account.refetch()} />
       {account.isSuccess ? (
-        <OperationCard title={copy.account}>
+        <WideLimit maxWidth={560}><OperationCard title={copy.account}>
           <FormField label={copy.name} value={form.account_name} onChangeText={(account_name) => setDraft({ ...form, account_name })} editable={!busy} />
           <FormField label={copy.phone} value={form.wallet_phone} onChangeText={(wallet_phone) => setDraft({ ...form, wallet_phone })} keyboardType="phone-pad" editable={!busy} />
           <OperationText>{copy.active}</OperationText>
@@ -74,10 +76,11 @@ function RevenueContent({ userId }: { userId: string }) {
             onPress={() => void confirmAction(copy.save, interpolate(copy.activate, { phone: form.wallet_phone }), () => save.mutateAsync(form))} />
           {save.isError ? <OperationText error>{save.error.message}</OperationText> : null}
           {save.isSuccess && !draft ? <OperationText>{copy.saved}</OperationText> : null}
-        </OperationCard>
+        </OperationCard></WideLimit>
       ) : null}
       <SectionTitle title={copy.subscriptions} action={<PremiumButton size="sm" variant="secondary" label={common.refresh} disabled={busy || revenue.isFetching} onPress={() => void client.invalidateQueries(prefix)} />} />
       <OperationListState pending={revenue.isPending} error={revenue.isError} empty={revenue.data?.length === 0} onRetry={() => void revenue.refetch()} />
+      <CardColumns gap={uiDensity.sectionGap}>
       {revenue.data?.slice(0, operationsPageSize).map((item) => {
         const movement = Array.isArray(item.platform_revenue_transfers) ? item.platform_revenue_transfers[0] : item.platform_revenue_transfers;
         const amount = Number(movement?.amount ?? item.payment_metadata?.fondosegAmount);
@@ -98,6 +101,7 @@ function RevenueContent({ userId }: { userId: string }) {
           </OperationCard>
         );
       })}
+      </CardColumns>
       <OperationPagination page={page} hasNext={(revenue.data?.length ?? 0) > operationsPageSize} disabled={busy || revenue.isFetching} onPage={setPage} />
     </RouteScreen>
   );

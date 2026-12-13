@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { OperationCard, OperationFilters, OperationListState, OperationPagination, OperationText, operationsCopy } from '@/components/admin/operation-list';
 import { FormField } from '@/components/form-field';
 import { RouteScreen } from '@/components/route-screen';
+import { uiDensity } from '@/constants/theme';
+import { CardColumns, WideLimit } from '@/components/ui/adaptive-layout';
 import { PremiumButton } from '@/components/ui/premium';
 import { fetchAuditEvents, operationsPageSize } from '@/features/admin/admin-operations.api';
 import { useAuth } from '@/providers/auth-context';
@@ -40,13 +42,14 @@ function AuditContent({ userId }: { userId: string }) {
   }
 
   return (
-    <RouteScreen title={common.audit} description={common.auditBody} maxWidth={780}>
+    <RouteScreen wideContent title={common.audit} description={common.auditBody} maxWidth={780}>
       <OperationFilters options={[[ '', copy.anyDate ], ['7', copy.week], ['30', copy.month]]} value={period} onChange={(value) => { setPeriod(value); setPage(0); }} />
       <OperationFilters options={[[ '', common.all ], ['INSERT', copy.INSERT], ['UPDATE', copy.UPDATE], ['DELETE', copy.DELETE]]} value={operation} onChange={(value) => { setOperation(value); setPage(0); }} />
-      <FormField label={copy.source} value={sourceInput} onChangeText={setSourceInput} onSubmitEditing={applySource} returnKeyType="search" autoCapitalize="none" autoCorrect={false} maxLength={64} />
-      <PremiumButton label={copy.apply} variant="secondary" onPress={applySource} disabled={sourceInput.trim() === source} />
-      <PremiumButton label={common.refresh} variant="secondary" onPress={() => void events.refetch()} disabled={events.isFetching} />
+      <WideLimit maxWidth={480}><FormField label={copy.source} value={sourceInput} onChangeText={setSourceInput} onSubmitEditing={applySource} returnKeyType="search" autoCapitalize="none" autoCorrect={false} maxLength={64} /></WideLimit>
+      <WideLimit><PremiumButton label={copy.apply} variant="secondary" onPress={applySource} disabled={sourceInput.trim() === source} /></WideLimit>
+      <WideLimit><PremiumButton label={common.refresh} variant="secondary" onPress={() => void events.refetch()} disabled={events.isFetching} /></WideLimit>
       <OperationListState pending={events.isPending} error={events.isError} empty={events.data?.length === 0} onRetry={() => void events.refetch()} />
+      <CardColumns gap={uiDensity.sectionGap}>
       {events.data?.slice(0, operationsPageSize).map((event) => (
         <OperationCard key={event.id} title={copy[event.operation as 'INSERT' | 'UPDATE' | 'DELETE'] ?? event.operation}>
           <OperationText>{event.source_table} · {formatDate(event.created_at, locale)} {formatTime(event.created_at, locale)}</OperationText>
@@ -54,6 +57,7 @@ function AuditContent({ userId }: { userId: string }) {
           {event.record_id ? <OperationText>{event.record_id}</OperationText> : null}
         </OperationCard>
       ))}
+      </CardColumns>
       <OperationPagination page={page} hasNext={(events.data?.length ?? 0) > operationsPageSize} disabled={events.isFetching} onPage={setPage} />
     </RouteScreen>
   );
