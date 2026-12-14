@@ -1,9 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { CheckCircle2, Download, ExternalLink, FileText } from '@/components/ui/icons';
+import { CheckCircle2, Download, ExternalLink } from '@/components/ui/icons';
 import type { PdfAction } from '@/lib/pdf-export';
-import { IconTile, PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle } from '@/components/ui/premium';
+import { IconTile, PremiumButton, PremiumErrorState, SectionTitle } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize } from '@/constants/theme';
 import {
   fetchOwnerSubscriptionPayments,
@@ -20,6 +20,7 @@ import {
 import { PAYMENT_TICKET_LOCALES } from '@/features/payments/payment-ticket';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 // Mismos textos que ownerUpgradeTicket.history*/download* de la web.
 const paymentsCopy = defineCopy({
@@ -59,7 +60,7 @@ export function SubscriptionPaymentsCard({ profileId }: SubscriptionPaymentsCard
     <View style={styles.section}>
       <SectionTitle title={copy.title} />
       <Text style={[styles.description, { color: palette.textSecondary }]}>{copy.description}</Text>
-      {payments.isLoading ? <PremiumEmptyState icon={FileText} title={copy.title} description="" loading /> : null}
+      {payments.isLoading ? <LoadingSkeleton variant="card" count={2} label={copy.title} /> : null}
       {payments.isError ? <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void payments.refetch()} /> : null}
       {payments.data && payments.data.length === 0 ? <Text style={[styles.description, { color: palette.textSecondary }]}>{copy.empty}</Text> : null}
       {payments.data?.map((payment) => {

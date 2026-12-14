@@ -21,6 +21,7 @@ import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const contractsCopy = defineCopy({
   es: { signed: 'Firmado', awaitingSignature: 'Firmas pendientes', partiallySigned: 'Firmado por una parte', cancelled: 'Cancelado', signConfirm: 'La firma requerirá confirmación segura.', toSign: '{count} por firmar', loadingTitle: 'Cargando contratos', loadingBody: 'Estamos verificando las versiones disponibles.', errorTitle: 'No pudimos cargar los contratos', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', emptyTitle: 'Aún no tienes contratos', emptyBody: 'Los contratos vinculados a tus propiedades aparecerán aquí cuando estén listos.', signedOn: 'Firmado el {date}' },
@@ -93,7 +94,7 @@ export function ContractsPanel() {
 
   return (
     <View style={styles.panel}>
-      {contracts.isLoading ? <PremiumEmptyState icon={FileText} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {contracts.isLoading ? <LoadingSkeleton variant="card" label={copy.loadingTitle} /> : null}
       {contracts.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void contracts.refetch()} /> : null}
       {!contracts.isLoading && !contracts.isError && !contracts.data?.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
 

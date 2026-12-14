@@ -2,17 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocumentPickerResult } from 'expo-document-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { router, type Href } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { OwnerStarterPanel } from '@/components/owner/owner-starter-panel';
 import { PlanCard } from '@/components/owner/plan-card';
+import { SubscriptionPaymentsCard } from '@/components/payments/subscription-payments-card';
 import { PaymentProviderLogo, type PaymentProviderWithLogo } from '@/components/payments/payment-provider-logo';
 import { RouteScreen } from '@/components/route-screen';
 import { Calendar, CheckCircle2, Clock, FileText } from '@/components/ui/icons';
-import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
+import { PremiumButton, StatusPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
-import { useProfileId } from '@/features/auth/use-profile-id';
+import { useProfileIdQuery } from '@/features/auth/use-profile-id';
 import { startKycVerification } from '@/features/compliance/compliance.api';
+import { ownerSubscriptionPaymentKeys } from '@/features/owner/owner-subscription-payments.api';
 import { IDENTITY_DOCUMENT_TYPES, parseDisplayDate } from '@/features/owner/identity-documents';
 import { fetchOwnerPlans, ownerPlanKeys, startOwnerStarterPlan, type OwnerPlanType } from '@/features/owner/owner-plan.api';
 import {
@@ -31,11 +34,13 @@ import {
   type OwnerUpgradePaymentMethod,
   type PickedPdf,
 } from '@/features/owner/owner-upgrade.api';
+import { openPlanWebsite, planPurchasesEnabled } from '@/features/owner/plan-purchases';
 import { loadDocumentPicker } from '@/lib/optional-native-modules';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const onboardingCopy = defineCopy({
   es: { title: 'Hazte propietario', step: 'Paso {current} de {total}', plan: 'Elige tu plan', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} propiedades', payment: 'Método de pago', paymentNote: 'Administración confirma el pago antes de activar tu cuenta de propietario.', fondoseg: 'FondosEG · pago seguro', muni_dinero: 'Muni Dinero', bank_transfer: 'Transferencia bancaria', visa: 'Visa · pago con tarjeta', stripe: 'Tarjeta de Crédito', stripeUnavailable: 'Próximamente', paypal: 'PayPal', ecobank: 'Ecobank Pay', phone: 'Teléfono de contacto', personal: 'Datos personales', ownerType: 'Tipo de propietario', individual: 'Particular', agency: 'Agencia inmobiliaria', fullName: 'Nombre completo', residence: 'Lugar de residencia', nationality: 'Nacionalidad', dni: 'DIP', passport: 'Pasaporte', residence_card: 'Tarjeta de residencia', documentNumber: 'Número de documento', documentExpiresAt: 'Fecha de caducidad (DD/MM/AAAA)', documentExpiresHint: 'No aceptamos documentos caducados.', titlePdf: 'Título de propiedad (PDF, máx. 10 MB)', pickPdf: 'Elegir PDF', terms: 'Términos', acceptTerms: 'Acepto los términos, la política de privacidad y las condiciones de suscripción.', readTerms: 'Leer los términos', back: 'Atrás', next: 'Continuar', submit: 'Enviar solicitud', sentTitle: 'Solicitud enviada', sentBody: 'Revisaremos tus datos y el pago. Te avisaremos cuando tu cuenta de propietario esté activa.', pendingTitle: 'Solicitud en revisión', pendingBody: 'Ya tienes una solicitud pendiente. Te avisaremos cuando administración la revise.', loading: 'Cargando planes', ownerOnly: 'Ya tienes una cuenta de propietario.', backToProfile: 'Volver al perfil' },
@@ -91,7 +96,8 @@ export default function OwnerOnboarding() {
   const approvalText = useCopy(approvalCopy);
   const queryClient = useQueryClient();
   const { user, role } = useAuth();
-  const profileId = useProfileId();
+  const profile = useProfileIdQuery();
+  const profileId = profile.data;
 
   const [step, setStep] = useState<Step>('plan');
   const [planType, setPlanType] = useState<OwnerPlanType | null>(null);
@@ -109,7 +115,7 @@ export default function OwnerOnboarding() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
 
-  const plans = useQuery({ queryKey: ownerPlanKeys.plans, queryFn: fetchOwnerPlans });
+  const plans = useQuery({ queryKey: ownerPlanKeys.plans, queryFn: fetchOwnerPlans, enabled: planPurchasesEnabled });
   const pending = useQuery({
     queryKey: ['owner-upgrade', 'pending', profileId ?? 'none'],
     queryFn: async () => {
@@ -132,13 +138,25 @@ export default function OwnerOnboarding() {
     if (starter.data && role === 'owner') router.replace('/owner');
   }, [starter.data, role]);
   const refetchPending = pending.refetch;
+  const userId = user?.id ?? 'guest';
+  // Al volver del navegador: la solicitud, el rol y los pagos pueden haber cambiado en la web.
+  const refreshAfterWeb = useCallback(() => Promise.all([
+    refetchPending(),
+    queryClient.invalidateQueries({ queryKey: ['auth', 'database-role', userId] }),
+    queryClient.invalidateQueries({ queryKey: ownerSubscriptionPaymentKeys.list(profileId ?? 'none') }),
+  ]), [profileId, queryClient, refetchPending, userId]);
   useEffect(() => {
     if (!profileId) return;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refetchPending();
+      if (state === 'active') void refreshAfterWeb();
     });
     return () => subscription.remove();
-  }, [profileId, refetchPending]);
+  }, [profileId, refreshAfterWeb]);
+  const openWeb = useMutation({
+    retry: false,
+    mutationFn: () => openPlanWebsite('onboarding'),
+    onSettled: () => void refreshAfterWeb(),
+  });
   const cancelRequest = useMutation({
     mutationFn: () => cancelOwnerUpgradeRequest(pending.data!.id),
     onSuccess: () => void pending.refetch(),
@@ -186,6 +204,20 @@ export default function OwnerOnboarding() {
     onResume={canResumeOwnerCheckout(pending.data) ? () => resumePayment.mutate() : undefined}
     resumeBusy={resumePayment.isPending}
     resumeError={resumePayment.error?.message}
+    paymentsProfileId={planPurchasesEnabled ? undefined : profileId}
+  />;
+
+  if (!planPurchasesEnabled) return <OwnerStarterPanel
+    ready={Boolean(profileId) && !pending.isPending}
+    loadFailed={profile.isError && !profile.isFetching}
+    onRetry={() => void profile.refetch()}
+    busy={starter.isPending || starter.data === true}
+    failed={starter.isError}
+    unavailable={starter.data === false}
+    onActivate={() => starter.mutate()}
+    webBusy={openWeb.isPending}
+    webFailed={openWeb.isError}
+    onOpenWeb={() => openWeb.mutate()}
   />;
 
   const index = steps.indexOf(step);
@@ -256,7 +288,7 @@ export default function OwnerOnboarding() {
               <View style={styles.billingCopy}><Text style={[styles.optionLabel, { color: palette.text }]}>{label}</Text><Text style={[styles.billingDetail, { color: palette.textSecondary }]}>{detail}</Text></View>
             </Pressable>;
           })}</View>
-          {plans.isLoading ? <PremiumEmptyState icon={Clock} title={copy.loading} description="" loading /> : null}
+          {plans.isLoading ? <LoadingSkeleton variant="card" label={copy.loading} /> : null}
           {plans.data?.map((plan) => <PlanCard key={plan.id} plan={plan} isYearly={isYearly} selected={planType === plan.type} onSelect={setPlanType} />)}
         </View>
       ) : null}
@@ -320,7 +352,7 @@ export default function OwnerOnboarding() {
   );
 }
 
-function Finished({ title, body, action, cancelLabel, onCancel, cancelBusy, cancelError, resumeLabel, onResume, resumeBusy, resumeError, showKyc, activateLabel, onActivate, activateBusy, activateError }: { title: string; body: string; action: string; cancelLabel?: string; onCancel?: () => void; cancelBusy?: boolean; cancelError?: string; resumeLabel?: string; onResume?: () => void; resumeBusy?: boolean; resumeError?: string; showKyc?: boolean; activateLabel?: string; onActivate?: () => void; activateBusy?: boolean; activateError?: string }) {
+function Finished({ title, body, action, cancelLabel, onCancel, cancelBusy, cancelError, resumeLabel, onResume, resumeBusy, resumeError, showKyc, activateLabel, onActivate, activateBusy, activateError, paymentsProfileId }: { paymentsProfileId?: string | null; title: string; body: string; action: string; cancelLabel?: string; onCancel?: () => void; cancelBusy?: boolean; cancelError?: string; resumeLabel?: string; onResume?: () => void; resumeBusy?: boolean; resumeError?: string; showKyc?: boolean; activateLabel?: string; onActivate?: () => void; activateBusy?: boolean; activateError?: string }) {
   const { palette } = useAppTheme();
   const pendingText = useCopy(pendingCopy);
   const [kycNote, setKycNote] = useState('');
@@ -348,6 +380,7 @@ function Finished({ title, body, action, cancelLabel, onCancel, cancelBusy, canc
       {verify.error ? <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{verify.error.message}</Text> : null}
       {cancelLabel && onCancel ? <PremiumButton variant="secondary" label={cancelLabel} loading={cancelBusy} disabled={cancelBusy} onPress={onCancel} /> : null}
       {cancelError ? <Text accessibilityRole="alert" style={[styles.hint, { color: palette.errorText }]}>{cancelError}</Text> : null}
+      {paymentsProfileId ? <SubscriptionPaymentsCard profileId={paymentsProfileId} /> : null}
     </RouteScreen>
   );
 }

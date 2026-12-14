@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
-import { Archive, ArchiveRestore, Building2, Trash2, type AppIcon } from '@/components/ui/icons';
+import { Archive, ArchiveRestore, Trash2, type AppIcon } from '@/components/ui/icons';
 import { UserAvatar } from '@/components/user-avatar';
 import { fontFamily, radius, textSize, withAlpha, type AppPalette } from '@/constants/theme';
 import type { Conversation } from '@/features/messaging/messaging.api';
@@ -147,10 +147,7 @@ export const ConversationRow = memo(function ConversationRow({ conversation, pal
               {unread ? <Text accessibilityLabel={String(conversation.unreadCount)} style={[styles.unreadCount, { backgroundColor: palette.brandIcon, color: palette.surface }]}>{conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}</Text> : null}
             </View>
             {conversation.propertyTitle ? (
-              <View style={styles.propertyRow}>
-                <Building2 color={palette.muted} size={13} />
-                <Text numberOfLines={1} style={[styles.property, { color: palette.textSecondary }]}>{conversation.propertyTitle}</Text>
-              </View>
+              <Text numberOfLines={1} style={[styles.property, { color: palette.textSecondary }]}>{conversation.propertyTitle}</Text>
             ) : null}
           </Pressable>
         </View>
@@ -168,8 +165,7 @@ const styles = StyleSheet.create({
   nameUnread: { fontFamily: fontFamily.semibold },
   unreadCount: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: 10, textAlign: 'center', ...textSize.xs, lineHeight: 20, includeFontPadding: false, fontFamily: fontFamily.semibold },
   time: { maxWidth: '40%', ...textSize.xs, fontFamily: fontFamily.semibold, fontVariant: ['tabular-nums'] },
-  propertyRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  property: { flex: 1, ...textSize.xs, fontFamily: fontFamily.semibold },
+  property: { ...textSize.xs, fontFamily: fontFamily.semibold },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   preview: { fontFamily: fontFamily.regular, flex: 1, ...textSize.md },
   previewUnread: { fontFamily: fontFamily.semibold },

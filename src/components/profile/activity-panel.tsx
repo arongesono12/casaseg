@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Building2, Calendar, CheckCircle2, Clock, Home, Search, Star, UsersRound } from '@/components/ui/icons';
+import { Building2, CheckCircle2, Clock, Home, Search, Star, UsersRound } from '@/components/ui/icons';
 import { MetricCard, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
 import { VisitRequestCard } from '@/components/visits/visit-request-card';
 import { colors, fontFamily, radius, textSize, touchTarget, type AppPalette } from '@/constants/theme';
@@ -17,6 +16,7 @@ import { pressRipple, usesRipple } from '@/lib/press-feedback';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property, UserRole } from '@/types';
+import { LoadingSkeleton, RemoteImage } from '@/components/ui/skeleton';
 
 const RECENT_PROPERTIES = 5;
 const RECENT_VISITS = 3;
@@ -50,7 +50,7 @@ function OwnerActivity() {
   const { palette } = useAppTheme();
   const properties = useOwnerProperties();
 
-  if (properties.isPending) return <PremiumEmptyState icon={Building2} title={copy.loading} description={copy.loadingBody} loading />;
+  if (properties.isPending) return <View style={styles.panel}><LoadingSkeleton variant="metrics" label={copy.loading} /><LoadingSkeleton variant="media" count={2} label={copy.loading} /></View>;
   if (properties.isError) return <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void properties.refetch()} />;
 
   const summary = summarizeOwnerProperties(properties.data);
@@ -94,7 +94,7 @@ function PropertyRow({ property, copy, palette, divided }: { property: Property;
       style={({ pressed }) => [styles.row, divided && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }, pressed && !usesRipple && styles.pressed]}
     >
       {property.imageUrls[0]
-        ? <Image source={{ uri: property.imageUrls[0] }} contentFit="cover" cachePolicy="disk" style={styles.thumb} />
+        ? <RemoteImage uri={property.imageUrls[0]} style={styles.thumb} />
         : <View style={[styles.thumb, { backgroundColor: palette.subtle }]} />}
       <View style={styles.rowCopy}>
         <Text numberOfLines={1} style={[styles.rowTitle, { color: palette.text }]}>{property.title}</Text>
@@ -110,7 +110,7 @@ function AdminActivity() {
   // Misma clave que el panel de administración: comparten caché.
   const overview = useQuery({ queryKey: ['admin', 'overview'], queryFn: fetchAdminOverview });
 
-  if (overview.isPending) return <PremiumEmptyState icon={UsersRound} title={copy.loading} description={copy.loadingBody} loading />;
+  if (overview.isPending) return <LoadingSkeleton variant="metrics" label={copy.loading} />;
   if (overview.isError) return <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void overview.refetch()} />;
 
   const { metrics } = overview.data;
@@ -132,7 +132,7 @@ function ClientActivity() {
     enabled: Boolean(profileId),
   });
 
-  if (!profileId || requests.isPending) return <PremiumEmptyState icon={Calendar} title={copy.loading} description={copy.loadingBody} loading />;
+  if (!profileId || requests.isPending) return <LoadingSkeleton variant="visit" label={copy.loading} />;
   if (requests.isError) return <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void requests.refetch()} />;
   if (!requests.data.length) return <PremiumEmptyState icon={Search} title={copy.noVisits} description={copy.noVisitsBody} actionLabel={copy.explore} onAction={() => router.push('/(tabs)/explore')} />;
 

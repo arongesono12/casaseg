@@ -15,6 +15,7 @@ import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate, formatXaf } from '@/utils/formatters';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 type StatusFilter = PaymentOrderStatus | 'all';
 const statuses: StatusFilter[] = ['all', 'pending', 'awaiting_review', 'processing', 'completed', 'failed', 'cancelled', 'expired'];
@@ -78,7 +79,7 @@ export default function AdminRentalPaymentsScreen() {
         })}
       </ScrollView>
 
-      {payments.isPending ? <PremiumEmptyState icon={CreditCard} title={labels.loading} description={labels.loadingBody} loading /> : null}
+      {payments.isPending ? <LoadingSkeleton variant="card" label={labels.loading} /> : null}
       {payments.isError && !payments.data ? <PremiumErrorState title={labels.error} description={labels.errorBody} onRetry={() => void payments.refetch()} /> : null}
       {payments.isError && payments.data ? <PremiumErrorState title={labels.error} description={labels.errorBody} onRetry={() => void payments.refetch()} /> : null}
       {payments.isSuccess && !items.length ? <PremiumEmptyState icon={CreditCard} title={labels.empty} description={labels.emptyBody} /> : null}

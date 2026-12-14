@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { memo, useCallback, useMemo, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View, type FlatListProps, type ListRenderItem, type StyleProp, type ViewStyle } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, type FlatListProps, type ListRenderItem, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Bell, Calendar, FileText, Home, MessageCircle } from '@/components/ui/icons';
 import { colors, fontFamily, textSize, type AppPalette } from '@/constants/theme';
@@ -12,6 +12,7 @@ import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useNotifications } from '@/providers/notification-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const feedCopy = defineCopy({
   es: { caughtUp: 'Estás al día', caughtUpBody: 'Aquí verás las visitas, contratos y novedades de tu cuenta.', markRead: 'Marcar todo como leído', loadError: 'No se pudieron cargar las notificaciones.' },
@@ -65,6 +66,7 @@ export function useUnreadNotificationCount() {
 export function NotificationFeed({ header, contentStyle, onScroll }: { header: ReactElement; contentStyle?: StyleProp<ViewStyle>; onScroll?: FlatListProps<AppNotification>['onScroll'] }) {
   const { palette } = useAppTheme();
   const copy = useCopy(feedCopy);
+  const { t } = useI18n();
   const { query, read } = useNotificationFeed();
   const items = query.data ?? [];
   const hasUnread = items.some((item) => !item.read);
@@ -90,7 +92,7 @@ export function NotificationFeed({ header, contentStyle, onScroll }: { header: R
       )}
       ListEmptyComponent={(
         <View style={styles.empty}>
-          {query.isLoading ? <ActivityIndicator color={palette.text} /> : (
+          {query.isLoading ? <LoadingSkeleton variant="notification" label={t('loading')} /> : (
             <>
               <Text style={[styles.emptyTitle, { color: palette.textSecondary }]}>{query.isError ? copy.loadError : copy.caughtUp}</Text>
               {!query.isError ? <Text style={[styles.body, { color: palette.textSecondary }]}>{copy.caughtUpBody}</Text> : null}

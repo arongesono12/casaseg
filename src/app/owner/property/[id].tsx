@@ -9,8 +9,7 @@ import { FormField } from '@/components/form-field';
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { PropertyLocationPicker } from '@/components/property-location-picker';
 import { RouteScreen } from '@/components/route-screen';
-import { Building2 } from '@/components/ui/icons';
-import { PremiumButton, PremiumEmptyState } from '@/components/ui/premium';
+import { PremiumButton } from '@/components/ui/premium';
 import { propertyKeys } from '@/features/properties/api/property.keys';
 import { useProperty } from '@/features/properties/hooks/use-properties';
 import { updateProperty } from '@/features/owner/update-property';
@@ -18,6 +17,7 @@ import { isValidFeeAmountInput } from '@/features/properties/pricing';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const editCopy = defineCopy({
   es: { occupied: 'Marcar como ocupada', contract: 'Un contrato activo con un pago mantiene la vivienda ocupada.', count: 'Introduce un número entero entre 0 y 50.', saved: 'Cambios guardados.' },
@@ -53,7 +53,7 @@ export default function EditPropertyScreen() {
   const { t } = useI18n();
   if (!id || (property.isSuccess && !property.data)) return <AppErrorScreen kind="property" />;
   if (property.isError) return <AppErrorScreen kind="network" error={property.error} onRetry={() => void property.refetch()} />;
-  if (!property.data) return <RouteScreen title={t('editProperty')} description={t('loadingListing')}><PremiumEmptyState icon={Building2} title={t('loadingListing')} description="" loading /></RouteScreen>;
+  if (!property.data) return <RouteScreen title={t('editProperty')} description={t('loadingListing')}><LoadingSkeleton variant="form" label={t('loadingListing')} /></RouteScreen>;
   return <EditForm property={property.data} />;
 }
 

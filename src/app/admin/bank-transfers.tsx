@@ -13,6 +13,7 @@ import { adminReviewKeys, fetchPendingBankTransferProofs, openBankTransferReceip
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate, formatXaf } from '@/utils/formatters';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const transfersCopy = defineCopy({
   es: { title: 'Transferencias bancarias', subtitle: 'Comprueba cada comprobante con el extracto del banco antes de confirmar el ingreso.', count: '{count} por revisar', loadingTitle: 'Cargando comprobantes', loadingBody: 'Estamos consultando los comprobantes pendientes.', errorTitle: 'No pudimos cargar los comprobantes', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', emptyTitle: 'No hay comprobantes pendientes', emptyBody: 'Los nuevos comprobantes aparecerán aquí.', amountUnknown: 'Importe no disponible', sender: 'Ordenante', reference: 'Referencia bancaria', paymentReference: 'Referencia del pago', transferredAt: 'Fecha de la transferencia', tenant: 'Inquilino', owner: 'Propietario', file: 'Archivo', unknown: 'No indicado', openReceipt: 'Ver comprobante', receiptError: 'No se pudo abrir el comprobante.', approve: 'Aprobar ingreso', confirm: 'Confirmar el ingreso de {amount} con referencia {reference}. El pago quedará completado y se iniciará la liquidación al propietario.', reviewError: 'No se pudo revisar el comprobante.' },
@@ -32,7 +33,7 @@ export default function AdminBankTransfers() {
 
   return (
     <RouteScreen wideContent title={copy.title} description={copy.subtitle} headerContent={queue.data ? <HeroBadge label={interpolate(copy.count, { count: queue.data.length })} icon={Wallet} /> : undefined}>
-      {queue.isLoading ? <PremiumEmptyState icon={Wallet} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {queue.isLoading ? <LoadingSkeleton variant="card" label={copy.loadingTitle} /> : null}
       {queue.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void queue.refetch()} /> : null}
       {queue.data && !queue.data.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
       <CardColumns>

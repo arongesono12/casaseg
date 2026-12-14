@@ -6,7 +6,7 @@ import { showSuccessToast } from '@/stores/toast-store';
 import { Redirect, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ModalSafeArea } from '@/components/modal-safe-area';
@@ -171,7 +171,7 @@ export default function ProfileScreen() {
   );
 
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.screen}>
+    <View style={styles.screen}>
       <RouteScreen
       scrollRef={profileScrollRef}
       keyboardDismissMode="on-drag"
@@ -263,7 +263,7 @@ export default function ProfileScreen() {
           </ScrollView>
         </ModalSafeArea>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

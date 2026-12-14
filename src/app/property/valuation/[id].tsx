@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppErrorScreen } from '@/components/app-error-screen';
@@ -39,6 +39,8 @@ import { iconRipple, pressRipple } from '@/lib/press-feedback';
 import { useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
+import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const COMPARABLES_STALE_MS = 5 * 60 * 1000;
 const VISIBLE_COMPARABLES = 5;
@@ -71,7 +73,7 @@ export default function PropertyValuationScreen() {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         {header}
-        <View style={styles.loading}><ActivityIndicator color={palette.brandIcon} size="large" /><Text style={{ color: palette.textSecondary }}>{t('loading')}</Text></View>
+        <View style={styles.loading}><LoadingSkeleton variant="media" count={1} label={t('loading')} /><LoadingSkeleton variant="form" label={t('loading')} /></View>
       </SafeAreaView>
     );
   }
@@ -80,7 +82,9 @@ export default function PropertyValuationScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.surface }]}>
       {header}
-      <ValuationContent key={property.data.id} property={property.data} copy={copy} palette={palette} />
+      <AdaptiveKeyboardView style={styles.safe}>
+        <ValuationContent key={property.data.id} property={property.data} copy={copy} palette={palette} />
+      </AdaptiveKeyboardView>
     </SafeAreaView>
   );
 }
@@ -382,7 +386,7 @@ function Chip({ label, selected, palette, onPress, role = 'radio' }: ChipProps) 
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  loading: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, gap: 24 },
   header: { height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   iconButton: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, textAlign: 'center', ...textSize.md, fontFamily: fontFamily.bold },

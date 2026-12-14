@@ -15,6 +15,7 @@ import { useAuth } from '@/providers/auth-context';
 import { roleLabel, statusLabel } from '@/features/admin/admin-copy';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const dashboardCopy = defineCopy({
   es: { title: 'Panel de administración', subtitle: 'Supervisa usuarios, propiedades y señales que requieren atención.', superadmin: 'Superadministrador', admin: 'Administrador', usersTitle: 'Gestión de usuarios', usersBody: 'Consulta roles, estados y solicitudes de propietario.', propertiesTitle: 'Supervisión de propiedades', propertiesBody: 'Revisa publicaciones pendientes, verificadas o restringidas.', ownershipTitle: 'Verificación de propiedad', ownershipBody: 'Revisa los documentos que acreditan cada vivienda.', loadingTitle: 'Preparando el panel', loadingBody: 'Estamos validando métricas y responsabilidades administrativas.', partialTitle: 'Datos parcialmente actualizados', partialBody: 'Las herramientas siguen disponibles. Puedes reintentar la sincronización sin salir del panel.', retrySync: 'Reintentar sincronización', users: 'Usuarios', properties: 'Propiedades', pendingReviews: 'Revisiones pendientes', toReviewTitle: 'Publicaciones por revisar', toReviewDetail: 'Propiedades cuya verificación legal sigue pendiente.', upToDateTitle: 'Revisión al día', upToDateBody: 'No hay propiedades pendientes de verificación en este momento.', recentUsers: 'Usuarios recientes', recentUsersDetail: 'Últimas cuentas visibles para tu rol.', viewAll: 'Ver todos' },
@@ -66,7 +67,7 @@ export default function AdminDashboard() {
         {role === 'superadmin' ? <AdminAction icon={ShieldCheck} title={copy.ownershipTitle} description={copy.ownershipBody} tone={colors.success} onPress={() => router.push('/admin/ownership' as Href)} /> : null}
       </CardColumns>
 
-      {overview.isLoading ? <PremiumEmptyState icon={ShieldCheck} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {overview.isLoading ? <LoadingSkeleton variant="metrics" label={copy.loadingTitle} /> : null}
       {overview.isError || unavailableSections.length ? (
         <View style={[styles.syncNotice, { backgroundColor: `${colors.warning}0E`, borderColor: `${colors.warning}2B` }]}>
           <AlertCircle color={colors.warning} size={22} />

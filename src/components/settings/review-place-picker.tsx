@@ -5,13 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FormField } from '@/components/form-field';
 import { PremiumButton, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
-import { ChevronRight, MapPin, Search } from '@/components/ui/icons';
+import { ChevronRight, Search } from '@/components/ui/icons';
 import { fontFamily, typography } from '@/constants/theme';
 import { regionName } from '@/features/auth/country-calling-codes';
 import { type ReviewPlace } from '@/features/reviews/app-reviews.api';
 import { reviewsCopy } from '@/features/reviews/app-reviews-copy';
 import { useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 type Cities = Record<string, [name: string, latitude: number, longitude: number][]>;
 
@@ -54,7 +55,7 @@ export function ReviewPlacePicker({ value, onSelect, onClose }: { value: ReviewP
           {country && <PremiumButton label={copy.chooseCountry} variant="secondary" onPress={() => { setCountry(undefined); setSearch(''); }} />}
           <PremiumButton label={copy.cancel} variant="secondary" onPress={onClose} />
         </View>
-        {catalog.isPending ? <PremiumEmptyState icon={MapPin} title={copy.loading} description="" loading /> : catalog.isError ? (
+        {catalog.isPending ? <LoadingSkeleton variant="row" label={copy.loading} /> : catalog.isError ? (
           <PremiumErrorState title={copy.catalogError} description="" onRetry={() => void catalog.refetch()} />
         ) : (
           <>

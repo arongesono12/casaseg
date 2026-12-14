@@ -7,7 +7,7 @@ import { FormField } from '@/components/form-field';
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { RouteScreen } from '@/components/route-screen';
 import { Calendar, CheckCircle2, Clock, Compass, XCircle } from '@/components/ui/icons';
-import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
+import { PremiumButton, StatusPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, spacing, textSize, type AppPalette } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { visitRequestKeys, updateVisitRequestStatus } from '@/features/properties/api/visit-requests';
@@ -19,6 +19,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { pressRipple } from '@/lib/press-feedback';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const directionsCopy = defineCopy({
   es: { driving: 'Cómo llegar en coche', walking: 'Cómo llegar a pie', error: 'No se pudo abrir el mapa. Comprueba que tienes una aplicación de mapas o un navegador.' },
@@ -195,7 +196,7 @@ export default function ChatEncounterScreen() {
 
   return (
     <RouteScreen title={copy.title} description={copy.subtitle}>
-      {loading ? <PremiumEmptyState icon={Calendar} title={copy.loading} description={copy.loadingBody} loading /> : null}
+      {loading ? <LoadingSkeleton variant="visit" count={1} label={copy.loading} /> : null}
       {!loading && context.data ? (
         <>
           <View style={[styles.propertyCard, { backgroundColor: palette.brandSoft }]}>

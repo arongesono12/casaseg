@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,6 +20,7 @@ import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-cont
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
 import { formatXaf } from '@/utils/formatters';
+import { LoadingSkeleton, RemoteImage } from '@/components/ui/skeleton';
 
 const featuredCopy = defineCopy({
   es: { featured: 'Destacada', feature: 'Destacar', unfeature: 'Quitar destacado', updating: 'Actualizando…', usage: '{used} de {quota} destacadas utilizadas', quotaReached: 'Has utilizado todos los destacados de tu plan.', error: 'No se pudo actualizar el destacado. Comprueba el cupo de tu plan.' },
@@ -75,7 +75,7 @@ export default function OwnerProperties() {
       ) : null}
       {toggleFeatured.isError ? <Text accessibilityRole="alert" style={[styles.featuredUsage, { color: palette.errorText }]}>{featured.error}</Text> : null}
 
-      {properties.isPending ? <PremiumEmptyState icon={Building2} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {properties.isPending ? <LoadingSkeleton variant="media" label={copy.loadingTitle} /> : null}
       {properties.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void properties.refetch()} /> : null}
       {!properties.isPending && !properties.isError && !properties.data?.length ? <PremiumEmptyState icon={Building2} title={copy.emptyTitle} description={copy.emptyBody} actionLabel={t('createProperty')} onAction={() => router.push('/owner/property/create')} /> : null}
 
@@ -90,7 +90,7 @@ export default function OwnerProperties() {
             <Pressable accessibilityRole="button" accessibilityLabel={interpolate(copy.editLabel, { title: property.title })} onPress={() => router.push({ pathname: '/owner/property/[id]', params: { id: property.id } })} style={({ pressed }) => [styles.card, { backgroundColor: palette.surface, borderColor: palette.border }, pressed && styles.pressed]}>
               <View style={[styles.imageWrap, { backgroundColor: palette.subtle }]}>
                 {property.imageUrls[0] ? (
-                  <Image source={{ uri: property.imageUrls[0] }} contentFit="cover" cachePolicy="disk" transition={180} style={styles.image} />
+                  <RemoteImage uri={property.imageUrls[0]} style={styles.image} />
                 ) : (
                   <View style={styles.noPhoto}>
                     <Building2 color={palette.brandIcon} size={28} />

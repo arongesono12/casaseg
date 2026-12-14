@@ -12,6 +12,7 @@ import type { ProfileSubscriptionTier } from '@/features/profile/subscription-ti
 import { pressRipple } from '@/lib/press-feedback';
 import type { CurrentProfile } from '@/features/auth/use-current-profile';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
+import { SkeletonBlock, SkeletonGroup } from '@/components/ui/skeleton';
 
 const headerCopy = defineCopy({
   es: { phone: 'Teléfono', memberSince: 'Miembro desde', notAdded: 'Sin añadir', verified: 'Verificado', pending: 'Sin verificar', loading: 'Cargando…' },
@@ -58,6 +59,10 @@ function formatMemberSince(value: string | undefined, locale: string) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+function DetailSkeleton({ label }: { label: string }) {
+  return <SkeletonGroup label={label}><SkeletonBlock width={104} height={textSize.sm.lineHeight} /></SkeletonGroup>;
+}
+
 /** Identidad primero; los datos secundarios quedan en una fila compacta. */
 export function ProfileHeaderCard({ subscriptionTier, subscriptionLoading = false, name, email, avatar, profile, profileLoading, roleLabel, roleTone, roleIcon, palette, wide, topInset, contentMaxWidth, editing, mediaSaving, avatarEditLabel, coverEditLabel, onChangeAvatar, onChangeCover, editLabel, canEdit, onEdit, onOpenSettings }: ProfileHeaderCardProps) {
   const { locale, t } = useI18n();
@@ -71,7 +76,6 @@ export function ProfileHeaderCard({ subscriptionTier, subscriptionLoading = fals
   const planCopy = planLabels[locale as keyof typeof planLabels] ?? planLabels.es;
   const planLabel = subscriptionLoading ? copy.loading : subscriptionTier ? planCopy[subscriptionTier] : planCopy.unavailable;
   const memberSince = formatMemberSince(profile?.createdAt, locale);
-  const phone = profile?.phone ?? (profileLoading ? copy.loading : copy.notAdded);
 
   return (
     <View>
@@ -137,13 +141,13 @@ export function ProfileHeaderCard({ subscriptionTier, subscriptionLoading = fals
           <View style={styles.detail}>
             <Text style={[styles.detailLabel, { color: palette.muted }]}>{copy.phone}</Text>
             <View style={styles.detailValueLine}>
-              <Text selectable style={[styles.detailValue, { color: profile?.phone ? palette.text : palette.textSecondary }]}>{phone}</Text>
+              {!profile && profileLoading ? <DetailSkeleton label={copy.loading} /> : <Text selectable style={[styles.detailValue, { color: profile?.phone ? palette.text : palette.textSecondary }]}>{profile?.phone ?? copy.notAdded}</Text>}
             </View>
             {profile?.phone ? <Text style={[styles.phoneStatus, { color: profile.phoneVerified ? colors.success : colors.warning }]}>{profile.phoneVerified ? copy.verified : copy.pending}</Text> : null}
           </View>
           <View style={[styles.detail, styles.memberDetail, compactDetails && styles.memberDetailCompact, { borderColor: palette.border }]}>
             <Text style={[styles.detailLabel, { color: palette.muted }]}>{copy.memberSince}</Text>
-            <Text style={[styles.detailValue, { color: memberSince ? palette.text : palette.textSecondary }]}>{memberSince ?? (profileLoading ? copy.loading : '—')}</Text>
+            {!profile && profileLoading ? <DetailSkeleton label={copy.loading} /> : <Text style={[styles.detailValue, { color: memberSince ? palette.text : palette.textSecondary }]}>{memberSince ?? '—'}</Text>}
           </View>
         </View>
       </View>

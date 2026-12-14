@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Heart, Home, Star, Verified } from '@/components/ui/icons';
 import { memo, useCallback, useMemo, useState } from 'react';
@@ -13,6 +12,7 @@ import { useAppTheme } from '@/providers/theme-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import type { Property } from '@/types';
 import { formatXaf } from '@/utils/formatters';
+import { RemoteImage } from '@/components/ui/skeleton';
 
 const featuredCopy = defineCopy({
   es: { badge: 'Destacada', sale: 'En venta', occupied: 'Ocupada' },
@@ -21,8 +21,6 @@ const featuredCopy = defineCopy({
 });
 
 const MAX_DOTS = 5;
-const homeFallback = require('../../../assets/images/promotions/publish-home.jpg');
-const interiorFallback = require('../../../assets/images/promotions/feature-home.jpg');
 
 type PropertyCardProps = {
   property: Property;
@@ -39,21 +37,9 @@ type PropertyCardProps = {
 };
 type PropertyImageItem = { id: string; uri: string };
 
-const PropertyCardImage = memo(function PropertyCardImage({ image, width, height, title, fallbackSource }: { image: PropertyImageItem; width: number; height: number; title: string; fallbackSource: number }) {
+const PropertyCardImage = memo(function PropertyCardImage({ image, width, height, title }: { image: PropertyImageItem; width: number; height: number; title: string }) {
   const { t } = useI18n();
-  return (
-    <View style={{ width, height }}>
-      <Image source={fallbackSource} contentFit="cover" style={StyleSheet.absoluteFill} />
-      <Image
-        source={{ uri: image.uri }}
-        cachePolicy="disk"
-        contentFit="cover"
-        transition={180}
-        style={StyleSheet.absoluteFill}
-        accessibilityLabel={t('propertyImageLabel', { title })}
-      />
-    </View>
-  );
+  return <RemoteImage uri={image.uri} style={{ width, height }} accessibilityLabel={t('propertyImageLabel', { title })} />;
 });
 
 /** Tarjeta del rediseño B: la foto manda, el texto va debajo sin caja. */
@@ -94,8 +80,8 @@ function PropertyCardComponent({ property, borderless = false, compact = false, 
   }, [isSaved, onFavoriteChange, property.id, router]);
 
   const renderImage = useCallback<ListRenderItem<PropertyImageItem>>(
-    ({ item }) => <PropertyCardImage image={item} width={frame.width} height={frame.height} title={property.title} fallbackSource={property.id === 'malabo-modern-1' ? homeFallback : interiorFallback} />,
-    [frame.height, frame.width, property.id, property.title],
+    ({ item }) => <PropertyCardImage image={item} width={frame.width} height={frame.height} title={property.title} />,
+    [frame.height, frame.width, property.title],
   );
 
   // El corazón va fuera del Pressable de la tarjeta, superpuesto: anidar un

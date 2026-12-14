@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-    ActivityIndicator,
     FlatList,
     Linking,
     Pressable,
@@ -21,7 +19,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PropertyGallery } from "@/components/property/property-gallery";
-import { SecondaryButton } from "@/components/property/detail/detail-parts";
 import { detailCopy } from "@/components/property/detail/detail-copy";
 import { LegalInfo } from "@/components/property/detail/legal-info";
 import { ReservationCard } from "@/components/property/detail/reservation-card";
@@ -47,7 +44,7 @@ import {
     Star,
 } from "@/components/ui/icons";
 import { PremiumButton } from "@/components/ui/premium";
-import { colors, fontFamily, radius, textSize, touchTarget, typography, type AppPalette } from '@/constants/theme';
+import { colors, fontFamily, radius, textSize, touchTarget, typography } from '@/constants/theme';
 import { propertyKeys } from "@/features/properties/api/property.keys";
 import { uniquePropertyImages } from "@/features/properties/property-images";
 import { fetchFavorites } from "@/features/properties/api/property.queries";
@@ -66,13 +63,13 @@ import { valuationCopy } from "@/features/properties/valuation-copy";
 import { interpolate, useCopy, useI18n } from "@/providers/i18n-context";
 import { useAppTheme } from "@/providers/theme-context";
 import { formatXaf } from "@/utils/formatters";
+import { RemoteImage, SkeletonBlock, SkeletonGroup } from '@/components/ui/skeleton';
 
 // Escala de espaciado de la pantalla: un solo margen lateral y un solo ritmo
 // vertical entre bloques evitan que cada sección invente el suyo.
 const gutter = 16;
 const sheetOverlap = 0;
 
-const blurhash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
 const HeroSlide = memo(function HeroSlide({
   uri,
   index,
@@ -103,12 +100,8 @@ const HeroSlide = memo(function HeroSlide({
       onPress={open}
       style={{ width, height }}
     >
-      <Image
-        source={{ uri }}
-        placeholder={{ blurhash }}
-        cachePolicy="disk"
-        contentFit="cover"
-        transition={180}
+      <RemoteImage
+        uri={uri}
         style={styles.heroImage}
         accessibilityLabel={`${title}, ${photoLabel}`}
       />
@@ -190,7 +183,7 @@ export default function PropertyDetailScreen() {
   );
 
   if (propertyQuery.isLoading) {
-    return <ScreenState palette={palette} label={t("loading")} loading />;
+    return <PropertyDetailSkeleton label={t("loading")} backLabel={t("back")} wide={wide} heroHeight={heroHeight} top={wide ? 14 : insets.top + 8} pageTop={wide ? insets.top + 12 : 0} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/explore')} />;
   }
   if (propertyQuery.isError) {
     return <AppErrorScreen kind="network" error={propertyQuery.error} onRetry={() => void propertyQuery.refetch()} />;
@@ -628,32 +621,48 @@ export default function PropertyDetailScreen() {
   );
 }
 
-function ScreenState({
-  palette,
-  label,
-  loading,
-  actionLabel,
-  onAction,
-}: {
-  palette: AppPalette;
+/** Misma estructura que el detalle, para que nada salte al llegar los datos. Se puede volver sin esperar. */
+function PropertyDetailSkeleton({ label, backLabel, wide, heroHeight, top, pageTop, onBack }: {
   label: string;
-  loading?: boolean;
-  actionLabel?: string;
-  onAction?: () => void;
+  backLabel: string;
+  wide: boolean;
+  heroHeight: number;
+  top: number;
+  pageTop: number;
+  onBack: () => void;
 }) {
+  const { palette } = useAppTheme();
   return (
-    <View style={[styles.center, { backgroundColor: palette.background }]}>
-      {loading && <ActivityIndicator color={palette.brand} size="large" />}
-      <Text selectable style={[styles.stateText, { color: palette.text }]}>
-        {label}
-      </Text>
-      {actionLabel && onAction && (
-        <SecondaryButton
-          label={actionLabel}
-          onPress={onAction}
-          palette={palette}
-        />
-      )}
+    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+      <View style={[styles.page, wide && styles.pageWide, { paddingTop: pageTop }]}>
+        <View>
+          <SkeletonGroup label={label}>
+            <View style={wide && styles.contentWide}>
+              <View style={wide && styles.mainColumn}>
+                <SkeletonBlock round={wide ? radius.xl : 0} style={wide ? styles.heroWide : { height: heroHeight }} />
+                <View style={[styles.sheet, styles.sheetLoading]}>
+                  <SkeletonBlock width="86%" height={26} />
+                  <SkeletonBlock width="54%" height={14} />
+                  <SkeletonBlock width="40%" height={14} />
+                  <View style={styles.hostLoading}>
+                    <SkeletonBlock width={48} height={48} round={24} />
+                    <View style={styles.hostLines}><SkeletonBlock width="52%" height={15} /><SkeletonBlock width="34%" height={12} /></View>
+                  </View>
+                  <SkeletonBlock height={13} />
+                  <SkeletonBlock width="94%" height={13} />
+                  <SkeletonBlock width="68%" height={13} />
+                </View>
+              </View>
+              {wide ? <SkeletonBlock width={340} height={300} round={radius.xl} /> : null}
+            </View>
+          </SkeletonGroup>
+          <View style={[styles.controls, { top }]}>
+            <GlassButton label={backLabel} onPress={onBack}>
+              <ArrowLeft color={colors.text} size={22} />
+            </GlassButton>
+          </View>
+        </View>
+      </View>
     </View>
   );
 }
@@ -813,6 +822,9 @@ const styles = StyleSheet.create({
   sheet: { paddingHorizontal: gutter + 8, paddingTop: 24, gap: 24 },
   // La foto va a sangre y el contenido empieza debajo, sin hoja redondeada encima.
   sheetOverlap: { marginTop: -sheetOverlap },
+  sheetLoading: { gap: 14 },
+  hostLoading: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 14 },
+  hostLines: { flex: 1, gap: 8 },
   intro: { alignItems: "flex-start", gap: 6 },
   block: { gap: 16 },
   directionsNote: { ...textSize.sm, fontFamily: fontFamily.regular },
@@ -860,17 +872,4 @@ const styles = StyleSheet.create({
   ctaAmount: { ...textSize.md, fontFamily: fontFamily.semibold, fontVariant: ["tabular-nums"] },
   ctaUnit: { ...textSize.xs, fontFamily: fontFamily.regular },
   ctaButtonWrap: { flexShrink: 0, maxWidth: "55%" },
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 14,
-    gap: 18,
-  },
-  stateText: {
-    maxWidth: 420,
-    textAlign: "center",
-    ...textSize.md,
-    fontFamily: fontFamily.bold,
-  },
 });

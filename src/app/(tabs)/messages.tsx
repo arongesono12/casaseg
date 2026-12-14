@@ -10,7 +10,7 @@ import { HeroStatusBar, useHeroScroll } from '@/components/hero-status-bar';
 import { ChatConversation } from '@/components/messaging/chat-conversation';
 import { ConversationRow, type OpenSwipeRow } from '@/components/messaging/conversation-row';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
-import { MessagesSquare, Sparkles } from '@/components/ui/icons';
+import { MessagesSquare } from '@/components/ui/icons';
 import { PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { fontFamily, textSize } from '@/constants/theme';
 import { partitionConversations } from '@/features/messaging/archived-chats';
@@ -22,6 +22,7 @@ import { useTabsLayout } from '@/hooks/use-tabs-layout';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const paneCopy = defineCopy({
   es: { pickTitle: 'Elige una conversación', pickBody: 'Los mensajes se abrirán aquí, junto a tu bandeja.' },
@@ -114,7 +115,7 @@ export default function MessagesScreen() {
         ListEmptyComponent={(
           <View style={styles.listEmpty}>
             {conversations.isLoading
-              ? <PremiumEmptyState icon={Sparkles} title={t('messagesLoadingTitle')} description={t('messagesLoadingBody')} loading />
+              ? <LoadingSkeleton variant="inbox" label={t('messagesLoadingTitle')} />
               : conversations.isError
                 ? <PremiumErrorState title={t('messagesErrorTitle')} description={t('connectionError')} onRetry={() => void conversations.refetch()} />
                 : <PremiumEmptyState icon={MessagesSquare} title={t('noConversations')} description={t('conversationHint')} actionLabel={t('exploreProperties')} onAction={() => router.push('/(tabs)/explore')} />}

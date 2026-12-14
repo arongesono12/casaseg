@@ -8,7 +8,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HeroStatusBar, useHeroScroll } from '@/components/hero-status-bar';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { PropertyCard } from '@/components/property/property-card';
-import { ArrowLeft, Heart, Map, Sparkles } from '@/components/ui/icons';
+import { ArrowLeft, Heart, Map } from '@/components/ui/icons';
 import { PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize, typography, type AppPalette } from '@/constants/theme';
 import { groupSavedByArea, type SavedCollection } from '@/features/properties/saved-collections';
@@ -25,6 +25,8 @@ import { useAuth } from '@/providers/auth-context';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
+import { useProfileIdQuery } from '@/features/auth/use-profile-id';
 
 const MAX_CONTENT_WIDTH = PROPERTY_GRID.maxWidth;
 const LIST_PADDING = PROPERTY_GRID.gutter;
@@ -74,6 +76,7 @@ export default function SavedScreen() {
   // Ancho fijo por celda: con flex:1 una última fila de un solo elemento se estiraría a todo el ancho.
   const favoritesUserId = useFavoritesUserId();
   const userId = favoritesUserId ?? 'guest';
+  const profile = useProfileIdQuery();
   const favorites = useQuery({ queryKey: propertyKeys.favorites(userId), queryFn: () => fetchFavorites(userId), enabled: Boolean(favoritesUserId) });
   const properties = useProperties(defaultPropertyFilters);
   const mutation = useFavoriteMutation(userId);
@@ -132,8 +135,9 @@ export default function SavedScreen() {
     );
   }
 
-  const isLoading = favorites.isLoading || properties.isLoading;
-  const isError = favorites.isError || properties.isError;
+  // Hasta saber quién es el usuario no se sabe qué ha guardado: sigue cargando, no está vacío.
+  const isError = favorites.isError || properties.isError || (!favoritesUserId && profile.isError);
+  const isLoading = !isError && (!favoritesUserId || favorites.isLoading || properties.isLoading);
 
   return (
     <SafeAreaView edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : ['left', 'right']} style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -167,9 +171,9 @@ export default function SavedScreen() {
           ItemSeparatorComponent={CollectionSeparator}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={isLoading
-            ? <PremiumEmptyState icon={Sparkles} title={t('savedLoadingTitle')} description={t('savedLoadingBody')} loading />
+            ? <LoadingSkeleton variant="collection" label={t('savedLoadingTitle')} />
             : isError
-              ? <PremiumErrorState title={t('savedErrorTitle')} description={t('savedErrorBody')} onRetry={() => { void favorites.refetch(); void properties.refetch(); }} />
+              ? <PremiumErrorState title={t('savedErrorTitle')} description={t('savedErrorBody')} onRetry={() => { if (favoritesUserId) void favorites.refetch(); else void profile.refetch(); void properties.refetch(); }} />
               : <PremiumEmptyState icon={Heart} title={copy.start} description={copy.startBody} actionLabel={t('exploreProperties')} onAction={() => router.push('/(tabs)/explore')} />}
           showsVerticalScrollIndicator={false}
         />

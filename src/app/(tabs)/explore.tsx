@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ListRenderItem } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExploreMenu } from '@/components/explore-menu';
@@ -10,7 +10,7 @@ import { FilterSheet, type FilterSheetHandle } from '@/components/filter-sheet';
 import { NotificationSheet } from '@/components/notification-sheet';
 import { PromoCarousel } from '@/components/promotions/promo-carousel';
 import { PropertyCard } from '@/components/property/property-card';
-import { BedDouble, Bell, Building2, Door, FilterHorizontal, Grid2X2, Home, Map, Menu, Search, Sparkles, type AppIcon } from '@/components/ui/icons';
+import { Bell, FilterHorizontal, Home, Map, Menu, Search } from '@/components/ui/icons';
 import { PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize, type AppPalette } from '@/constants/theme';
 import { propertyKeys } from '@/features/properties/api/property.keys';
@@ -31,6 +31,7 @@ import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { useExplorerStore } from '@/stores/explorer-store';
 import type { Property } from '@/types';
+import { PropertyGridSkeleton } from '@/components/ui/skeleton';
 
 const MAX_CONTENT_WIDTH = PROPERTY_GRID.maxWidth;
 const HEADER_GUTTER = 16;
@@ -42,10 +43,8 @@ const headerCopy = defineCopy({
   en: { search: 'Where are you looking?', all: 'All', anyType: 'Any type', anyPrice: 'Any price', upTo: 'Up to {price}', heading: 'Homes for you' },
 });
 
-const categoryIcons: Record<string, AppIcon> = { Todos: Grid2X2, Apartamentos: Building2, Casas: Home, Estudios: Door, Habitaciones: BedDouble, Especiales: Sparkles };
-
-/** Pestaña de categoría con icono y subrayado, como la tira de categorías de la referencia. */
-const CategoryTab = memo(function CategoryTab({ label, icon: Icon, selected, palette, onPress }: { label: string; icon: AppIcon; selected: boolean; palette: AppPalette; onPress: () => void }) {
+/** Pestaña de categoría: solo texto y subrayado, para no cargar la cabecera. */
+const CategoryTab = memo(function CategoryTab({ label, selected, palette, onPress }: { label: string; selected: boolean; palette: AppPalette; onPress: () => void }) {
   const handlePress = () => {
     haptics.selection();
     onPress();
@@ -59,7 +58,6 @@ const CategoryTab = memo(function CategoryTab({ label, icon: Icon, selected, pal
       accessibilityState={{ selected }}
       onPress={handlePress}
       style={({ pressed }) => [styles.category, { borderBottomColor: selected ? palette.brandIcon : 'transparent' }, pressed && styles.pressed]}>
-      <Icon color={tone} size={24} strokeWidth={selected ? 1.9 : 1.5} />
       <Text numberOfLines={1} style={[styles.categoryText, { color: tone }, selected && styles.categoryTextSelected]}>{label}</Text>
     </Pressable>
   );
@@ -191,7 +189,6 @@ export default function ExploreScreen() {
               <CategoryTab
                 key={category}
                 label={category === 'Todos' ? headerLabels.all : propertyCategoryLabel(category, t, narrowViewport)}
-                icon={categoryIcons[category] ?? Home}
                 selected={filters.category === category}
                 palette={palette}
                 onPress={() => setCategory(category)}
@@ -216,13 +213,13 @@ export default function ExploreScreen() {
           {showPromos ? <PromoCarousel gutter={LIST_PADDING} onOpenMap={openMap} /> : null}
           {properties.length ? <View style={styles.featuredHeading}><Text accessibilityRole="header" style={[styles.featuredTitle, { color: palette.text }]}>{headerLabels.heading}</Text></View> : null}
         </View> : undefined}
-        ListEmptyComponent={propertyQuery.isLoading
-          ? <PremiumEmptyState icon={Sparkles} title={t('exploreLoadingTitle')} description={t('exploreLoadingBody')} loading />
+        ListEmptyComponent={propertyQuery.isPending
+          ? <PropertyGridSkeleton label={t('exploreLoadingTitle')} columns={columns} itemWidth={itemWidth} />
           : propertyQuery.isError
             ? <PremiumErrorState title={t('exploreErrorTitle')} description={t('propertyLoadError')} onRetry={() => void propertyQuery.refetch()} />
             : <PremiumEmptyState icon={Home} title={t('exploreEmptyTitle')} description={t('noPropertyResults')} actionLabel={t('changeFilters')} onAction={() => sheetRef.current?.present()} />}
         ListFooterComponent={propertyQuery.isFetchingNextPage ? <View style={styles.listFooter}>
-          <View style={styles.pageLoader}><ActivityIndicator color={palette.brandIcon} /><Text style={[styles.pageLoaderText, { color: palette.textSecondary }]}>{t('loadingMoreProperties')}</Text></View>
+          <PropertyGridSkeleton label={t('loadingMoreProperties')} columns={columns} itemWidth={itemWidth} count={columns} />
         </View> : undefined}
         contentContainerStyle={[styles.listContent, { paddingBottom: Platform.OS === 'android' ? 88 : 140 }]}
         columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
@@ -271,18 +268,16 @@ const styles = StyleSheet.create({
   searchSummary: { ...textSize.xs, fontFamily: fontFamily.regular },
   searchFilter: { width: 40, height: 40, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   categories: { flexDirection: 'row', gap: 24, paddingHorizontal: 4 },
-  category: { minHeight: 56, minWidth: 48, alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 4, paddingBottom: 8, borderBottomWidth: 2 },
-  categoryText: { ...textSize.xs, fontFamily: fontFamily.medium },
+  category: { minHeight: 44, minWidth: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2 },
+  categoryText: { ...textSize.sm, fontFamily: fontFamily.medium },
   categoryTextSelected: { fontFamily: fontFamily.semibold },
   listContent: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: LIST_PADDING, paddingTop: 20 },
   featuredHeading: { minHeight: 36, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   featuredTitle: { ...textSize.xxl, fontFamily: fontFamily.semibold, letterSpacing: -0.2, flex: 1 },
-  listFooter: { paddingTop: 24, gap: 12 },
+  listFooter: { paddingTop: 28 },
   gridRow: { gap: GRID_GAP },
   gridItem: { minWidth: 0 },
   separator: { height: 28 },
-  pageLoader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  pageLoaderText: { ...textSize.sm, fontFamily: fontFamily.semibold },
   // Píldora negra flotante, como el botón «Map» de la referencia.
   mapButton: { position: 'absolute', alignSelf: 'center', borderRadius: radius.pill, overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.24)' },
   mapFill: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.brand },

@@ -14,6 +14,7 @@ import { fetchAdminProperties, setAdminPropertyStatus, type AdminProperty, type 
 import { adminCopy, statusLabel } from '@/features/admin/admin-copy';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 type LegalFilter = 'all' | AdminProperty['legalStatus'];
 const propertiesCopy = defineCopy({
@@ -58,7 +59,7 @@ export default function AdminProperties() {
         })}
       </View>
 
-      {properties.isLoading ? <PremiumEmptyState icon={Building2} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {properties.isLoading ? <LoadingSkeleton variant="media" label={copy.loadingTitle} /> : null}
       {properties.isError ? <PremiumErrorState title={copy.errorTitle} description={shared.retryBody} onRetry={() => void properties.refetch()} /> : null}
       {!properties.isLoading && !properties.isError && !filteredProperties.length ? <PremiumEmptyState icon={ShieldCheck} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
       {moderation.error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{interpolate(copy.moderationError, { message: moderation.error.message })}</Text> : null}

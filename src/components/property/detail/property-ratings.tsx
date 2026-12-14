@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { InfoSheet } from '@/components/property/detail/listing-sections';
 
@@ -15,6 +15,7 @@ import { interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const MAX_COMMENTS = 10;
 
@@ -88,7 +89,7 @@ export function PropertyRatings({ propertyId, onRate }: { propertyId: string; on
         <PremiumButton label={copy.rateAction} icon={Star} onPress={onRate} variant="secondary" size="sm" />
       </View>
 
-      {ratings.isPending ? <ActivityIndicator color={palette.brandIcon} /> : null}
+      {ratings.isPending ? <LoadingSkeleton variant="notification" count={2} label={copy.sectionTitle} /> : null}
       {ratings.isError ? (
         <View style={styles.gap}>
           <Text style={{ color: palette.errorText }}>{copy.loadRatingsError}</Text>

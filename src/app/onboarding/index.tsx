@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   ScrollView,
@@ -46,6 +45,7 @@ import { useWindowSize } from '@/hooks/use-window-size';
 import { appStorage } from '@/lib/local-storage';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 const discoverArtworkLight = require('../../../assets/images/onboarding/onboarding-discover-stitch-blue.png');
 const discoverArtworkDark = require('../../../assets/images/onboarding/onboarding-discover-stitch-dark.png');
 const getStartedArtworkLight = require('../../../assets/images/onboarding/onboarding-get-started-stitch-blue.png');
@@ -336,8 +336,7 @@ function CommunityContent({ active, community, error, loading, onRetry, planCoun
   if (loading) {
     return (
       <View style={styles.communityState}>
-        <ActivityIndicator color={palette.brandIcon} size="large" />
-        <Text style={[styles.stateText, { color: palette.textSecondary }]}>{t('onboardingCommunityLoading')}</Text>
+        <View style={styles.communityLoading}><LoadingSkeleton variant="metrics" label={t('onboardingCommunityLoading')} /></View>
       </View>
     );
   }
@@ -710,6 +709,7 @@ const styles = StyleSheet.create({
   communityPageWide: { justifyContent: 'center' },
   communityDataWide: { flex: 0, flexBasis: 'auto', paddingVertical: spacing.xxxl },
   communityActionsWide: { marginTop: 0 },
+  communityLoading: { width: '100%' },
   communityState: { minHeight: 160, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 20 },
   stats: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: spacing.xs },
   stat: { flex: 1, minHeight: 100, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.sm },

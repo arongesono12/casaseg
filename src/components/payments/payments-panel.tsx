@@ -52,6 +52,7 @@ import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-cont
 import { useAppTheme } from '@/providers/theme-context';
 import { formatXaf } from '@/utils/formatters';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 // Los textos de anulación, retorno y saldo insuficiente son los de la web (rentalPayments.*).
 const paymentsCopy = defineCopy({
@@ -236,9 +237,9 @@ export function PaymentsPanel() {
   return (
     <View style={styles.panel}>
       <View style={styles.metrics}>
-        <MetricCard label={copy.operations} value={orders.isLoading ? '—' : orders.data?.length ?? 0} icon={Wallet} />
-        <MetricCard label={copy.completedMetric} value={orders.isLoading ? '—' : completed.length} icon={CheckCircle2} tone={colors.success} />
-        <MetricCard label={copy.confirmedTotal} value={orders.isLoading ? '—' : total ? formatXaf(total, undefined, locale) : '0'} icon={CreditCard} tone={colors.primary} />
+        <MetricCard label={copy.operations} loading={orders.isLoading} value={orders.data?.length ?? 0} icon={Wallet} />
+        <MetricCard label={copy.completedMetric} loading={orders.isLoading} value={completed.length} icon={CheckCircle2} tone={colors.success} />
+        <MetricCard label={copy.confirmedTotal} loading={orders.isLoading} value={total ? formatXaf(total, undefined, locale) : '0'} icon={CreditCard} tone={colors.primary} />
       </View>
 
       {notice && noticeLook ? (
@@ -345,7 +346,7 @@ export function PaymentsPanel() {
 
       <SectionTitle title={copy.historyTitle} detail={copy.historyDetail} action={pending ? <StatusPill label={interpolate(copy.inProgress, { count: pending })} tone={colors.warning} icon={Clock} /> : undefined} />
 
-      {orders.isLoading ? <PremiumEmptyState icon={Wallet} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {orders.isLoading ? <LoadingSkeleton variant="card" label={copy.loadingTitle} /> : null}
       {orders.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void orders.refetch()} /> : null}
       {!orders.isLoading && !orders.isError && !orders.data?.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
 

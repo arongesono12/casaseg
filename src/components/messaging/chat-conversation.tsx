@@ -4,7 +4,7 @@ import { MessageComposer } from '@/components/messaging/message-composer';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Platform, FlatList, Pressable, StyleSheet, Text, View, type ListRenderItem, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
@@ -23,6 +23,7 @@ import { iconRipple } from '@/lib/press-feedback';
 import { useAuth } from '@/providers/auth-context';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { SkeletonBlock, SkeletonGroup } from '@/components/ui/skeleton';
 
 const encounterButtonCopy = { es: 'Solicitar visita', fr: 'Demander une visite', en: 'Request a visit' } as const;
 const manageVisitCopy = { es: 'Gestionar visita', fr: 'Gérer la visite', en: 'Manage visit' } as const;
@@ -169,7 +170,7 @@ export function ChatConversation({ route, title: titleParam, intent, embedded = 
 
   return (
     <SafeAreaView edges={embedded ? ['top', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: palette.surface }]}>
-      <AdaptiveKeyboardView insideTabs={embedded} style={styles.safe}>
+      <AdaptiveKeyboardView style={styles.safe}>
         <ChatHeader
           name={contactName}
           avatar={conversation?.avatar}
@@ -194,7 +195,7 @@ export function ChatConversation({ route, title: titleParam, intent, embedded = 
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.messages}
-            ListEmptyComponent={messages.isLoading ? undefined : (
+            ListEmptyComponent={chatIdQuery.isPending || messages.isPending ? <ChatSkeleton label={t('loading')} /> : (
               // Lista invertida: el vacío también se dibuja invertido.
               <View style={[styles.emptyWrap, styles.flipped]}>
                 <View style={[styles.dayPill, { backgroundColor: chat.dayPill }]}>
@@ -218,10 +219,25 @@ export function ChatConversation({ route, title: titleParam, intent, embedded = 
 
 const CHAT_REFRESH_MS = 8_000;
 
+const BUBBLES = [{ own: false, width: '62%', height: 44 }, { own: false, width: '44%', height: 44 }, { own: true, width: '56%', height: 64 }, { own: false, width: '70%', height: 64 }, { own: true, width: '38%', height: 44 }] as const;
+
+/** Burbujas a ambos lados mientras llegan los mensajes; se voltea porque la lista está invertida. */
+function ChatSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonGroup label={label} style={styles.flipped}>
+      <View style={styles.bubbles}>
+        {BUBBLES.map((bubble, index) => <SkeletonBlock key={index} width={bubble.width} height={bubble.height} round={18} style={{ alignSelf: bubble.own ? 'flex-end' : 'flex-start' }} />)}
+      </View>
+    </SkeletonGroup>
+  );
+}
+
 const styles = StyleSheet.create({
+  bubbles: { gap: 10, paddingVertical: 12 },
   safe: { flex: 1 },
   flex: { flex: 1 },
-  flipped: { transform: [{ scaleY: -1 }] },
+  // Debe deshacer el mismo giro que aplica la lista: en Android es en los dos ejes y, si no, el texto sale en espejo.
+  flipped: { transform: Platform.OS === 'android' ? [{ scale: -1 }] : [{ scaleY: -1 }] },
   messages: { paddingHorizontal: 12, paddingVertical: 10, flexGrow: 1 },
   dayPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 16, paddingHorizontal: 16 },

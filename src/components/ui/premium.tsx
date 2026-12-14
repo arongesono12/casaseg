@@ -9,6 +9,7 @@ import { haptics } from '@/lib/haptics';
 import { iconRipple, onBrandRipple, pressRipple, usesRipple } from '@/lib/press-feedback';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { SkeletonBlock, SkeletonGroup } from '@/components/ui/skeleton';
 
 export type IconComponent = (props: IconProps) => ReactNode;
 
@@ -141,12 +142,12 @@ type EmptyStateProps = {
   loading?: boolean;
 };
 
-export function PremiumEmptyState({ icon: Icon, title, description, actionLabel, onAction, loading = false }: EmptyStateProps) {
+export function PremiumEmptyState({ icon: Icon, title, description, actionLabel, onAction }: EmptyStateProps) {
   const { palette } = useAppTheme();
   return (
-    <View accessibilityLiveRegion={loading ? 'polite' : 'none'} style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <View accessibilityLabel={loading ? title : undefined} accessibilityRole={loading ? 'progressbar' : undefined} style={styles.emptyIcon}>
-        {loading ? <ActivityIndicator color={palette.brandIcon} /> : <Icon color={palette.brandIcon} size={32} strokeWidth={1.4} />}
+    <View style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      <View style={styles.emptyIcon}>
+        <Icon color={palette.brandIcon} size={32} strokeWidth={1.4} />
       </View>
       <Text style={[styles.emptyTitle, { color: palette.text }]}>{title}</Text>
       <Text style={[styles.emptyDescription, { color: palette.textSecondary }]}>{description}</Text>
@@ -173,13 +174,14 @@ export function SectionTitle({ title, detail, action }: { title: string; detail?
   );
 }
 
-export function MetricCard({ label, value, icon: Icon, tone = colors.brand }: { label: string; value: string | number; icon: IconComponent; tone?: string }) {
+export function MetricCard({ label, value, icon: Icon, tone = colors.brand, loading = false }: { label: string; value: string | number; icon: IconComponent; tone?: string; /** Aún no hay cifra: un cero aquí sería falso. */ loading?: boolean }) {
   const { palette } = useAppTheme();
   return (
     <View style={[styles.metric, { backgroundColor: palette.surface, borderColor: palette.border }]}>
       {/* Icono, cifra y etiqueta apilados: en tres columnas de 375 px la etiqueta no cabe junto al icono. */}
       <Icon color={tone === colors.brand ? palette.brandIcon : tone} size={20} />
-      <Text selectable numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.metricValue, { color: palette.text }]}>{value}</Text>
+      {loading ? <SkeletonGroup label={label}><SkeletonBlock width="60%" height={textSize.xl.lineHeight} /></SkeletonGroup>
+        : <Text selectable numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.metricValue, { color: palette.text }]}>{value}</Text>}
       <Text numberOfLines={2} style={[styles.metricLabel, { color: palette.textSecondary }]}>{label}</Text>
     </View>
   );

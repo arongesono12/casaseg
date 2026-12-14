@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ModalSafeArea } from '@/components/modal-safe-area';
 
 import { Bell, CheckCircle2, Trash2, X } from '@/components/ui/icons';
@@ -13,6 +13,7 @@ import { useNotifications } from '@/providers/notification-context';
 import { useAuth } from '@/providers/auth-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const copy = defineCopy({
   es: { empty: 'No tienes notificaciones por ahora.', error: 'No pudimos cargar las notificaciones.', retry: 'Reintentar', close: 'Cerrar notificaciones', remove: 'Eliminar notificación', deleteError: 'No se pudo eliminar la notificación. Inténtalo de nuevo.' },
@@ -85,7 +86,7 @@ export function NotificationSheet({ userId, visible, onClose }: NotificationShee
             <Text style={[styles.markAllText, { color: palette.brandText }]}>{t('markRead')}</Text>
           </Pressable> : null}
           {deleteError ? <Text accessibilityRole="alert" style={[styles.deleteError, { color: palette.text }]}>{deleteError}</Text> : null}
-          {notifications.isPending ? <View style={styles.state}><ActivityIndicator color={palette.brandIcon} /></View>
+          {notifications.isPending ? <View style={styles.loading}><LoadingSkeleton variant="notification" label={t('loading')} count={4} /></View>
             : notifications.isError ? <View style={styles.state}>
               <Text style={[styles.stateText, { color: palette.textSecondary }]}>{labels.error}</Text>
               <Pressable accessibilityRole="button" onPress={() => void notifications.refetch()}><Text style={[styles.retry, { color: palette.brandText }]}>{labels.retry}</Text></Pressable>
@@ -123,6 +124,7 @@ export function NotificationSheet({ userId, visible, onClose }: NotificationShee
 }
 
 const styles = StyleSheet.create({
+  loading: { paddingHorizontal: 20 },
   heading: { minHeight: 58, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
   titleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
   title: { flexShrink: 1, fontFamily: fontFamily.bold, ...textSize.md },

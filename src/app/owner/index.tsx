@@ -21,6 +21,7 @@ import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { LoadingSkeleton, SkeletonBlock, SkeletonGroup } from '@/components/ui/skeleton';
 
 const ownerHomeCopy = defineCopy({
   es: { propertiesDetail: 'Edita, publica y controla el estado de tus anuncios.', requestsDetail: 'Revisa y responde solicitudes de visita.', paymentsDetail: 'Consulta operaciones y cobros confirmados.', contractsDetail: 'Gestiona documentos, versiones y firmas.', subscriptionDetail: 'Mejora la visibilidad y tus herramientas.', professional: 'Profesional', properties: 'Propiedades', pendingVisits: 'Visitas pendientes', completedPayments: 'Pagos completados', newListing: 'Nueva publicación', createDetail: 'Crea un anuncio atractivo con fotos, características y precio.', hubTitle: 'Centro de gestión' },
@@ -133,13 +134,13 @@ export default function OwnerHome() {
         <View style={twoPanes ? styles.column : styles.content}>
         <View style={pageStyle}>
           <View style={styles.overviewMetrics}>
-            <MetricCard label={t('myProperties')} value={ownerProperties.data?.length ?? 0} icon={Building2} />
-            <MetricCard label={t('requests')} value={pending.length} icon={Calendar} tone={palette.brandIcon} />
-            <MetricCard label={t('contracts')} value={stats.data?.agreements ?? 0} icon={FileText} tone={palette.brandIcon} />
+            <MetricCard loading={ownerProperties.isPending} label={t('myProperties')} value={ownerProperties.data?.length ?? 0} icon={Building2} />
+            <MetricCard loading={requests.isPending} label={t('requests')} value={pending.length} icon={Calendar} tone={palette.brandIcon} />
+            <MetricCard loading={stats.isLoading} label={t('contracts')} value={stats.data?.agreements ?? 0} icon={FileText} tone={palette.brandIcon} />
           </View>
 
           <View accessibilityRole="tablist" style={styles.segments}>
-            {([['pending', t('pendingCount', { count: String(pending.length) })], ['confirmed', t('confirmedVisits')]] as const).map(([key, label]) => {
+            {([['pending', t('pendingCount', { count: requests.isPending ? '…' : String(pending.length) })], ['confirmed', t('confirmedVisits')]] as const).map(([key, label]) => {
               const selected = view === key;
               return (
                 <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected }} android_ripple={pressRipple} onPress={() => setView(key)} style={({ pressed }) => [styles.segment, { borderColor: selected ? palette.brand : palette.border, backgroundColor: selected ? palette.brand : palette.surface }, pressed && styles.pressed]}>
@@ -155,9 +156,13 @@ export default function OwnerHome() {
                 <Text numberOfLines={2} style={[styles.requestTitle, { color: palette.text }]}>{request.propertyTitle}</Text>
                 <Text style={[styles.caption, { color: palette.textSecondary }]}>{formatDate(request.proposedAt, locale)}</Text>
               </Pressable>
+            )) : requests.isPending ? [0, 1].map((key) => (
+              <View key={key} style={[styles.requestCard, { borderColor: palette.border }]}>
+                <SkeletonGroup label={t('loading')}><View style={styles.requestLoading}><SkeletonBlock width="50%" height={12} /><SkeletonBlock width="86%" height={16} /><SkeletonBlock width="64%" height={12} /></View></SkeletonGroup>
+              </View>
             )) : (
               <View style={[styles.requestCard, styles.emptyCard, { borderColor: palette.border }]}>
-                <Text style={[styles.caption, { color: palette.textSecondary }]}>{requests.isLoading ? t('loading') : t('noVisitRequests')}</Text>
+                <Text style={[styles.caption, { color: palette.textSecondary }]}>{t('noVisitRequests')}</Text>
               </View>
             )}
           </ScrollView>
@@ -186,7 +191,7 @@ export default function OwnerHome() {
               })}
               <Text style={[styles.caption, { color: palette.textSecondary }]}>{statsText.contacts} · {statsText.properties}: {stats.data.trend.reduce((sum, item) => sum + item.properties, 0)}</Text>
             </View>
-          </> : stats.isLoading ? <Text style={[styles.caption, { color: palette.textSecondary }]}>{t('loading')}</Text> : <View style={styles.group}><Text style={[styles.caption, { color: palette.errorText }]}>{statsText.unavailable}</Text><PremiumButton variant="secondary" label={statsText.retry} onPress={() => void stats.refetch()} /></View>}
+          </> : stats.isLoading ? <LoadingSkeleton variant="metrics" label={t('loading')} /> : <View style={styles.group}><Text style={[styles.caption, { color: palette.errorText }]}>{statsText.unavailable}</Text><PremiumButton variant="secondary" label={statsText.retry} onPress={() => void stats.refetch()} /></View>}
         </View>
 
         </View>
@@ -217,7 +222,7 @@ export default function OwnerHome() {
                 </View>
               </View>
             )) : recentActivity.isLoading ? (
-              <Text style={[styles.caption, { color: palette.textSecondary }]}>{activityText.loading}</Text>
+              <LoadingSkeleton variant="notification" count={3} label={activityText.loading} />
             ) : recentActivity.isError ? (
               <View style={styles.group}><Text style={[styles.caption, { color: palette.errorText }]}>{activityText.unavailable}</Text><PremiumButton variant="secondary" label={statsText.retry} onPress={() => void recentActivity.refetch()} /></View>
             ) : (
@@ -255,6 +260,7 @@ function ManageRow({ link, palette, first }: { link: ManageLink; palette: AppPal
 }
 
 const styles = StyleSheet.create({
+  requestLoading: { gap: 10 },
   safe: { flex: 1 },
   content: { gap: spacing.lg },
   contentWide: { width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: spacing.lg },

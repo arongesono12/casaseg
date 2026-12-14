@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { CheckCircle2, FileText } from '@/components/ui/icons';
-import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
+import { PremiumButton, StatusPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize, touchTarget } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { fetchProperty } from '@/features/properties/api/property.queries';
@@ -16,6 +16,7 @@ import { DEFAULT_LEASE_TERMS, validLeaseTerms, type LeaseContractTerms } from '@
 import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const templateCopy = defineCopy({
   es: { title: 'Plantilla de contrato', subtitle: 'Estos términos se copian en cada contrato nuevo de esta vivienda. Los contratos ya generados no cambian.', loading: 'Cargando plantilla', name: 'Título del contrato', duration: 'Duración (meses)', deposit: 'Fianza (FCFA)', paymentDay: 'Día de pago del mes', notice: 'Preaviso (días)', occupants: 'Ocupantes permitidos', pets: 'Se permiten mascotas', maintenance: 'Conservación y averías', rules: 'Normas de la vivienda', inventory: 'Inventario y estado de entrega', clauses: 'Cláusulas adicionales', save: 'Guardar y activar', saved: 'Plantilla activa · versión {version}', active: 'Activa', draft: 'Borrador', invalid: 'Revisa los números: deben ser enteros positivos y el día de pago entre 1 y 28.', done: 'Volver' },
@@ -34,7 +35,7 @@ export default function ContractTemplateScreen() {
 
   return (
     <RouteScreen title={copy.title} description={copy.subtitle}>
-      {template.isPending ? <PremiumEmptyState icon={FileText} title={copy.loading} description="" loading /> : null}
+      {template.isPending ? <LoadingSkeleton variant="form" label={copy.loading} /> : null}
       {template.isError ? <Text accessibilityRole="alert" style={[styles.label, { color: palette.errorText }]}>{template.error.message}</Text> : null}
       {template.isSuccess ? <TemplateForm propertyId={propertyId} initial={template.data} /> : null}
     </RouteScreen>

@@ -7,6 +7,7 @@ import { colors, radius, typography } from '@/constants/theme';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatXaf } from '@/utils/formatters';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 export const operationsCopy = defineCopy({
   es: { revenue: 'Ingresos de plataforma', revenueBody: 'Cuenta receptora y cobros de suscripciones por FondosEG.', payouts: 'Liquidaciones', payoutsBody: 'Cuentas receptoras y abonos a propietarios.', audit: 'Auditoría', auditBody: 'Actividad administrativa registrada en la plataforma.', contracts: 'Auditoría de contratos', contractsBody: 'Contratos de alquiler y documentos firmados.', loading: 'Cargando', empty: 'Sin resultados', error: 'No se pudieron cargar los datos', retryBody: 'Comprueba la conexión y vuelve a intentarlo.', more: 'Ver más', refresh: 'Actualizar', cancel: 'Cancelar', all: 'Todos', pending: 'Pendiente', processing: 'En proceso', completed: 'Completado', failed: 'Fallido', held: 'Retenido', manual_review: 'Revisión manual', verified: 'Verificada', rejected: 'Rechazada', disabled: 'Desactivada' },
@@ -49,7 +50,8 @@ export function OperationFilters({ options, value, onChange }: { options: readon
 export function OperationListState({ pending, error, empty, onRetry }: { pending: boolean; error: boolean; empty: boolean; onRetry: () => void }) {
   const copy = useCopy(operationsCopy);
   if (error) return <PremiumErrorState title={copy.error} description={copy.retryBody} onRetry={onRetry} />;
-  if (pending || empty) return <PremiumEmptyState icon={Wallet} title={pending ? copy.loading : copy.empty} description="" loading={pending} />;
+  if (pending) return <LoadingSkeleton variant="card" label={copy.loading} />;
+  if (empty) return <PremiumEmptyState icon={Wallet} title={copy.empty} description="" />;
   return null;
 }
 

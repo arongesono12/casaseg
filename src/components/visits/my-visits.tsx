@@ -16,6 +16,7 @@ import { useAppTheme } from '@/providers/theme-context';
 import { useAuth } from '@/providers/auth-context';
 
 import { fontFamily, textSize } from '@/constants/theme';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 const myVisitsCopy = defineCopy({
   es: { title: 'Mis visitas', subtitle: 'Sigue el estado de las visitas que has solicitado.', upcoming: 'Próximas', upcomingDetail: 'Pendientes de respuesta o ya confirmadas.', history: 'Historial', historyDetail: 'Visitas pasadas, rechazadas o canceladas.', loadingTitle: 'Cargando tus visitas', loadingBody: 'Estamos consultando tus solicitudes.', errorTitle: 'No pudimos cargar tus visitas', errorBody: 'Comprueba tu conexión y vuelve a intentarlo.', emptyTitle: 'Aún no has pedido ninguna visita', guestTitle: 'Inicia sesión para ver tus visitas', guestBody: 'Cuando pidas visitar una vivienda, aquí verás la fecha, el lugar y si el propietario la ha confirmado.', signIn: 'Iniciar sesión', emptyBody: 'Abre una vivienda, pulsa «Reservar visita» y escribe al propietario. Después podrás proponer día y hora desde el chat.', explore: 'Explorar viviendas', cancel: 'Cancelar visita', updateError: 'No se pudo cancelar la visita: {message}' },
   fr: { title: 'Mes visites', subtitle: 'Suivez l’état des visites que vous avez demandées.', upcoming: 'À venir', upcomingDetail: 'En attente de réponse ou déjà confirmées.', history: 'Historique', historyDetail: 'Visites passées, refusées ou annulées.', loadingTitle: 'Chargement de vos visites', loadingBody: 'Nous consultons vos demandes.', errorTitle: 'Impossible de charger vos visites', errorBody: 'Vérifiez votre connexion et réessayez.', emptyTitle: 'Aucune visite demandée', guestTitle: 'Connectez-vous pour voir vos visites', guestBody: 'Quand vous demanderez une visite, vous verrez ici la date, le lieu et la confirmation du propriétaire.', signIn: 'Se connecter', emptyBody: 'Ouvrez un logement, touchez « Réserver une visite » et écrivez au propriétaire. Vous pourrez ensuite proposer une date depuis le chat.', explore: 'Explorer les logements', cancel: 'Annuler la visite', updateError: 'Impossible d’annuler la visite : {message}' },
@@ -64,7 +65,7 @@ export function MyVisits({ inTab = false }: { inTab?: boolean }) {
   return (
     <RouteScreen maxWidth={inColumns ? 1120 : undefined} title={copy.title} description={copy.subtitle} showBack={!inTab}>
       {!isAuthenticated ? <PremiumEmptyState icon={Calendar} title={copy.guestTitle} description={copy.guestBody} actionLabel={copy.signIn} onAction={() => router.push('/(auth)/login')} /> : null}
-      {isLoading && !requests.isError ? <PremiumEmptyState icon={Calendar} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {isLoading && !requests.isError ? <LoadingSkeleton variant="visit" label={copy.loadingTitle} /> : null}
       {requests.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void requests.refetch()} /> : null}
       {isAuthenticated && !isLoading && !requests.isError && !requests.data?.length ? (
         <PremiumEmptyState icon={Search} title={copy.emptyTitle} description={copy.emptyBody} actionLabel={copy.explore} onAction={() => router.push('/(tabs)/explore')} />

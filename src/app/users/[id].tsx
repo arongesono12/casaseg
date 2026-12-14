@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -7,8 +6,8 @@ import { PropertyCard } from '@/components/property/property-card';
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { CoverSocialLinks } from '@/components/profile/cover-social-links';
 import { RouteScreen } from '@/components/route-screen';
-import { Building2, UserRound } from '@/components/ui/icons';
-import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
+import { Building2 } from '@/components/ui/icons';
+import { PremiumButton, StatusPill } from '@/components/ui/premium';
 import { UserAvatar } from '@/components/user-avatar';
 import { fontFamily, radius, textSize, uiDensity } from '@/constants/theme';
 import { useWindowSize } from '@/hooks/use-window-size';
@@ -16,6 +15,7 @@ import { fetchVisibleUserProfile, fetchVisibleUserProperties } from '@/features/
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
+import { PropertyGridSkeleton, RemoteImage, SkeletonBlock, SkeletonGroup } from '@/components/ui/skeleton';
 
 const copy = defineCopy({
   es: { title: 'Perfil público', subtitle: 'Conoce a la persona detrás de cada conversación.', loading: 'Cargando perfil…', unavailable: 'Perfil no disponible', unavailableBody: 'Este perfil no existe o su propietario decidió mantenerlo privado.', error: 'No pudimos abrir el perfil', errorBody: 'Comprueba tu conexión e inténtalo de nuevo.', retry: 'Reintentar', about: 'Sobre esta persona', listings: 'Viviendas publicadas', noListings: 'Este usuario todavía no tiene viviendas publicadas.', memberSince: 'Miembro desde', owner: 'Propietario', client: 'Cliente', admin: 'Equipo CasasEG' },
@@ -54,13 +54,26 @@ export default function VisibleUserProfileScreen() {
   return (
     <RouteScreen title={text.title} description={text.subtitle} maxWidth={760} wideContent>
       {!user ? (
-        <PremiumEmptyState icon={UserRound} title={text.loading} description="" loading />
+        <View style={styles.group}>
+          <SkeletonGroup label={text.loading}>
+            <View style={[styles.profileCard, { borderColor: palette.border }]}>
+              <SkeletonBlock round={0} style={styles.cover} />
+              <View style={[styles.identity, styles.identityLoading]}>
+                <SkeletonBlock width={96} height={96} round={48} style={{ borderWidth: 4, borderColor: palette.background }} />
+                <SkeletonBlock width={96} height={22} round={radius.pill} />
+                <SkeletonBlock width="58%" height={22} />
+                <SkeletonBlock width="40%" height={12} />
+              </View>
+            </View>
+          </SkeletonGroup>
+          <PropertyGridSkeleton label={text.loading} columns={twoColumns ? 2 : 1} itemWidth={cardWidth} count={2} />
+        </View>
       ) : (
         <View style={twoPanes ? styles.columns : styles.group}>
           <View style={twoPanes ? styles.identityColumn : styles.group}>
           <View style={[styles.profileCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <View style={[styles.cover, { backgroundColor: palette.subtle }]}>
-              {coverImage ? <Image source={{ uri: coverImage }} contentFit="cover" cachePolicy="disk" style={StyleSheet.absoluteFill} /> : null}
+              {coverImage ? <RemoteImage uri={coverImage} style={StyleSheet.absoluteFill} /> : null}
               <CoverSocialLinks links={user.socialLinks} />
             </View>
             <View style={styles.identity}>
@@ -103,6 +116,8 @@ export default function VisibleUserProfileScreen() {
                 ))}
               </View>
             </View>
+          ) : listings.isLoading ? (
+            <PropertyGridSkeleton label={text.listings} columns={twoColumns ? 2 : 1} itemWidth={cardWidth} count={2} />
           ) : listings.isSuccess && user.role === 'owner' ? (
             <Text style={[styles.about, { color: palette.textSecondary }]}>{text.noListings}</Text>
           ) : null}
@@ -121,6 +136,7 @@ const styles = StyleSheet.create({
   profileCard: { borderWidth: 1, borderRadius: radius.xl, overflow: 'hidden' },
   cover: { height: 160 },
   identity: { alignItems: 'flex-start', paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
+  identityLoading: { marginTop: -48 },
   avatarFrame: { marginTop: -48, borderWidth: 4, borderRadius: 50 },
   name: { fontFamily: fontFamily.extrabold, ...textSize.xxl },
   memberSince: { fontFamily: fontFamily.regular, ...textSize.sm },

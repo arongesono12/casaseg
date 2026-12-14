@@ -8,10 +8,6 @@ import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import * as Network from 'expo-network';
 import { Stack } from 'expo-router';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -23,6 +19,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from '@/components/toast-host';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { NetworkStatusBanner } from '@/components/network-status-banner';
+import { appFonts } from '@/constants/app-fonts';
 import { appStorage } from '@/lib/local-storage';
 import { AuthContext, useAuth } from '@/providers/auth-context';
 import { guestAuth } from '@/features/auth/guest-auth';
@@ -32,6 +29,7 @@ import { I18nProvider } from '@/providers/i18n-provider';
 import { NotificationProvider } from '@/providers/notification-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
 import { useAppTheme } from '@/providers/theme-context';
+import { defaultQueryOptions } from '@/lib/query-options';
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
 
@@ -52,12 +50,7 @@ function AuthenticationProvider({ children }: PropsWithChildren) {
 
 void SplashScreen.preventAutoHideAsync();
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false },
-    mutations: { networkMode: 'offlineFirst', retry: 1 },
-  },
-});
+const queryClient = new QueryClient({ defaultOptions: defaultQueryOptions });
 const queryPersister = createSyncStoragePersister({ storage: appStorage, key: 'casaseg.query-cache' });
 onlineManager.setEventListener((setOnline) => {
   const subscription = Network.addNetworkStateListener((state) => setOnline(Boolean(state.isConnected && state.isInternetReachable !== false)));
@@ -67,12 +60,7 @@ onlineManager.setEventListener((setOnline) => {
 function RootNavigator() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   // Mantiene el splash hasta cargar la tipografía de la interfaz.
-  const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-  });
+  const [fontsLoaded, fontError] = useFonts(appFonts);
   const isLoading = isAuthLoading || (!fontsLoaded && !fontError);
   const { resolvedMode, palette } = useAppTheme();
 

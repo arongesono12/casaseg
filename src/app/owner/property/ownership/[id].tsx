@@ -6,8 +6,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppErrorScreen } from '@/components/app-error-screen';
 import { RouteScreen } from '@/components/route-screen';
-import { AlertCircle, Building2, FileText, ShieldCheck } from '@/components/ui/icons';
-import { PremiumButton, PremiumEmptyState, StatusPill } from '@/components/ui/premium';
+import { AlertCircle, FileText, ShieldCheck } from '@/components/ui/icons';
+import { PremiumButton, StatusPill } from '@/components/ui/premium';
 import { colors, fontFamily, radius, textSize, touchTarget, typography, withAlpha } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
 import { parseDisplayDate } from '@/features/owner/identity-documents';
@@ -32,6 +32,7 @@ import { defineCopy, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property, PropertyOwnershipDocumentKind, PropertyOwnershipRoute, PropertyOwnershipVerification } from '@/types';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const screenCopy = defineCopy({
   es: { title: 'Verificar la propiedad', route: '¿Cómo acreditas la propiedad?', documents: 'Documentos', pick: 'Elegir archivo', replace: 'Cambiar archivo', issuedOn: 'Fecha de expedición (DD/MM/AAAA)', formats: 'JPG, PNG, WebP o PDF de 10 MB como máximo.', missingFile: 'Adjunta todos los documentos de esta vía.', submit: 'Enviar documentos', sent: 'Documentos enviados. Te avisaremos cuando los revisemos.', reviewNotes: 'Motivo del rechazo', loading: 'Cargando la vivienda' },
@@ -45,7 +46,7 @@ export default function PropertyOwnershipScreen() {
   const copy = useCopy(screenCopy);
   if (!id || (property.isSuccess && !property.data)) return <AppErrorScreen kind="property" />;
   if (property.isError) return <AppErrorScreen kind="network" error={property.error} onRetry={() => void property.refetch()} />;
-  if (!property.data) return <RouteScreen title={copy.title} description={copy.loading}><PremiumEmptyState icon={Building2} title={copy.loading} description="" loading /></RouteScreen>;
+  if (!property.data) return <RouteScreen title={copy.title} description={copy.loading}><LoadingSkeleton variant="form" label={copy.loading} /></RouteScreen>;
   return <OwnershipForm property={property.data} />;
 }
 

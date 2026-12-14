@@ -21,6 +21,7 @@ import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-cont
 import { useAppTheme } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const requestsCopy = defineCopy({
   es: {
@@ -104,7 +105,7 @@ export default function AdminOwnerRequests() {
           return <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setKind(item)} style={[styles.filter, { backgroundColor: selected ? colors.brand : palette.surface, borderColor: selected ? colors.brand : palette.border }]}><Text style={[styles.filterText, { color: selected ? 'white' : palette.textSecondary }]}>{item === 'all' ? copy.kindAll : copy[item]}</Text></Pressable>;
         })}
       </ScrollView>
-      {queue.isLoading ? <PremiumEmptyState icon={Crown} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {queue.isLoading ? <LoadingSkeleton variant="card" label={copy.loadingTitle} /> : null}
       {queue.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void queue.refetch()} /> : null}
       {queue.data && !visible.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
       <CardColumns>

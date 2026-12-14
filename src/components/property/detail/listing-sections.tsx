@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { createElement, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +12,7 @@ import { useAuth } from '@/providers/auth-context';
 import { useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { RemoteImage } from '@/components/ui/skeleton';
 
 /*
  * Secciones de la ficha con el patrón de la referencia de Figma: bloques
@@ -216,7 +216,7 @@ export function PhotoGrid({ visible, images, title, onClose, onOpen }: { visible
             <View key={row.join('-')} style={styles.gridRow}>
               {row.map((index) => (
                 <Pressable key={images[index]} accessibilityRole="imagebutton" accessibilityLabel={`${title}, ${index + 1} / ${images.length}`} onPress={() => onOpen(index)} style={[styles.flex, { aspectRatio: row.length === 1 ? 4 / 3 : 3 / 4 }]}>
-                  <Image source={{ uri: images[index] }} cachePolicy="disk" contentFit="cover" style={StyleSheet.absoluteFill} />
+                  <RemoteImage uri={images[index]} style={StyleSheet.absoluteFill} />
                 </Pressable>
               ))}
             </View>

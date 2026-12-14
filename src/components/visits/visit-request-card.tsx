@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Calendar, CheckCircle2, Clock, MapPinned, XCircle } from '@/components/ui/icons';
@@ -8,6 +7,7 @@ import type { VisitRequest } from '@/features/properties/api/visit-requests';
 import type { VisitRequestStatus } from '@/features/visits/visit-schedule';
 import { defineCopy, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { RemoteImage } from '@/components/ui/skeleton';
 
 const statusCopy = defineCopy({
   es: { pending: 'Pendiente', accepted: 'Confirmada', rejected: 'Rechazada', cancelled: 'Cancelada', note: 'Mensaje' },
@@ -58,7 +58,7 @@ export function VisitRequestCard({ request, actions = [], busy = false, onOpenPr
         onPress={onOpenProperty}
       >
         <View style={[styles.photo, { backgroundColor: palette.subtle }]}>
-          {request.propertyImage ? <Image source={{ uri: request.propertyImage }} cachePolicy="disk" contentFit="cover" style={StyleSheet.absoluteFill} /> : <MapPinned color={palette.textSecondary} size={32} />}
+          {request.propertyImage ? <RemoteImage uri={request.propertyImage} style={StyleSheet.absoluteFill} /> : <MapPinned color={palette.textSecondary} size={32} />}
           <View style={styles.statusBadge}>
             <status.icon color={status.tone} size={14} />
             <Text style={styles.statusText}>{copy[request.status]}</Text>

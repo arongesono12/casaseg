@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PlanBenefitsCard } from '@/components/owner/plan-benefits-card';
 import { SubscriptionPaymentsCard } from '@/components/payments/subscription-payments-card';
 import { RouteScreen } from '@/components/route-screen';
-import { Check, Clock, CreditCard, Crown, ShieldCheck, Sparkles } from '@/components/ui/icons';
-import { PremiumButton, PremiumEmptyState, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
+import { Check, Clock, CreditCard, Crown, ExternalLink, ShieldCheck, Sparkles } from '@/components/ui/icons';
+import { PremiumButton, PremiumErrorState, SectionTitle, StatusPill } from '@/components/ui/premium';
 import { useWindowSize } from '@/hooks/use-window-size';
 import { colors, fontFamily, radius, textSize, touchTarget, typography, uiDensity, withAlpha } from '@/constants/theme';
 import { useProfileId } from '@/features/auth/use-profile-id';
@@ -27,12 +27,15 @@ import {
   type OwnerPlanChangeProvider,
   type OwnerPlanChangeRequest,
 } from '@/features/owner/owner-plan-change.api';
+import { ownerSubscriptionPaymentKeys } from '@/features/owner/owner-subscription-payments.api';
 import { fetchOwnerEntitlements, fetchOwnerPlans, ownerPlanKeys } from '@/features/owner/owner-plan.api';
+import { openPlanWebsite, planPurchasesEnabled } from '@/features/owner/plan-purchases';
 import { useAuth } from '@/providers/auth-context';
 import { defineCopy, interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import { formatXaf } from '@/utils/formatters';
 import { openVisaCheckout, visaPaymentsEnabled } from '@/features/payments/visa-checkout';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const subscriptionCopy = defineCopy({
   es: { current: 'Tu plan actual', noPlan: 'Sin plan activo', usage: '{used} de {max} viviendas publicadas', canPublish: 'Puedes publicar', limitReached: 'Límite alcanzado', plansTitle: 'Amplía tu capacidad', monthly: 'Mensual', yearly: 'Anual', properties: 'Hasta {count} viviendas', perMonth: '{price} al mes', perYear: '{price} al año', payment: 'Método de pago', fondoseg: 'FondosEG', stripe: 'Tarjeta bancaria', paypal: 'PayPal', visa: 'Visa', terms: 'Acepto las condiciones de suscripción y el importe indicado para el plan seleccionado.', readTerms: 'Leer condiciones', selectPlan: 'Elige un plan para continuar', pay: 'Pagar {price}', noMethods: 'Los pagos en línea no están habilitados todavía.', pendingTitle: 'Cambio de plan pendiente', pendingBody: 'El plan se actualizará cuando el proveedor confirme el pago. Puedes continuar con el pago o cancelar este intento.', resume: 'Continuar pago', cancel: 'Cancelar intento', changeNote: 'El nuevo cupo se activa al confirmarse el pago en el servidor.', loading: 'Cargando planes', error: 'No pudimos cargar los planes', errorBody: 'Comprueba la conexión y vuelve a intentarlo.', noUpgrade: 'Ya tienes el plan con mayor capacidad disponible.', noCurrent: 'No encontramos un plan activo para tu cuenta. Contacta con soporte para revisar tu suscripción.' },
@@ -40,10 +43,18 @@ const subscriptionCopy = defineCopy({
   en: { current: 'Your current plan', noPlan: 'No active plan', usage: '{used} of {max} properties published', canPublish: 'You can publish', limitReached: 'Limit reached', plansTitle: 'Increase your capacity', monthly: 'Monthly', yearly: 'Yearly', properties: 'Up to {count} properties', perMonth: '{price} per month', perYear: '{price} per year', payment: 'Payment method', fondoseg: 'FondosEG', stripe: 'Bank card', paypal: 'PayPal', visa: 'Visa', terms: 'I accept the subscription terms and the displayed price for the selected plan.', readTerms: 'Read the terms', selectPlan: 'Choose a plan to continue', pay: 'Pay {price}', noMethods: 'Online payments are not enabled yet.', pendingTitle: 'Plan change pending', pendingBody: 'Your plan will update after the provider confirms payment. You can continue checkout or cancel this attempt.', resume: 'Continue payment', cancel: 'Cancel attempt', changeNote: 'The new capacity becomes active after the server confirms payment.', loading: 'Loading plans', error: 'We could not load plans', errorBody: 'Check your connection and try again.', noUpgrade: 'You already have the plan with the highest capacity.', noCurrent: 'No active plan was found. Contact support to review your subscription.' },
 });
 
+// En Android e iOS la pantalla muestra el plan y los pagos hechos; el cambio de plan se hace en la web.
+const planInfoCopy = defineCopy({
+  es: { subtitle: 'Consulta tu plan y las viviendas que puedes publicar.', starter: 'Plan inicial', manage: 'Gestionar plan en la web', manageHint: 'Se abre casaseg.com dentro de la app. Puede pedirte iniciar sesión la primera vez.', manageError: 'No se pudo abrir la web. Inténtalo de nuevo.' },
+  fr: { subtitle: 'Consultez votre formule et le nombre de logements que vous pouvez publier.', starter: 'Formule de départ', manage: 'Gérer la formule sur le site', manageHint: 'casaseg.com s’ouvre dans l’application. Une connexion peut être demandée la première fois.', manageError: 'Impossible d’ouvrir le site. Réessayez.' },
+  en: { subtitle: 'See your plan and how many homes you can list.', starter: 'Starter plan', manage: 'Manage plan on the web', manageHint: 'casaseg.com opens inside the app. You may need to sign in the first time.', manageError: 'Could not open the website. Try again.' },
+});
+
 export default function Subscription() {
   const { palette } = useAppTheme();
   const { t, locale } = useI18n();
   const copy = useCopy(subscriptionCopy);
+  const info = useCopy(planInfoCopy);
   const { twoPanes: wide } = useWindowSize();
   const { user } = useAuth();
   const profileId = useProfileId();
@@ -70,18 +81,32 @@ export default function Subscription() {
     enabled: Boolean(profileId),
   });
   const refetchPending = pending.refetch;
+  // Al volver del navegador, el plan y los pagos pueden haber cambiado en la web.
+  const refreshAfterWeb = useCallback(() => Promise.all([
+    refetchPending(),
+    ...(planPurchasesEnabled ? [] : [
+      queryClient.invalidateQueries({ queryKey: ownerPlanKeys.entitlements(profileId ?? 'none') }),
+      queryClient.invalidateQueries({ queryKey: ownerPlanKeys.capabilities(profileId ?? 'none') }),
+      queryClient.invalidateQueries({ queryKey: ownerSubscriptionPaymentKeys.list(profileId ?? 'none') }),
+    ]),
+  ]), [profileId, queryClient, refetchPending]);
   useEffect(() => {
     if (!profileId) return;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refetchPending();
+      if (state === 'active') void refreshAfterWeb();
     });
     return () => subscription.remove();
-  }, [profileId, refetchPending]);
+  }, [profileId, refreshAfterWeb]);
+  const manageOnWeb = useMutation({
+    retry: false,
+    mutationFn: () => openPlanWebsite('manage'),
+    onSettled: () => void refreshAfterWeb(),
+  });
   const current = entitlements.data;
   const currentPlan = plans.data?.find((plan) => plan.type === current?.planType);
   const upgradePlans = plans.data?.filter((plan) => plan.maxProperties > (currentPlan?.maxProperties ?? 0)) ?? [];
   // Con el plan máximo no hay nada que elegir: la segunda columna quedaría vacía.
-  const twoPanes = wide && upgradePlans.length > 0;
+  const twoPanes = planPurchasesEnabled && wide && upgradePlans.length > 0;
   const selectedPlan = upgradePlans.find((plan) => plan.id === selectedPlanId) ?? null;
   const providers: OwnerPlanChangeProvider[] = [
     'fondoseg',
@@ -160,7 +185,7 @@ export default function Subscription() {
   const errorMessage = startChange.error?.message ?? resumeChange.error?.message ?? cancelChange.error?.message;
 
   return (
-    <RouteScreen wideContent={twoPanes} title={t('subscription')} description={t('subscriptionSubtitle')}>
+    <RouteScreen wideContent={twoPanes} title={t('subscription')} description={planPurchasesEnabled ? t('subscriptionSubtitle') : info.subtitle}>
       <View style={twoPanes ? styles.columns : styles.group}>
       <View style={twoPanes ? styles.column : styles.group}>
       {/* Tarjeta plana de la referencia: borde fino, texto en tinta, sin degradado. */}
@@ -171,12 +196,12 @@ export default function Subscription() {
         </View>
         <View style={styles.planCopy}>
           <Text style={[styles.eyebrow, { color: palette.textSecondary }]}>{copy.current}</Text>
-          <Text style={[styles.name, { color: palette.text }]}>{currentPlan?.name ?? copy.noPlan}</Text>
+          <Text style={[styles.name, { color: palette.text }]}>{currentPlan?.name ?? (current?.planType === 'free_tier' ? info.starter : copy.noPlan)}</Text>
           {current ? <Text style={[styles.planDescription, { color: palette.textSecondary }]}>{interpolate(copy.usage, { used: current.usedProperties, max: current.maxProperties })}</Text> : null}
         </View>
       </View>
 
-      {pending.isLoading ? <PremiumEmptyState icon={Clock} title={copy.loading} description="" loading /> : null}
+      {pending.isLoading ? <LoadingSkeleton variant="card" count={1} label={copy.loading} /> : null}
       {pendingRequest ? (
         <View style={[styles.pendingCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <StatusPill label={copy.pendingTitle} tone={colors.warning} icon={Clock} />
@@ -190,12 +215,20 @@ export default function Subscription() {
         </View>
       ) : null}
 
+      {!planPurchasesEnabled && !pendingRequest ? (
+        <View style={styles.benefits}>
+          <PremiumButton label={info.manage} icon={ExternalLink} loading={manageOnWeb.isPending} disabled={manageOnWeb.isPending} onPress={() => manageOnWeb.mutate()} />
+          <Text style={[styles.noteText, { color: palette.textSecondary }]}>{info.manageHint}</Text>
+          {manageOnWeb.isError ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{info.manageError}</Text> : null}
+        </View>
+      ) : null}
+
       {profileId ? <PlanBenefitsCard profileId={profileId} /> : null}
 
       </View>
-      <View style={twoPanes ? styles.column : styles.group}>
+      {planPurchasesEnabled ? <View style={twoPanes ? styles.column : styles.group}>
       <SectionTitle title={copy.plansTitle} />
-      {plans.isLoading ? <PremiumEmptyState icon={Crown} title={copy.loading} description="" loading /> : null}
+      {plans.isLoading ? <LoadingSkeleton variant="card" label={copy.loading} /> : null}
       {plans.isError ? <PremiumErrorState title={copy.error} description={copy.errorBody} onRetry={() => void plans.refetch()} /> : null}
       {!currentPlan && !plans.isLoading && !plans.isError ? <Text style={[styles.noteText, { color: palette.textSecondary }]}>{copy.noCurrent}</Text> : null}
       {currentPlan && upgradePlans.length === 0 && !pendingRequest ? <Text style={[styles.noteText, { color: palette.textSecondary }]}>{copy.noUpgrade}</Text> : null}
@@ -234,13 +267,13 @@ export default function Subscription() {
         </>
       ) : null}
 
+      </View> : null}
+      </View>
       {errorMessage ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{errorMessage}</Text> : null}
-      </View>
-      </View>
-      <View style={[styles.guarantee, { backgroundColor: `${colors.success}0D`, borderColor: `${colors.success}25` }]}>
+      {planPurchasesEnabled ? <View style={[styles.guarantee, { backgroundColor: `${colors.success}0D`, borderColor: `${colors.success}25` }]}>
         <ShieldCheck color={colors.success} size={23} />
         <Text style={[styles.guaranteeText, { color: palette.textSecondary }]}>{copy.changeNote}</Text>
-      </View>
+      </View> : null}
       {profileId ? <SubscriptionPaymentsCard profileId={profileId} /> : null}
     </RouteScreen>
   );

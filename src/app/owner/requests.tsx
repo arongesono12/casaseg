@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Alert, StyleSheet, Text } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
-import { Calendar, Clock, Inbox } from '@/components/ui/icons';
+import { Clock, Inbox } from '@/components/ui/icons';
 import { CardColumns } from '@/components/ui/adaptive-layout';
 import { HeroBadge, PremiumEmptyState, PremiumErrorState } from '@/components/ui/premium';
 import { VisitRequestCard, type VisitRequestAction } from '@/components/visits/visit-request-card';
@@ -16,6 +16,7 @@ import { defineCopy, interpolate, useCopy } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 
 import { fontFamily, textSize } from '@/constants/theme';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 const requestsCopy = defineCopy({
   es: { title: 'Solicitudes de visita', subtitle: 'Confirma o rechaza cada visita para que el cliente sepa a qué atenerse.', pendingCount: '{count} pendientes', loadingTitle: 'Preparando tu agenda', loadingBody: 'Estamos sincronizando las solicitudes de visita.', errorTitle: 'No pudimos abrir las solicitudes', errorBody: 'Comprueba tu conexión y vuelve a intentarlo.', emptyTitle: 'No hay solicitudes todavía', emptyBody: 'Cuando un cliente solicite visitar una propiedad, aparecerá aquí con la fecha propuesta.', accept: 'Confirmar', reject: 'Rechazar', cancel: 'Cancelar visita', contract: 'Generar contrato', contractConfirmTitle: 'Generar contrato', contractConfirmBody: 'Se usará la plantilla de contrato de esta vivienda. Si aún no tiene una, se activará con los términos estándar de CasasEG. El cliente recibirá un aviso para firmar.', confirm: 'Generar', back: 'Volver', updateError: 'No se pudo actualizar la solicitud: {message}' },
   fr: { title: 'Demandes de visite', subtitle: 'Confirmez ou refusez chaque visite pour que le client sache à quoi s’en tenir.', pendingCount: '{count} en attente', loadingTitle: 'Préparation de votre agenda', loadingBody: 'Nous synchronisons les demandes de visite.', errorTitle: 'Impossible d’ouvrir les demandes', errorBody: 'Vérifiez votre connexion et réessayez.', emptyTitle: 'Aucune demande pour le moment', emptyBody: 'Lorsqu’un client demandera à visiter un logement, la demande apparaîtra ici avec la date proposée.', accept: 'Confirmer', reject: 'Refuser', cancel: 'Annuler la visite', contract: 'Générer le contrat', contractConfirmTitle: 'Générer le contrat', contractConfirmBody: 'Le modèle de contrat de ce logement sera utilisé. S’il n’en a pas encore, il sera activé avec les conditions standard de CasasEG. Le client sera invité à signer.', confirm: 'Générer', back: 'Retour', updateError: 'Impossible de mettre à jour la demande : {message}' },
@@ -70,7 +71,7 @@ export default function OwnerRequests() {
       description={copy.subtitle}
       headerContent={pending ? <HeroBadge label={interpolate(copy.pendingCount, { count: pending })} icon={Clock} /> : undefined}
     >
-      {isLoading && !requests.isError ? <PremiumEmptyState icon={Calendar} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {isLoading && !requests.isError ? <LoadingSkeleton variant="visit" label={copy.loadingTitle} /> : null}
       {requests.isError ? <PremiumErrorState title={copy.errorTitle} description={copy.errorBody} onRetry={() => void requests.refetch()} /> : null}
       {!isLoading && !requests.isError && !requests.data?.length ? <PremiumEmptyState icon={Inbox} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
       {mutationError ? (

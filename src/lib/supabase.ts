@@ -4,6 +4,8 @@ import 'expo-sqlite/localStorage/install';
 import { getClerkInstance } from '@clerk/expo';
 import { createClient } from '@supabase/supabase-js';
 
+import { createReadTimeoutFetch } from '@/lib/read-timeout';
+
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
@@ -48,5 +50,8 @@ export async function refreshClerkToken() {
 export const supabase = createClient(
   url || 'https://not-configured.supabase.co',
   publishableKey || 'publishable-key-not-configured',
-  { accessToken: tokenDeClerk },
+  {
+    accessToken: tokenDeClerk,
+    global: { fetch: createReadTimeoutFetch((input, init) => fetch(input, init)) },
+  },
 );

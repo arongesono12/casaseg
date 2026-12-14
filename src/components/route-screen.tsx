@@ -6,6 +6,7 @@ import type { ReactNode, RefObject } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdaptiveKeyboardView } from '@/components/adaptive-keyboard-view';
 import { StatusBarScrim } from '@/components/status-bar-scrim';
 import { useWindowSize } from '@/hooks/use-window-size';
 import { useI18n } from '@/providers/i18n-context';
@@ -58,6 +59,7 @@ export function RouteScreen({ title, description, children, showBack = true, sho
         locations={resolvedMode === 'dark' ? [0, 1] : [0, 0.48, 1]}
         style={StyleSheet.absoluteFill}
       />
+      <AdaptiveKeyboardView style={styles.safe}>
       <ScrollView
         ref={scrollRef}
         keyboardDismissMode={keyboardDismissMode}
@@ -73,6 +75,7 @@ export function RouteScreen({ title, description, children, showBack = true, sho
           <View onLayout={onContentOffset ? (event) => onContentOffset(event.nativeEvent.layout.y) : undefined} style={styles.children}>{children}</View>
         </View>
       </ScrollView>
+      </AdaptiveKeyboardView>
       {Platform.OS !== 'ios' ? <StatusBarScrim /> : null}
     </SafeAreaView>
   );

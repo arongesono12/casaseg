@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ineligibleLabel, levelLabel, ratingCopy, type RatingCopy } from '@/components/property/detail/rating-copy';
@@ -20,10 +20,11 @@ import {
 } from '@/features/properties/property-rating';
 import { haptics } from '@/lib/haptics';
 import { useAuth } from '@/providers/auth-context';
-import { interpolate, useCopy } from '@/providers/i18n-context';
+import { interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
 import type { Property } from '@/types';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 type RatingProperty = Pick<Property, 'id' | 'ownerId' | 'status' | 'title'>;
 
@@ -74,6 +75,7 @@ export function PropertyRatingSheet({ visible, property, onClose }: Props) {
 }
 
 function RatingBody({ property, copy, palette, onClose }: { property: RatingProperty; copy: RatingCopy; palette: AppPalette; onClose: () => void }) {
+  const { t } = useI18n();
   const { isAuthenticated, role, isRoleLoading } = useAuth();
   const profileId = useProfileId();
   const client = useQueryClient();
@@ -104,7 +106,7 @@ function RatingBody({ property, copy, palette, onClose }: { property: RatingProp
     onError: () => haptics.error(),
   });
 
-  if (resolving) return <ActivityIndicator style={styles.state} color={palette.brandIcon} />;
+  if (resolving) return <View style={styles.body}><LoadingSkeleton variant="form" count={2} label={t('loading')} /></View>;
 
   if (!eligibility.canRate) {
     const login = eligibility.reason === 'not_authenticated';
@@ -135,7 +137,7 @@ function RatingBody({ property, copy, palette, onClose }: { property: RatingProp
     );
   }
 
-  if (own.isPending) return <ActivityIndicator style={styles.state} color={palette.brandIcon} />;
+  if (own.isPending) return <View style={styles.body}><LoadingSkeleton variant="form" count={2} label={t('loading')} /></View>;
   if (own.isError) {
     return (
       <View style={styles.body}>
@@ -232,7 +234,6 @@ const styles = StyleSheet.create({
   close: { width: controlHeight.sm, height: controlHeight.sm, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   body: { gap: 12 },
   center: { alignItems: 'center' },
-  state: { paddingVertical: 32 },
   stars: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   star: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
   progressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

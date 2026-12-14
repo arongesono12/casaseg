@@ -16,6 +16,7 @@ import { useWindowSize } from '@/hooks/use-window-size';
 import { useAuth } from '@/providers/auth-context';
 import { interpolate, useCopy, useI18n } from '@/providers/i18n-context';
 import { useAppTheme } from '@/providers/theme-context';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 export default function ReviewsScreen() {
   const copy = useCopy(reviewsCopy);
@@ -54,7 +55,7 @@ export default function ReviewsScreen() {
           </View>
         }
         ListEmptyComponent={isPending ? (
-          <PremiumEmptyState icon={Star} title={copy.loading} description="" loading />
+          <LoadingSkeleton variant="card" label={copy.loading} />
         ) : isError ? (
           <PremiumErrorState title={copy.loadError} description="" onRetry={() => void refetch()} />
         ) : (

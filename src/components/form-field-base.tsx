@@ -12,7 +12,8 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
   return (
     <View style={styles.group}>
       <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
-      <View style={styles.inputContainer}>
+      {/* Sin halo en Android: sobre el TextInput borra su padding y sobre el contenedor sale cuadrado. Basta el borde azul. */}
+      <View style={[styles.inputContainer, inputProps.multiline && styles.multilineContainer, focused && Platform.OS !== 'android' && styles.halo]}>
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={palette.muted}
@@ -41,7 +42,7 @@ export function FallbackFormField({ label, error, inputRef, rightAccessory, ...i
               borderColor: error ? colors.error : focused ? palette.brandIcon : palette.border,
               color: inputProps.editable === false ? palette.textSecondary : palette.text,
             },
-            focused && styles.focused,
+            focused && Platform.OS === 'web' && webNoOutline,
             inputProps.style,
           ]}
         />
@@ -58,7 +59,8 @@ const webNoOutline = { outlineStyle: 'none' } as unknown as TextStyle;
 const styles = StyleSheet.create({
   group: { gap: 5 },
   label: { ...textSize.sm, fontFamily: fontFamily.semibold },
-  inputContainer: { position: 'relative' },
+  inputContainer: { position: 'relative', borderRadius: radius.input },
+  multilineContainer: { borderRadius: radius.textArea },
   input: { fontFamily: fontFamily.regular, width: '100%', minHeight: controlHeight.md, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: 18, paddingVertical: 10, fontSize: textSize.input.fontSize },
   androidInput: { paddingLeft: 18, paddingRight: 18, textAlignVertical: 'center' },
   multiline: { minHeight: 88, borderRadius: radius.textArea, paddingHorizontal: 16, paddingTop: 12, textAlignVertical: 'top' },
@@ -66,5 +68,5 @@ const styles = StyleSheet.create({
   rightAccessory: { position: 'absolute', right: 4, top: 0, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   error: { fontFamily: fontFamily.regular, ...textSize.sm },
   // En la web se quita el contorno naranja del navegador: el foco lo marcan el borde y el halo azules.
-  focused: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.20)}`, ...webNoOutline },
+  halo: { boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.20)}` },
 });

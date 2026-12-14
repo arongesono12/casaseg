@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { withDeadline } from '@/lib/read-timeout';
 import { isSupabaseConfigured, refreshClerkToken, supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-context';
 
@@ -9,12 +10,24 @@ class ProfileNotReadyError extends Error {}
 /** clerk-user-webhook tarda unos segundos en crear el perfil de un alta nueva. */
 const PROFILE_RETRIES = 5;
 const PROFILE_RETRY_DELAY_MS = 2_000;
+/** Sin este dato no carga ninguna pantalla de la cuenta: se espera poco y se repite. */
+const PROFILE_TIMEOUT_MS = 12_000;
+const CONNECTION_RETRIES = 2;
 
 async function fetchCurrentProfileId(): Promise<string | null> {
   const { data, error } = await supabase.rpc('current_profile');
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as { id?: unknown } | undefined;
   return typeof row?.id === 'string' ? row.id : null;
+}
+
+async function resolveProfileId(): Promise<string> {
+  const id = await fetchCurrentProfileId();
+  if (id) return id;
+  await refreshClerkToken();
+  const refreshed = await fetchCurrentProfileId();
+  if (refreshed) return refreshed;
+  throw new ProfileNotReadyError('El perfil de CasasEG todavía no está listo.');
 }
 
 /**
@@ -35,16 +48,9 @@ export function useProfileIdQuery() {
     queryKey: ['profile', 'current', user?.id ?? 'guest'],
     enabled: Boolean(user) && isSupabaseConfigured,
     staleTime: Infinity,
-    retry: (failureCount, error) => error instanceof ProfileNotReadyError && failureCount < PROFILE_RETRIES,
+    retry: (failureCount, error) => failureCount < (error instanceof ProfileNotReadyError ? PROFILE_RETRIES : CONNECTION_RETRIES),
     retryDelay: PROFILE_RETRY_DELAY_MS,
-    queryFn: async () => {
-      const id = await fetchCurrentProfileId();
-      if (id) return id;
-      await refreshClerkToken();
-      const refreshed = await fetchCurrentProfileId();
-      if (refreshed) return refreshed;
-      throw new ProfileNotReadyError('El perfil de CasasEG todavía no está listo.');
-    },
+    queryFn: () => withDeadline(resolveProfileId(), PROFILE_TIMEOUT_MS, 'No se pudo cargar tu cuenta a tiempo.'),
   });
 }
 

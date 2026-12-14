@@ -17,6 +17,7 @@ import { defineCopy, interpolate, useCopy, useI18n, type Locale } from '@/provid
 import { useAppTheme, type ThemeMode } from '@/providers/theme-context';
 import { formatDate } from '@/utils/formatters';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 const deletionCopy = defineCopy({
   es: { title: 'Eliminar cuenta', body: 'Tu cuenta y tus publicaciones se suspenden de inmediato y se eliminan al terminar el plazo de recuperación. Escribe {word} para confirmar.', action: 'Eliminar mi cuenta', scheduled: 'Eliminación programada para el {date}. Contacta con soporte si cambias de opinión.' },
@@ -100,7 +101,8 @@ function PreferencesSection({ value, loading, error, saving, onRetry, onChange }
 }) {
   const { palette } = useAppTheme();
   const copy = useCopy(preferencesCopy);
-  if (loading && !value) return <Text style={[styles.body, { color: palette.textSecondary }]}>Cargando preferencias…</Text>;
+  const { t } = useI18n();
+  if (loading && !value) return <LoadingSkeleton variant="toggles" label={t('loading')} />;
   if (!value) return (
     <View style={styles.group}>
       <Text accessibilityRole="alert" style={[styles.error, { color: palette.errorText }]}>{copy.preferencesUnavailable}</Text>

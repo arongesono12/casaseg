@@ -17,6 +17,7 @@ import { useAppTheme } from '@/providers/theme-context';
 import { useAuth } from '@/providers/auth-context';
 import type { UserRole } from '@/types';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 type RoleFilter = 'all' | UserRole;
 type AccountStatus = 'active' | 'inactive' | 'banned';
@@ -95,7 +96,7 @@ export default function AdminUsers() {
         })}
       </View>
 
-      {users.isLoading ? <PremiumEmptyState icon={UsersRound} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {users.isLoading ? <LoadingSkeleton variant="media" label={copy.loadingTitle} /> : null}
       {users.isError ? <PremiumErrorState title={copy.errorTitle} description={shared.retryBody} onRetry={() => void users.refetch()} /> : null}
       {!users.isLoading && !users.isError && !filteredUsers.length ? <PremiumEmptyState icon={Search} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
 

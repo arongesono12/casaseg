@@ -17,6 +17,7 @@ import { useAppTheme } from '@/providers/theme-context';
 import type { PropertyOwnershipVerification } from '@/types';
 import { formatDate } from '@/utils/formatters';
 import { AppTextInput } from '@/components/ui/app-text-input';
+import { LoadingSkeleton } from '@/components/ui/skeleton';
 
 type QueueStatus = PropertyOwnershipVerification['status'];
 const NOTES_MAX_LENGTH = 1000;
@@ -47,7 +48,7 @@ export default function AdminOwnershipReviews() {
           })}
         </View>
       ) : null}
-      {queue.isLoading ? <PremiumEmptyState icon={ShieldCheck} title={copy.loadingTitle} description={copy.loadingBody} loading /> : null}
+      {queue.isLoading ? <LoadingSkeleton variant="card" label={copy.loadingTitle} /> : null}
       {queue.isError ? <PremiumErrorState title={copy.errorTitle} description={queue.error.message || copy.errorBody} onRetry={() => void queue.refetch()} /> : null}
       {queue.data && !queue.data.length ? <PremiumEmptyState icon={ShieldCheck} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
       <CardColumns>

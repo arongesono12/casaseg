@@ -1,7 +1,7 @@
 import { showSuccessToast } from '@/stores/toast-store';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, StyleSheet, Text, TouchableWithoutFeedback, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, TouchableWithoutFeedback, View } from 'react-native';
 
 import { RouteScreen } from '@/components/route-screen';
 import { PremiumButton, SurfaceCard } from '@/components/ui/premium';
@@ -27,7 +27,7 @@ export default function ContactScreen() {
   const [message, setMessage] = useState('');
   const send = useMutation({ mutationFn: () => submitContactForm({ name, email, message }), retry: false, onSuccess: () => { showSuccessToast(copy.sent); setMessage(''); } });
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.screen}>
+    <View style={styles.screen}>
       <RouteScreen title={copy.title} description={copy.subtitle} keyboardDismissMode="on-drag">
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <View>
@@ -41,7 +41,7 @@ export default function ContactScreen() {
           </View>
         </TouchableWithoutFeedback>
       </RouteScreen>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
