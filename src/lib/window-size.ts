@@ -19,7 +19,7 @@ export function windowSize(width: number, height: number): WindowSize {
 /** Disposición de las pestañas principales: menú lateral, espacio restante y paneles. */
 export function tabsLayout(width: number, height: number, fontScale: number) {
   const size = windowSize(width, height);
-  const hasSideRail = size !== 'compact';
+  const hasSideRail = size !== 'compact' && width > height;
   const contentWidth = hasSideRail ? width - SIDE_RAIL_WIDTH : width;
   return {
     size,

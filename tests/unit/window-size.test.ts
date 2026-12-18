@@ -18,9 +18,17 @@ describe('window size', () => {
     const layout = tabsLayout(390, 844, 1);
     expect([layout.hasSideRail, layout.twoPanes, layout.contentWidth, layout.phoneGrid]).toEqual([false, false, 390, true]);
   });
-  test('the side rail is subtracted and the chat keeps more room than the list', () => {
-    for (const [width, height] of [[840, 1200], [866, 1385], [1385, 866], [1920, 1080]] as const) {
+  test('portrait tablets keep bottom navigation and use their full content width', () => {
+    for (const [width, height] of [[600, 900], [840, 1200], [866, 1385]] as const) {
       const layout = tabsLayout(width, height, 1);
+      expect([layout.hasSideRail, layout.contentWidth, layout.phoneGrid]).toEqual([false, width, false]);
+      expect(layout.twoPanes).toBe(width >= 840);
+    }
+  });
+  test('the side rail is subtracted in landscape and the chat keeps more room than the list', () => {
+    for (const [width, height] of [[1385, 866], [1920, 1080]] as const) {
+      const layout = tabsLayout(width, height, 1);
+      expect(layout.hasSideRail).toBe(true);
       expect(layout.contentWidth).toBe(width - SIDE_RAIL_WIDTH);
       expect(layout.twoPanes).toBe(true);
       expect(layout.contentWidth - layout.conversationListWidth).toBeGreaterThan(layout.conversationListWidth);

@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
-  Bell, Building2, Calendar, ChartLine, ChevronRight, FileText, HelpCircle, Home, Lock, Settings, ShieldCheck, type AppIcon,
+  Bell, Building2, Calendar, ChartLine, ChevronRight, FileText, HelpCircle, Home, Lock, Settings, ShieldCheck, Wallet, type AppIcon,
 } from '@/components/ui/icons';
 import { fontFamily, radius, textSize } from '@/constants/theme';
 import { defineCopy, useCopy } from '@/providers/i18n-context';
@@ -20,6 +20,7 @@ const menuCopy = defineCopy({
     accountSettings: 'Configuración de la cuenta', support: 'Asistencia', legal: 'Legal',
     activity: 'Actividad reciente', visits: 'Mis visitas', notifications: 'Notificaciones', settings: 'Ajustes y privacidad',
     help: 'Centro de ayuda', terms: 'Términos de servicio', privacy: 'Política de privacidad',
+    refunds: 'Política de reembolso',
     hostTitle: 'Gana dinero con tu vivienda', hostBody: 'Publica tu casa o piso en CasasEG.', hostAction: 'Más información',
     ownerTitle: 'Panel de propietario', ownerBody: 'Tus viviendas, solicitudes, contratos y pagos.', ownerAction: 'Abrir panel',
     admin: 'Panel de administración',
@@ -28,6 +29,7 @@ const menuCopy = defineCopy({
     accountSettings: 'Paramètres du compte', support: 'Assistance', legal: 'Mentions légales',
     activity: 'Activité récente', visits: 'Mes visites', notifications: 'Notifications', settings: 'Paramètres et confidentialité',
     help: 'Centre d’aide', terms: 'Conditions d’utilisation', privacy: 'Politique de confidentialité',
+    refunds: 'Politique de remboursement',
     hostTitle: 'Gagnez de l’argent avec votre logement', hostBody: 'Publiez votre maison ou appartement sur CasasEG.', hostAction: 'En savoir plus',
     ownerTitle: 'Espace propriétaire', ownerBody: 'Vos logements, demandes, contrats et paiements.', ownerAction: 'Ouvrir',
     admin: 'Panneau d’administration',
@@ -36,6 +38,7 @@ const menuCopy = defineCopy({
     accountSettings: 'Account settings', support: 'Support', legal: 'Legal',
     activity: 'Recent activity', visits: 'My visits', notifications: 'Notifications', settings: 'Settings and privacy',
     help: 'Help center', terms: 'Terms of service', privacy: 'Privacy policy',
+    refunds: 'Refund policy',
     hostTitle: 'Earn money from your home', hostBody: 'List your house or flat on CasasEG.', hostAction: 'Learn more',
     ownerTitle: 'Owner dashboard', ownerBody: 'Your homes, requests, contracts and payments.', ownerAction: 'Open dashboard',
     admin: 'Admin dashboard',
@@ -100,6 +103,7 @@ export function ProfileMenu({ isOwner, isAdmin, onActivity, onSettings }: {
         rows={[
           { key: 'terms', icon: FileText, label: copy.terms, onPress: go('/legal/terms') },
           { key: 'privacy', icon: Lock, label: copy.privacy, onPress: go('/legal/privacy') },
+          { key: 'refunds', icon: Wallet, label: copy.refunds, onPress: go('/legal/refund-policy') },
         ]}
       />
 

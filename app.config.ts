@@ -75,6 +75,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: 'casaseg',
   plugins: [
     ...(config.plugins ?? []),
+    ['react-native-maps', { iosGoogleMapsApiKey, androidGoogleMapsApiKey }],
+    './plugins/with-ios-pods',
     // Obligatorio aunque solo usemos Clerk desde JavaScript: el autolinking de
     // Expo compila igualmente su módulo nativo (@clerk/expo trae
     // expo-module.config.json), y sin este plugin falta la exclusión de
@@ -96,12 +98,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   ios: {
     ...config.ios,
+    deploymentTarget: '17.0', // Required by ClerkExpo.
     bundleIdentifier: 'com.casaseg.mobile',
     supportsTablet: true,
     usesAppleSignIn: true,
     config: {
       ...config.ios?.config,
-      googleMapsApiKey: iosGoogleMapsApiKey,
       usesNonExemptEncryption: false,
     },
     infoPlist: {

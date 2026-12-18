@@ -27,6 +27,7 @@ export default function WebTabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: palette.textSecondary,
+        tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: { ...textSize.xs, fontFamily: fontFamily.medium },
         tabBarHideOnKeyboard: true,
         tabBarStyle: hasSideRail ? { display: 'none' } : {
